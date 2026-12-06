@@ -4,9 +4,9 @@
 | --- | --- |
 | **Document** | `docs/TESTING_STRATEGY.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1, Phase 2 & Phase 3B PRADAN Map Backend/Frontend Tests Implemented (ML Tests Planned)` |
+| **Status** | `Active — Phase 1, Phase 2, Phase 3B & Phase 3C Automated Suites Implemented (Live Chrome Verified; ML Planned)` |
 | **Owner** | `[Member 4 & All Owners Placeholder]` |
-| **Last updated** | `2026-12-06` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[All Team Members Placeholder]` |
 
 ---
@@ -14,8 +14,8 @@
 > [!NOTE]
 > **Verified Test Implementation Status:**
 > - **Backend (`backend/tests/`, 7 modules, `16` tests):** Covers Phase 1 spectral/abundance processing and FastAPI routes plus Phase 3B PRADAN GeoTIFF/PDS4 XML pairing, checksum/MD5/bounds/CRS rejection, windowed scale/offset stats, deterministic PNG processing & SQLite seeding idempotence, `/maps/*` routes, ETag/304 caching, path-traversal guards, and graceful missing-file handling (`test_pradan_maps.py`).
-> - **Frontend (`frontend/src/test/`, 5 suites, `17` tests):** Covers routing, accessibility, Zod contract validation, live offline/error alerts, spectral/abundance/comparison views, unavailable map fallback, and the active Leaflet Lunar Explorer (`lunarExplorer.test.tsx`: layer grouping, switching, opacity control, coordinate sampling for valid float32 ratios, display-only RGBA pixels, and nodata).
-> - **Live Chromium E2E Verification:** Verified against live Uvicorn (`127.0.0.1:8000`) and Vite (`localhost:5173`) across all routes including `3000x3000` (`Al`, `Fe`) and `2048x1024` (`Al/Si`) Leaflet `ImageOverlay` loads and live `(10°, 20°)` sampling with zero console, page, or HTTP errors.
+> - **Frontend (`frontend/src/test/`, `9` suites, `48` tests):** Covers routing, accessibility, Zod contract validation, live offline/error alerts, spectral/abundance/comparison views, unavailable & WebGL fallbacks, spherical Three.js `SphereGeometry` UV & coordinate math (`globeCoordinates.test.ts`), coordinate search validation, spherical SLERP shortest-arc interpolation across `±180°`, graticule cardinal buffers, URL parameter restoration/normalization, 5-entry session history validation, PNG export metadata/error handling, quality badges, native/CSS fullscreen scroll cleanup (`globeFeatures.test.tsx`), overlay cancellation/disposal and clearing stale pixels (`globeTextures.test.ts`), shared camera-preset restoration, bounded PNG text wrapping, human-readable L2/ratio/nodata/glossary interpretation (`sampleInterpretation.test.tsx`), and full Explorer UI integration (`lunarExplorer.test.tsx`: 3D default, hover, click sampling, presets, visualization modes, history replay, URL copy-link, 2D view parity, and dual-globe comparison).
+> - **Live Chrome Verification:** Phase 3C WebGL, sampling, fly-to/presets, native fullscreen/Escape, history replay, URL copying/reload, comparison rotation/shared selection, 2D parity, responsive layout, and PNG downloads were exercised in native Chrome. These are manual/live checks, separate from Vitest/pytest; no attached DevTools E2E runner is claimed. See [the evidence matrix](THREE_DIMENSIONAL_LUNAR_GLOBE.md#8-phase-3c-validation-evidence).
 > - **Remaining Planned:** Unsupervised ML tests once aligned quantitative abundance inputs exist.
 
 ---

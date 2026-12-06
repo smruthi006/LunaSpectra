@@ -198,6 +198,36 @@ export function DataSourcesPage() {
           </div>
         </Card>
       </div>
+
+      <Card className="space-y-3">
+        <SectionHeader
+          title="NASA Scientific Visualization Studio — CGI Moon Kit (Base Visual Texture)"
+          subtitle="Surface reference imagery used exclusively for 3D spherical visual context"
+          actions={<Badge tone="neutral">LROC WAC Mosaic · 2048×1024</Badge>}
+        />
+        <div className="space-y-2 text-xs leading-relaxed text-lunar-muted">
+          <p>
+            The 3D Lunar Globe uses <code>lroc_color_2k.jpg</code> from the{' '}
+            <a
+              href="https://svs.gsfc.nasa.gov/4720/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-lunar-cyan hover:underline"
+            >
+              NASA Scientific Visualization Studio CGI Moon Kit (SVS ID 4720)
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+            , derived from NASA Lunar Reconnaissance Orbiter Camera (LROC) Wide Angle Camera data
+            and centered on <code>0°</code> longitude for spherical 3D rendering.
+          </p>
+          <p>
+            Use is solely for educational and informational visualization underneath genuine
+            ISRO/ISSDC PRADAN Chandrayaan-2 CLASS overlays and does not imply endorsement by NASA or
+            LRO instrument teams. Coordinate sampling always queries the backend PRADAN GeoTIFF
+            rasters, never base texture RGB pixels.
+          </p>
+        </div>
+      </Card>
     </div>
   );
 }

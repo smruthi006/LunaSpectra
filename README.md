@@ -28,7 +28,7 @@
 ---
 
 > [!NOTE]
-> **Project Phase Notice (Phases 1, 2 & 3B Implemented):** LunaSpectra is in **Active Development**. The **Phase 1 Mendeley backend** (`DOI: 10.17632/6mmd96j5bg.1`), **Phase 2 React explorer** (`frontend/`), and **Phase 3B PRADAN CLASS derived GeoTIFF ingestion + interactive Leaflet `CRS.Simple` Lunar Explorer** (`7` active layers: `Al`, `Fe`, `Mg`, `Na`, `Si`, `Al/Si`, `Mg/Al`) are **Implemented** and verified end-to-end against real mission files. **Unsupervised ML pipelines** remain **Deferred/Planned** (`ml_sample_ready: false` because L2 `v2` GeoTIFFs are RGBA display overlays without scalar `wt%` LUTs and differ in grid resolution from L1.5 ratios).
+> **Project Phase Notice (Phases 1, 2, 3B & 3C Implemented):** LunaSpectra is in **Active Development**. The **Phase 1 Mendeley backend** (`DOI: 10.17632/6mmd96j5bg.1`), **Phase 2 React explorer** (`frontend/`), **Phase 3B PRADAN CLASS derived GeoTIFF ingestion**, and **Phase 3C interactive 3D Lunar Globe + 2D Leaflet `CRS.Simple` Lunar Explorer** (`7` active layers: `Al`, `Fe`, `Mg`, `Na`, `Si`, `Al/Si`, `Mg/Al`) are implemented and verified against automated test/lint/typecheck/build suites (`48` frontend tests, `16` backend tests). **Phase 3C live Chrome checks and genuine screenshots are complete; see [validation evidence](docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md#8-phase-3c-validation-evidence).** **Unsupervised ML pipelines** remain **Deferred/Planned** (`ml_sample_ready: false`).
 
 ---
 
@@ -269,7 +269,7 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 | **Observations (`/observations`)** | **Implemented (Phase 2)** | Filterable/sortable observation registry linked directly to `/api/v1/observations` |
 | **Observation Detail (`/observations/:id`)** | **Implemented (Phase 2)** | Acquisition metadata, XSM solar context, native-axis spectrum explorer, asymmetric abundance uncertainty chart, line-flux table, and SHA-256 provenance |
 | **Compare (`/compare`)** | **Implemented (Phase 2)** | Side-by-side comparison with strict missing-abundance, multi-row source, and incompatible-unit guards |
-| **Lunar Explorer (`/explorer`)** | **Implemented (Phase 3B)** | Interactive Leaflet (`CRS.Simple`) lunar map rendering 7 validated PRADAN CLASS layers (`Al, Fe, Mg, Na, Si` L2 overlays + `Al/Si, Mg/Al` L1.5 Float32 ratios), opacity controls, legends, and windowed coordinate pixel sampling |
+| **Lunar Explorer (`/explorer`)** | **Implemented (Phase 3B & 3C)** | Default interactive 3D Lunar Globe (NASA SVS CGI Moon Kit `lroc_color_2k.jpg`) + switchable 2D Leaflet (`CRS.Simple`) mode rendering 7 validated PRADAN CLASS layers (`Al, Fe, Mg, Na, Si` L2 overlays + `Al/Si, Mg/Al` L1.5 Float32 ratios), coordinate search & fly-to, presets, graticule, visualization modes, full-screen exploration, 5-entry session history, shareable URL state, quality badges, PNG export, and synchronized dual-globe comparison |
 | **Methodology (`/methodology`)** | **Implemented (Phase 2 & 3B)** | Mendeley spectral pipeline, PRADAN GeoTIFF/PDS4 ingestion rules, nodata transparency, and deferred ML disclosures |
 | **Data Sources (`/sources`)** | **Implemented (Phase 2 & 3B)** | Required ISRO/ISSDC attribution, CC BY 4.0 vs. MIT license separation, and Mendeley vs. ISSDC/PRADAN archive provenance |
 
@@ -296,7 +296,7 @@ See [docs/FRONTEND_SPECIFICATION.md](docs/FRONTEND_SPECIFICATION.md) for compone
 
 | Layer | Selected / Proposed Technologies |
 | --- | --- |
-| **Frontend** | React, TypeScript, Vite, Tailwind CSS, React Leaflet & Leaflet, Plotly.js or Recharts, TanStack Query, Zod |
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS, Three.js (`@react-three/fiber`, `@react-three/drei`), React Leaflet & Leaflet, Recharts, TanStack Query, Zod |
 | **Frontend Quality** | Vitest, React Testing Library, ESLint, Prettier |
 | **Backend** | Python 3.11+, FastAPI, Uvicorn, Pydantic, SQLAlchemy, Alembic |
 | **Data & ML** | Pandas, NumPy, SciPy, Scikit-learn, Astropy (FITS if required), PyArrow (Parquet), Shapely (footprint geometry if required) |
@@ -499,7 +499,7 @@ gitGraph
 Automated test suites verify Phase 1 Mendeley pipelines, Phase 2 React views, and Phase 3B PRADAN raster ingestion/Leaflet mapping, while unsupervised ML suites remain planned:
 
 - **Backend & Pipeline Tests (`backend/tests/`, Implemented — `16` tests):** Covers Phase 1 FITS/ASCII parsing and observation endpoints plus Phase 3B PRADAN GeoTIFF/XML pairing, checksum/bounds/CRS guards, windowed statistics, deterministic PNG processing & SQLite idempotence, `/maps/*` routes, and path-traversal security (`pytest`, `ruff`, `mypy`).
-- **Frontend UI & Contract Tests (`frontend/src/test/`, Implemented — `17` tests across `5` suites):** `vitest` + React Testing Library + Zod runtime schema validation covering routing, accessibility, offline/validation error handling, spectral switching, asymmetric abundances, comparison guards, unavailable fallback, and the active Leaflet `CRS.Simple` Lunar Explorer (layer switching, opacity, legends, coordinate sampling).
+- **Frontend UI & Contract Tests (`frontend/src/test/`, Implemented — `48` tests across `9` suites):** `vitest` + React Testing Library + Zod runtime schema validation covering routing, accessibility, offline/validation error handling, spectral switching, asymmetric abundances, comparison guards, unavailable/WebGL fallbacks, spherical Three.js coordinate math & graticule alignment, coordinate search/fly-to, presets, visualization modes, fullscreen CSS/API behavior, session history, URL state, PNG export composition, quality badges, synchronized comparison globes, and human-readable scientific interpretation/glossary (`sampleInterpretation.test.tsx`).
 - **ML Baselines Tests (Planned):** Deterministic clustering/anomaly runs across fixed seeds once aligned quantitative abundance features are verified.
 
 See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
@@ -511,7 +511,8 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 - [x] **Phase 0 — Feasibility and documentation** *(Completed)*
 - [x] **Phase 1 — Real CLASS data ingestion, database foundation, and FastAPI backend** *(Implemented & merged into `develop`)*
 - [x] **Phase 2 — React + TypeScript real-data frontend explorer** *(Implemented & merged into `develop`)*
-- [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Implemented in `feature/pradan-derived-maps`)*
+- [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Merged into `develop`)*
+- [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; live Chrome checks and genuine screenshots complete; submitted for review against develop)*
 - [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Planned)*
 - [ ] **Phase 4 — ML baselines (clustering & quality-aware anomaly detection)** *(Blocked on aligned quantitative `wt%` tables — `ml_sample_ready=false`)*
 - [ ] **Phase 5 (ML Overlays) — Cluster & anomaly overlays inside Leaflet explorer**
@@ -545,7 +546,7 @@ Rights across software, mission data, basemaps, and dependencies are strictly se
 
 1. **Student-Authored Source Code:** Licensed under the [MIT License](LICENSE).
 2. **Chandrayaan-2 / ISRO Data:** Governed by ISRO / ISSDC data policy. **The MIT License does not relicense ISRO data.** Raw Chandrayaan-2 products are excluded from this repository.
-3. **Lunar Basemap Imagery:** Governed by the respective provider's terms (e.g., USGS Astrogeology / NASA / LROC public domain and attribution guidelines).
+3. **Lunar Basemap & Surface Imagery:** Governed by provider terms — Phase 3C uses NASA SVS CGI Moon Kit `lroc_color_2k.jpg` (LROC WAC mosaic) for educational spherical visual context without implying NASA or LRO endorsement.
 4. **Third-Party Libraries:** Governed by their respective open-source licenses.
 
 > **Required Mission Data Acknowledgement:**

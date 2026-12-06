@@ -88,5 +88,8 @@ describe('Comparison, Lunar Explorer unavailable state, and Data Sources attribu
       screen.getByText(/Mendeley Data is a public research-paper dataset/i).textContent,
     ).toMatch(/not the official ISRO mission archive/i);
     expect(screen.getByRole('link', { name: /ISSDC \/ PRADAN/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /NASA Scientific Visualization Studio CGI Moon Kit/i }),
+    ).toBeInTheDocument();
   });
 });
