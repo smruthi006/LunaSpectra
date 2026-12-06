@@ -47,6 +47,22 @@ class Settings(BaseSettings):
         return self._resolve_path(self.data_processed_dir) / "class_mendeley_v1"
 
     @property
+    def pradan_raw_maps_dir(self) -> Path:
+        return self._resolve_path(self.data_raw_dir) / "pradan_class" / "derived_maps"
+
+    @property
+    def pradan_raw_docs_dir(self) -> Path:
+        return self._resolve_path(self.data_raw_dir) / "pradan_class_docs"
+
+    @property
+    def pradan_interim_maps_dir(self) -> Path:
+        return self._resolve_path(self.data_interim_dir) / "pradan_class" / "maps"
+
+    @property
+    def pradan_processed_maps_dir(self) -> Path:
+        return self._resolve_path(self.data_processed_dir) / "pradan_class" / "maps"
+
+    @property
     def cors_origins(self) -> list[str]:
         origins = [o.strip() for o in self.frontend_url.split(",") if o.strip()]
         return origins or ["http://localhost:5173"]

@@ -9,3 +9,7 @@ pyarrow>=17.0.0,<20.0.0
 astropy>=6.1.0,<8.0.0
 httpx>=0.27.0,<1.0.0
 certifi>=2024.8.30
+rasterio>=1.4.0,<2.0.0
+Pillow>=10.4.0,<12.0.0
+defusedxml>=0.7.1,<1.0.0
+matplotlib>=3.9.0,<4.0.0

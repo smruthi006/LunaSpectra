@@ -4,15 +4,15 @@
 | --- | --- |
 | **Document** | `docs/SYSTEM_ARCHITECTURE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Proposed — Planning Phase` |
+| **Status** | `Active — Phase 1 Backend, Phase 2 Frontend & Phase 3B PRADAN Leaflet Explorer Implemented; ML Remaining Planned` |
 | **Owner** | `[Member 4 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[All Team Members Placeholder]`, `[Faculty Guide Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> All components, services, and data flows documented here are **Proposed** architectural specifications for the LunaSpectra MVP. Implementation begins in Phases 1–5.
+> The offline ingestion pipeline (`process_class_data.py`, `inspect_pradan_maps.py`, `process_pradan_maps.py`), SQLite persistence (`lunaspectra.db`), FastAPI `/api/v1` REST backend (observation + raster map endpoints), and React + TypeScript + Leaflet `CRS.Simple` SPA are **Implemented**. Unsupervised ML pipelines (`model_runs`, `cluster_results`, `anomaly_results`) remain **Planned**.
 
 ---
 

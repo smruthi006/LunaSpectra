@@ -4,9 +4,9 @@
 | --- | --- |
 | **Document** | `docs/RISK_REGISTER.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Planning Phase` |
+| **Status** | `Active — Updated for Phase 3B PRADAN Derived Maps` |
 | **Owner** | `[All 4 Team Members Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Faculty Guide Name Placeholder]` |
 
 ---
@@ -37,6 +37,7 @@
 | **R-13** | **Basemap licensing or tile availability problems** (external WMTS endpoint rate limits, CORS issues, or unclear attribution) | Medium | Medium | Verify USGS/NASA/LROC public-domain WMTS endpoints and attribution terms in Phase 2/5; keep tile URL configurable via environment settings. | `[Member 3 Placeholder]` |
 | **R-14** | **Scope expansion beyond a 2-credit project** (attempting raw spectral fitting, 3D CesiumJS, or PostGIS prematurely) | High | High | Quarantine advanced features strictly into Phase 8 Optional Extensions; require unanimous team + faculty approval to alter MVP scope. | `[All 4 Members]` |
 | **R-15** | **Team integration delays** (late backend or ML delivery blocking frontend integration before submission) | Medium | High | Use Phase 1 synthetic fixtures so frontend and backend can develop against mocked/seeded contracts in parallel without waiting for full Phase 2/4 outputs. | `[Member 4 Placeholder]` |
+| **R-16** | **Pre-rendered L2 RGBA rasters & mismatched PRADAN grids** (L2 v2 GeoTIFFs omit scalar `wt%` LUTs and differ in resolution/epoch from L1.5 ratios) | Observed (High) | High | Render L2 v2 transparently as visual overlays while withholding numeric `wt%` on click-sampling (`null`), keep L2 (`3000x3000`) and L1.5 (`2048x1024`) grids separate, and withhold joint `ml_pixel_sample.parquet`. | `[Member 1 & Member 2]` |
 
 ---
 

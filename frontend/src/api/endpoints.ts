@@ -54,4 +54,16 @@ export const API_ENDPOINTS = {
   observationLineFluxes: (observationId: string) =>
     `/observations/${encodeURIComponent(observationId)}/line-fluxes`,
   mapAvailability: '/map/availability',
+  maps: '/maps',
+  mapsSummary: '/maps/summary',
+  mapDetail: (mapId: string) => `/maps/${encodeURIComponent(mapId)}`,
+  mapImagePath: (mapId: string, variant: 'overlay' | 'preview' = 'overlay') =>
+    `/maps/${encodeURIComponent(mapId)}/image?variant=${variant}`,
+  mapImageUrl: (mapId: string, variant: 'overlay' | 'preview' = 'overlay') =>
+    `${getApiBaseUrl()}/maps/${encodeURIComponent(mapId)}/image?variant=${variant}`,
+  mapLegend: (mapId: string) => `/maps/${encodeURIComponent(mapId)}/legend`,
+  mapSample: (mapId: string, latitude: number, longitude: number) =>
+    `/maps/${encodeURIComponent(mapId)}/sample?latitude=${encodeURIComponent(String(latitude))}&longitude=${encodeURIComponent(String(longitude))}`,
+  mapsSampleAll: (latitude: number, longitude: number) =>
+    `/maps/sample-all?latitude=${encodeURIComponent(String(latitude))}&longitude=${encodeURIComponent(String(longitude))}`,
 } as const;

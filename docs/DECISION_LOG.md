@@ -28,6 +28,10 @@
 | **DEC-11** | `2026-11-26` | Build Phase 2 React + TypeScript real-data UI strictly against Phase 1 FastAPI contracts with Zod runtime validation | Surfacing live spectra, asymmetric uncertainties, and multi-row line fluxes transparently without altering backend contracts or falling back to mock data. | Implemented (Phase 2) |
 | **DEC-12** | `2026-11-26` | Gate Lunar Explorer behind `/api/v1/map/availability` and refuse synthetic abundance deltas or multi-row flux averaging on Compare | Prevents misleading spatial markers or fabricated differences across incompatible observation products. | Implemented (Phase 2) |
 | **DEC-13** | `2026-11-26` | Configure Vite dev server default `host: 'localhost'` in `frontend/vite.config.ts` | Aligns frontend dev origin `http://localhost:5173` cleanly with backend default CORS `FRONTEND_URL=http://localhost:5173` verified during live browser integration testing. | Implemented (Phase 2) |
+| **DEC-14** | `2026-12-06` | Keep Mendeley `CLASS_CHANDRAYAAN2` observations and PRADAN derived GeoTIFFs in separate SQLite table families | Mendeley files provide non-geolocated spectra/fluxes/abundances; PRADAN GeoTIFFs provide planetary derived raster layers without raw pixel dumps into SQLite. | Implemented (Phase 3B) |
+| **DEC-15** | `2026-12-06` | Render PRADAN L2 `v2` GeoTIFFs (`Al, Fe, Mg, Na, Si`) as transparent RGBA overlays while withholding scalar `wt%` on click-sampling | Inspection proved L2 `v2` TIFFs are 4-band uint8 RGBA images lacking embedded colorbar LUTs; RGB bytes must not be misrepresented as `wt%`. | Implemented (Phase 3B) |
+| **DEC-16** | `2026-12-06` | Treat GeoTIFF degree coordinates strictly as planetocentric lunar (`CRS.Simple`) despite embedded `EPSG:4326` tags | All 7 PDS4 XML labels specify Target `Moon`; Earth datum assumptions and Web Mercator / terrestrial web tiles are rejected. | Implemented (Phase 3B) |
+| **DEC-17** | `2026-12-06` | Withhold joint `ml_pixel_sample.parquet` (`ml_sample_ready=false`) | L2 RGBA arrays lack calibrated `wt%` scalars and differ in grid/epoch (`3000x3000`, `2021-04..2023-05`) from L1.5 `combined_v1` ratios (`2048x1024`, `2019-11..2024-07`). | Implemented (Phase 3B) |
 
 ---
 
@@ -53,13 +57,13 @@ All placeholders below appear across repository files and **must be replaced by 
 
 ---
 
-## 3. Open Technical & Dataset Verification Items (Phase 2 Queue)
+## 3. Verification Queue Status (`VER-01` – `VER-06`)
 
-| Item | Question to Resolve in Phase 2 | Owner |
+| Item | Verification Outcome in Phase 3B | Owner |
 | --- | --- | --- |
-| **VER-01** | Which exact Chandrayaan-2 CLASS derived/abundance products are available on PRADAN/ISSDC, and what are their file formats (`.xml` + `.fits`/`.csv`/`.tab`)? | Member 1 |
-| **VER-02** | Which elements (`Mg`, `Al`, `Si`, `Ca`, `Fe`, others) and uncertainty columns are populated in the selected product? | Member 1 & Member 2 |
-| **VER-03** | What exact coordinate convention (`0–360` vs `-180–180`) and footprint geometry format (center point vs. 4-corner polygon) appear in the source product? | Member 1 |
-| **VER-04** | What exact quality flags and missing-value sentinels are defined in the PDS4 label? | Member 1 & Member 2 |
-| **VER-05** | Which LROC/USGS lunar basemap WMTS endpoint and attribution string will be used in Leaflet? | Member 3 |
-| **VER-06** | Re-check official ISRO / ISSDC / PRADAN data-use and redistribution policies prior to any public demo or publication. | All Members |
+| **VER-01** | **Resolved for Derived Maps:** Inspected 7 GeoTIFF + 7 PDS4 XML pairs (`5` L2 `v2` RGBA + `2` L1.5 `combined_v1` Float32) and `CLASS_USER_MANUAL_v1.1.pdf`; tabular PDS4 point bundles remain optional future expansion. | Member 1 |
+| **VER-02** | **Resolved:** Derived maps cover `Al, Fe, Mg, Na, Si` (L2 RGBA display overlays) and `Al/Si, Mg/Al` (L1.5 Float32 line-intensity ratios); no Ca map exists in this bundle; Band 2 on L1.5 is unlabelled. | Member 1 & Member 2 |
+| **VER-03** | **Resolved:** All 7 GeoTIFFs use East-positive `[-180, 180]` deg lon and `[-90, 90]` deg lat; embedded `EPSG:4326` tags are ignored as Earth datums in favor of lunar `CRS.Simple`. | Member 1 |
+| **VER-04** | **Resolved:** L1.5 uses `nodata = 9999.0`; L2 uses Alpha Band 4 (`0` = invalid); XML `<Special_Constants>` absent. | Member 1 & Member 2 |
+| **VER-05** | **Resolved (Offline Graticule):** Leaflet `CRS.Simple` uses a local self-contained planetocentric graticule SVG without external terrestrial or third-party tile servers. | Member 3 |
+| **VER-06** | **Ongoing Mandatory Pre-Release Check:** Re-verify official ISRO / ISSDC / PRADAN redistribution terms before any public hosted deployment; raw data stays git-ignored. | All Members |

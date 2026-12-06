@@ -38,8 +38,14 @@ export function HomePage() {
         }
         actions={
           <>
-            <Link to="/dashboard">
+            <Link to="/explorer">
               <Button variant="primary">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                Open Lunar Explorer
+              </Button>
+            </Link>
+            <Link to="/dashboard">
+              <Button variant="secondary">
                 <Activity className="h-4 w-4" aria-hidden="true" />
                 Open Dashboard
               </Button>
@@ -57,20 +63,23 @@ export function HomePage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="space-y-3 lg:col-span-2">
           <SectionHeader
-            title="Current Observation Scope"
-            subtitle="Verified real dataset ingested via the Phase 1 FastAPI & SQLite backend"
+            title="Current Dual-Source Mission Scope"
+            subtitle="Separate linked ingestion of Mendeley spectral products and PRADAN derived GeoTIFF maps"
           />
           <p className="text-sm leading-relaxed text-lunar-muted">
-            LunaSpectra currently serves the public{' '}
-            <strong className="text-lunar-text">CLASS_CHANDRAYAAN2</strong> (Version 1, CC BY 4.0)
-            dataset contributed by Shyama Narendranath (ISRO), covering{' '}
-            <strong className="text-lunar-text">two lunar observation dates</strong>:{' '}
-            <span className="font-mono text-lunar-cyan">2019-11-18</span> and{' '}
-            <span className="font-mono text-lunar-cyan">2020-05-29</span>.
+            LunaSpectra now integrates two complementary Chandrayaan-2 CLASS datasets:{' '}
+            <strong className="text-lunar-text">CLASS_CHANDRAYAAN2</strong> (Mendeley Data v1,{' '}
+            <span className="font-mono text-lunar-cyan">2019-11-18</span> &amp;{' '}
+            <span className="font-mono text-lunar-cyan">2020-05-29</span> spectra/abundances) and{' '}
+            <strong className="text-lunar-text">7 PRADAN derived GeoTIFF lunar maps</strong> from
+            ISRO/ISSDC (L2 Al, Fe, Mg, Na, Si overlays + L1.5 Al/Si &amp; Mg/Al intensity ratio
+            rasters).
           </p>
           <div className="grid gap-3 pt-1 sm:grid-cols-3">
             <div className="rounded-md border border-lunar-border bg-lunar-panel/60 p-3">
-              <p className="text-[11px] uppercase tracking-wider text-lunar-muted">Observations</p>
+              <p className="text-[11px] uppercase tracking-wider text-lunar-muted">
+                Spectral Observations
+              </p>
               <p className="mt-1 font-mono text-xl font-semibold text-lunar-text">
                 {obsCount ?? '2 (verified)'}
               </p>
@@ -85,17 +94,17 @@ export function HomePage() {
             </div>
             <div className="rounded-md border border-lunar-border bg-lunar-panel/60 p-3">
               <p className="text-[11px] uppercase tracking-wider text-lunar-muted">
-                Lunar Coverage
+                PRADAN Raster Maps
               </p>
-              <p className="mt-1 text-sm font-semibold text-lunar-amber">
-                2 discrete dates (no coordinates)
+              <p className="mt-1 text-sm font-semibold text-lunar-emerald">
+                7 layers (5 elem + 2 ratios)
               </p>
             </div>
           </div>
-          <Alert tone="warning" title="Scientific Scope & Limitations">
-            This release does not claim global lunar coverage, does not discover new minerals, and
-            does not plot observations on a lunar map because latitude, longitude, and footprint
-            geometry are absent in DOI <code>10.17632/6mmd96j5bg.1</code>.
+          <Alert tone="info" title="Scientific Scope & Limitations">
+            PRADAN GeoTIFFs cover valid lunar orbital tracks on planetocentric grids (transparent
+            regions are unmeasured, not zero, and no calcium derived map exists). The two Mendeley
+            observations remain non-geolocated separately.
           </Alert>
         </Card>
 

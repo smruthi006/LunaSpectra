@@ -18,8 +18,8 @@ export function DataSourcesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Data Sources & Attribution"
-        description="Official provenance, licensing separation, scientific limitations, and planned ISSDC/PRADAN archive integration."
-        badge={<Badge tone="emerald">CC BY 4.0 + ISRO/ISSDC Attribution</Badge>}
+        description="Official provenance, dual-dataset separation (Mendeley CLASS vs. ISRO/ISSDC PRADAN derived maps), licensing terms, and scientific limitations."
+        badge={<Badge tone="emerald">CC BY 4.0 + ISRO/ISSDC PRADAN Attribution</Badge>}
       />
 
       {datasets.isLoading || summary.isLoading ? (
@@ -153,22 +153,47 @@ export function DataSourcesPage() {
 
         <Card className="space-y-3">
           <SectionHeader
-            title="Limitations &amp; Planned PRADAN Integration"
-            subtitle="Roadmap toward geolocated lunar mapping"
+            title="PRADAN Derived GeoTIFF Maps (ISRO / ISSDC)"
+            subtitle="Authenticated archive download — separate from Mendeley DOI 10.17632/6mmd96j5bg.1"
           />
+          <div className="space-y-2 text-xs leading-relaxed text-lunar-muted">
+            <p>
+              <strong className="text-lunar-text">
+                L2 Elemental Maps (v2, 2021-04 to 2023-05):
+              </strong>{' '}
+              <code>ch2_cla_l2_map_al_v2</code>, <code>ch2_cla_l2_map_fe_v2</code>,{' '}
+              <code>ch2_cla_l2_map_mg_v2</code>, <code>ch2_cla_l2_map_na_v2</code>,{' '}
+              <code>ch2_cla_l2_map_si_v2</code> (ISRO URSC CLASS DP team; 3000&times;3000 RGBA
+              GeoTIFFs; no calcium map downloaded).
+            </p>
+            <p>
+              <strong className="text-lunar-text">
+                L1.5 Line Intensity Ratio Maps (v1, 2019-11 to 2024-07):
+              </strong>{' '}
+              <code>ch2_cla_l1-5_map_al-si_combined_v1</code> and{' '}
+              <code>ch2_cla_l1-5_map_mg-al_combined_v1</code> (IIT Bombay Intertech winning team,
+              2025 PDS4 citation; 1024&times;2048 Float32 GeoTIFFs).
+            </p>
+            <p>
+              <strong className="text-lunar-text">Acquisition Metadata:</strong> Archive portal{' '}
+              <code>https://pradan.issdc.gov.in/pradan/</code> · Download Date:{' '}
+              <code>[PRADAN Download Date Placeholder — local data/raw/pradan_class/]</code>
+            </p>
+          </div>
           <div className="flex items-start gap-2.5 text-xs text-lunar-muted">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-lunar-amber" aria-hidden="true" />
             <p>
-              This dataset provides spectra, line fluxes, and derived abundances for only two dates
-              and omits coordinates, footprint polygons, and global lunar coverage.
+              <strong>No Raw-Data Redistribution:</strong> Raw PRADAN GeoTIFFs, PDS4 XML labels, and
+              processed PNG/Parquet map layers are excluded from Git (<code>.gitignore</code>).
+              Users reproduce processed layers locally from legitimately obtained PRADAN files.
             </p>
           </div>
           <div className="flex items-start gap-2.5 text-xs text-lunar-muted">
             <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-lunar-cyan" aria-hidden="true" />
             <p>
-              Planned integration with verified ISSDC/PRADAN PDS4 bundles will supply official
-              latitude, longitude, footprint geometry, and broader orbital coverage to unlock the
-              Lunar Explorer map and unsupervised ML pipelines.
+              <strong>Limitations:</strong> Mendeley observations remain un-geolocated; PRADAN L2 v2
+              maps withhold scalar wt% LUTs (RGBA overlay only) and differ in grid resolution from
+              L1.5 combined ratio maps.
             </p>
           </div>
         </Card>

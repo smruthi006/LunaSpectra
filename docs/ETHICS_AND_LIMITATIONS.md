@@ -4,9 +4,9 @@
 | --- | --- |
 | **Document** | `docs/ETHICS_AND_LIMITATIONS.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Updated for Phase 2 Real-Data Frontend` |
+| **Status** | `Active — Updated for Phase 3B PRADAN Derived Maps & Leaflet Explorer` |
 | **Owner** | `[All 4 Team Members Placeholder]` |
-| **Last updated** | `2026-11-26` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Faculty Guide Name Placeholder]` |
 
 ---
@@ -30,10 +30,11 @@ LunaSpectra handles real planetary-science concepts and must uphold strict acade
 8. **Synthetic vs. Mission Data Separation:** Synthetic fixtures created for software testing or early UI prototyping must carry `data_origin = "synthetic"`, reside separately (`data/sample/`), and trigger a visible warning banner in the UI.
 9. **Zero Fabricated Metrics or Statuses:** No model accuracy, latency, dataset size, observation count, test count, or scientific conclusion may be invented before empirical execution and verification.
 
-### UI Enforcement of Scientific Honesty (Phase 2)
+### UI Enforcement of Scientific Honesty (Phase 2 & Phase 3B)
 
-The Phase 2 frontend enforces these boundaries directly in rendered components:
-- When `/api/v1/map/availability` returns `available: false`, `/explorer` displays an explicit unavailability explanation and renders zero lunar map markers.
+The frontend enforces these boundaries directly in rendered components:
+- **PRADAN Map Visual Honesty (`/explorer`):** Displays persistent notices that transparent/empty map regions represent unavailable or invalid data (never zero abundance), that coverage does not imply direct independent sampling at every screen pixel, that `Al/Si` & `Mg/Al` are line intensity ratios rather than weight percent, and that **no calcium (`Ca`) derived map was downloaded**.
+- **RGBA Display-Only Non-Fabrication (`/explorer` & `/maps/*/sample`):** L2 `v2` GeoTIFFs (`Al, Fe, Mg, Na, Si`) encode RGBA colors without scalar `wt%` lookup tables, so coordinate sampling reports `valid coverage` with `value = null` instead of converting RGB bytes to fake weight percentages.
 - When `CLASS_20191118` abundance rows are empty (`181120/R2_abundance.txt` element-label mismatch), `/observations/CLASS_20191118` and `/compare` display the limitation notice instead of guessing values or computing synthetic abundance deltas.
 - Multi-row line fluxes (`flux_29may.txt` 3 rows per element) are displayed verbatim as min–max ranges on `/compare` rather than silently averaging rows.
 - API failures render visible `ErrorState` / `Backend offline` alerts with zero fallback to mocked frontend datasets.

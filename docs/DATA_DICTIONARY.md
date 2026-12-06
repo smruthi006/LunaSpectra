@@ -4,16 +4,18 @@
 | --- | --- |
 | **Document** | `docs/DATA_DICTIONARY.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Schema Implemented (DOI: 10.17632/6mmd96j5bg.1); Phase 2 Geospatial Fields Conceptual` |
+| **Status** | `Active — Phase 1 Spectral/Abundance & Phase 3B PRADAN Raster Schemas Implemented` |
 | **Owner** | `[Member 1 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 2 Name Placeholder]`, `[Member 4 Name Placeholder]` |
 
 ---
 
 ## 1. Schema Conventions
 
-- **Phase 1 Implemented vs. Phase 2 Conceptual:** For the Phase 1 Mendeley dataset (`DOI: 10.17632/6mmd96j5bg.1`), verified canonical mappings are documented in [REAL_DATA_FIELD_MAPPING.md](REAL_DATA_FIELD_MAPPING.md) and stored in `data/processed/class_mendeley_v1/*.parquet` and `backend/lunaspectra.db`. Conceptual geospatial/quality fields below remain marked **To be verified** until geolocated ISSDC/PRADAN PDS4 bundles are inspected in Phase 2.
+- **Implemented Dataset Mappings:**
+  - Mendeley `CLASS_CHANDRAYAAN2` (`DOI: 10.17632/6mmd96j5bg.1`): verified in [REAL_DATA_FIELD_MAPPING.md](REAL_DATA_FIELD_MAPPING.md) (`data/processed/class_mendeley_v1/*.parquet`).
+  - PRADAN CLASS Derived GeoTIFF Maps (`Al, Fe, Mg, Na, Si, Al/Si, Mg/Al`): verified in [PRADAN_FIELD_MAPPING.md](PRADAN_FIELD_MAPPING.md) (`data/processed/pradan_class/maps/*.parquet` and SQLite `raster_datasets` / `raster_products` / `raster_artifacts`). Conceptual vector footprint fields below remain **To be verified** for any future PDS4 tabular point bundles.
 - **Null Semantics:** `NULL` (or `NaN` in Parquet) strictly means **unavailable, below detection threshold, or unmeasured** — **never `0`**. Replacing missing measurements with `0` is prohibited because it corrupts elemental averages, ratios, clustering, and anomaly scores.
 - **Coordinate Convention:**
   - `center_latitude`: Planetocentric lunar latitude in decimal degrees, constrained to `[-90.0, 90.0]` (stored as `NULL` in Phase 1 because coordinates are absent in `10.17632/6mmd96j5bg.1`).

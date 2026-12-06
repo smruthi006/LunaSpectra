@@ -23,9 +23,21 @@ from fastapi.responses import JSONResponse  # noqa: E402
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    import logging
+
     settings = get_settings()
     configure_logging(settings.log_level)
+    logger = logging.getLogger("lunaspectra.startup")
     initialize_database()
+    if not settings.pradan_raw_maps_dir.is_dir():
+        logger.info("Optional PRADAN raw raster directory is absent (non-fatal startup).")
+    else:
+        tif_count = len(list(settings.pradan_raw_maps_dir.glob("*.tif")))
+        logger.info(
+            "Detected %d raw PRADAN GeoTIFF file(s) in configured raw directory.", tif_count
+        )
+    if not settings.pradan_processed_maps_dir.is_dir():
+        logger.info("PRADAN processed web-map artifacts directory not yet populated.")
     yield
 
 

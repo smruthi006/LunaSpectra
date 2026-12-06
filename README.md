@@ -28,7 +28,7 @@
 ---
 
 > [!NOTE]
-> **Project Phase Notice (Phase 1 Backend & Phase 2 Real-Data Frontend Implemented):** LunaSpectra is in **Active Development**. The **Phase 1 backend** (genuine Chandrayaan-2 CLASS ingestion for `DOI: 10.17632/6mmd96j5bg.1`, Parquet processing, SQLite storage, and FastAPI `/api/v1` endpoints) and the **Phase 2 React + TypeScript real-data explorer** (`frontend/`) are **Implemented** and verified end-to-end against live mission data (`2` observations, `8` spectra, `26` line fluxes, `4` verified abundances). **Unsupervised ML pipelines** and the **Leaflet 2D lunar map** remain **Deferred/Planned** pending geolocated ISSDC/PRADAN products (`/api/v1/map/availability` truthfully returns `available: false`).
+> **Project Phase Notice (Phases 1, 2 & 3B Implemented):** LunaSpectra is in **Active Development**. The **Phase 1 Mendeley backend** (`DOI: 10.17632/6mmd96j5bg.1`), **Phase 2 React explorer** (`frontend/`), and **Phase 3B PRADAN CLASS derived GeoTIFF ingestion + interactive Leaflet `CRS.Simple` Lunar Explorer** (`7` active layers: `Al`, `Fe`, `Mg`, `Na`, `Si`, `Al/Si`, `Mg/Al`) are **Implemented** and verified end-to-end against real mission files. **Unsupervised ML pipelines** remain **Deferred/Planned** (`ml_sample_ready: false` because L2 `v2` GeoTIFFs are RGBA display overlays without scalar `wt%` LUTs and differ in grid resolution from L1.5 ratios).
 
 ---
 
@@ -269,22 +269,24 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 | **Observations (`/observations`)** | **Implemented (Phase 2)** | Filterable/sortable observation registry linked directly to `/api/v1/observations` |
 | **Observation Detail (`/observations/:id`)** | **Implemented (Phase 2)** | Acquisition metadata, XSM solar context, native-axis spectrum explorer, asymmetric abundance uncertainty chart, line-flux table, and SHA-256 provenance |
 | **Compare (`/compare`)** | **Implemented (Phase 2)** | Side-by-side comparison with strict missing-abundance, multi-row source, and incompatible-unit guards |
-| **Lunar Explorer (`/explorer`)** | **Boundary Ready (`available: false`)** | Checks `/api/v1/map/availability`; renders explicit unavailable disclosure pending geolocated PRADAN products (Leaflet activation Planned) |
-| **Methodology (`/methodology`)** | **Implemented (Phase 2)** | Acquisition, parsing, database persistence, and deferred ML/PRADAN disclosures |
-| **Data Sources (`/sources`)** | **Implemented (Phase 2)** | Required ISRO/ISSDC attribution, CC BY 4.0 vs. MIT license separation, and Mendeley vs. ISSDC/PRADAN distinction |
+| **Lunar Explorer (`/explorer`)** | **Implemented (Phase 3B)** | Interactive Leaflet (`CRS.Simple`) lunar map rendering 7 validated PRADAN CLASS layers (`Al, Fe, Mg, Na, Si` L2 overlays + `Al/Si, Mg/Al` L1.5 Float32 ratios), opacity controls, legends, and windowed coordinate pixel sampling |
+| **Methodology (`/methodology`)** | **Implemented (Phase 2 & 3B)** | Mendeley spectral pipeline, PRADAN GeoTIFF/PDS4 ingestion rules, nodata transparency, and deferred ML disclosures |
+| **Data Sources (`/sources`)** | **Implemented (Phase 2 & 3B)** | Required ISRO/ISSDC attribution, CC BY 4.0 vs. MIT license separation, and Mendeley vs. ISSDC/PRADAN archive provenance |
 
 ### Real Application Screenshots
 
 > [!NOTE]
-> These screenshots were captured directly from the live running Phase 2 React application (`http://localhost:5173`) connected to the live FastAPI backend (`http://127.0.0.1:8000`) serving genuine `CLASS_CHANDRAYAAN2` mission data. They are real application captures, not mockups.
+> These screenshots were captured directly from the live running React application (`http://localhost:5173`) connected to the live FastAPI backend (`http://127.0.0.1:8000`) serving genuine `CLASS_CHANDRAYAAN2` and ISRO/ISSDC PRADAN CLASS mission data. They are real application captures, not mockups.
 
 | View | Live Screenshot |
 | --- | --- |
-| **Dataset Dashboard** | ![LunaSpectra Dataset Dashboard](assets/images/dashboard.png) |
+| **Dataset Dashboard (Mendeley + PRADAN Summary)** | ![LunaSpectra Dataset Dashboard](assets/images/dashboard.png) |
+| **Lunar Explorer — Aluminium (Al v2) PRADAN Overlay** | ![Lunar Explorer Al Layer](assets/images/lunar_explorer_al.png) |
+| **Lunar Explorer — Iron (Fe v2) PRADAN Overlay** | ![Lunar Explorer Fe Layer](assets/images/lunar_explorer_fe.png) |
+| **Lunar Explorer — Al/Si Ratio & Coordinate Sample `(10°N, 20°E)`** | ![Lunar Explorer Al/Si Ratio and Sample](assets/images/lunar_explorer_ratio_sample.png) |
 | **Observation Detail (`CLASS_20191118` — XSM & withheld abundance notice)** | ![Observation Detail 2019-11-18](assets/images/observation_detail_20191118.png) |
 | **Observation Detail (`CLASS_20200529` — Verified abundances & 21 line fluxes)** | ![Observation Detail 2020-05-29](assets/images/observation_detail_20200529.png) |
 | **Side-by-Side Comparison (`CLASS_20191118` vs. `CLASS_20200529`)** | ![Side-by-Side Observation Comparison](assets/images/comparison.png) |
-| **Lunar Explorer (`/explorer` honest unavailable state)** | ![Lunar Explorer Unavailable State](assets/images/lunar_explorer_unavailable.png) |
 
 See [docs/FRONTEND_SPECIFICATION.md](docs/FRONTEND_SPECIFICATION.md) for component design, Zod runtime schemas, and state handling.
 
@@ -348,13 +350,13 @@ LunaSpectra separates dataset acquisition into two clearly bounded tiers:
 - **Approach A (Phase 2+ Geolocated Expansion):** Ingest geolocated elemental-abundance products from ISSDC/PRADAN PDS4 archives once verified.
 - **Approach B (Optional Future Extension):** Full raw CLASS + XSM joint spectral fitting and physical abundance inversion.
 
-See [docs/REAL_DATA_INVENTORY.md](docs/REAL_DATA_INVENTORY.md), [docs/REAL_DATA_FIELD_MAPPING.md](docs/REAL_DATA_FIELD_MAPPING.md), and [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md).
+See [docs/REAL_DATA_INVENTORY.md](docs/REAL_DATA_INVENTORY.md), [docs/PRADAN_MAP_INVENTORY.md](docs/PRADAN_MAP_INVENTORY.md), [docs/PRADAN_FIELD_MAPPING.md](docs/PRADAN_FIELD_MAPPING.md), [docs/PRADAN_MAP_PROCESSING.md](docs/PRADAN_MAP_PROCESSING.md), and [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md).
 
 ---
 
 ## 17. API Overview (`/api/v1`)
 
-Phase 1 real-data endpoints are **Implemented**; geospatial map, clustering, anomaly, comparison, and export endpoints remain **Proposed** (see [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md)):
+Phase 1 Mendeley observation endpoints and Phase 3B PRADAN raster map endpoints are **Implemented**; tabular point-observation GeoJSON, clustering, anomaly, and export endpoints remain **Proposed** (see [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md)):
 
 | Method | Route | Status | Purpose |
 | --- | --- | --- | --- |
@@ -368,8 +370,15 @@ Phase 1 real-data endpoints are **Implemented**; geospatial map, clustering, ano
 | `GET` | `/api/v1/observations/{observation_id}/spectra` | **Implemented (Phase 1)** | Source/background/XSM arrays with optional downsampling |
 | `GET` | `/api/v1/observations/{observation_id}/abundances` | **Implemented (Phase 1)** | Elemental abundances (`wt%`) and asymmetric uncertainties |
 | `GET` | `/api/v1/observations/{observation_id}/line-fluxes` | **Implemented (Phase 1)** | Modelled X-ray line fluxes (`photons/cm2/s`) |
-| `GET` | `/api/v1/map/availability` | **Implemented (Phase 1)** | Honest coordinate/footprint availability (`available: false` in Phase 1) |
-| `GET` | `/api/v1/map/observations` | Proposed (Phase 2+) | GeoJSON `FeatureCollection` once geolocated products exist |
+| `GET` | `/api/v1/map/availability` | **Implemented (Phase 1 & 3B)** | Reports `raster_maps_available=true` (`7` PRADAN layers) & `observation_points_available=false` |
+| `GET` | `/api/v1/maps` | **Implemented (Phase 3B)** | List active validated PRADAN raster layers |
+| `GET` | `/api/v1/maps/summary` | **Implemented (Phase 3B)** | Active elements, ratios, coverage %, warnings, & ML readiness |
+| `GET` | `/api/v1/maps/{map_id}` | **Implemented (Phase 3B)** | Complete raster metadata, checksums & artifacts |
+| `GET` | `/api/v1/maps/{map_id}/image` | **Implemented (Phase 3B)** | Serve deterministic transparent PNG overlay/preview with `ETag` |
+| `GET` | `/api/v1/maps/{map_id}/legend` | **Implemented (Phase 3B)** | Unit, colormap, display/valid bounds, ticks, & nodata label |
+| `GET` | `/api/v1/maps/{map_id}/sample` | **Implemented (Phase 3B)** | Windowed pixel sampling at lunar `(latitude, longitude)` |
+| `GET` | `/api/v1/maps/sample-all` | **Implemented (Phase 3B)** | Sample all active layers cleanly on their native grids |
+| `GET` | `/api/v1/map/observations` | Proposed (Future tabular points) | GeoJSON `FeatureCollection` if geolocated point tables are added |
 | `GET` | `/api/v1/clusters` | Proposed (Phase 4+) | Cluster assignments & summary stats by `model_run_id` |
 | `GET` | `/api/v1/anomalies` | Proposed (Phase 4+) | Ranked/filtered anomalies by `model_run_id` |
 | `GET` | `/api/v1/model-runs` | Proposed (Phase 4+) | List recorded ML model runs & parameters |
@@ -379,9 +388,12 @@ Phase 1 real-data endpoints are **Implemented**; geospatial map, clustering, ano
 
 ---
 
-## 18. Getting Started (Backend & Frontend Implemented)
+## 18. Getting Started (Backend, PRADAN Maps & Frontend Implemented)
 
-Both the **Phase 1 real-data backend** ([backend/README.md](backend/README.md)) and the **Phase 2 React frontend** ([frontend/README.md](frontend/README.md)) are runnable locally in Windows PowerShell:
+Raw Chandrayaan-2 data is excluded from Git. To reproduce the Phase 1 (Mendeley) + Phase 3B (PRADAN) setup locally in Windows PowerShell:
+
+1. **Acquire PRADAN Data Legitimately (Not Included in Repo):**
+   Sign in to the official ISRO Science Data Archive ([PRADAN](https://pradan.issdc.gov.in/pradan/)), download the CLASS derived GeoTIFF + PDS4 XML pairs (`ch2_cla_l2_map_{al,fe,mg,na,si}_v2` and `ch2_cla_l1-5_map_{al-si,mg-al}_combined_v1`) into git-ignored `data\raw\pradan_class\derived_maps\`, and optionally place `CLASS_USER_MANUAL_v1.1.pdf` under `data\raw\pradan_class_docs\`.
 
 ```powershell
 # 1. Clone and enter the repository
@@ -392,7 +404,7 @@ cd LunaSpectra
 Copy-Item .env.example .env
 Copy-Item frontend\.env.example frontend\.env
 
-# 3. Backend Setup & Phase 1 Real-Data Pipeline (Terminal 1)
+# 3. Backend Setup, Mendeley Ingestion & PRADAN Raster Pipeline (Terminal 1)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -402,6 +414,11 @@ python backend\scripts\acquire_class_data.py
 python backend\scripts\inspect_class_data.py
 python backend\scripts\process_class_data.py
 python backend\scripts\seed_database.py
+
+python backend\scripts\inspect_pradan_maps.py
+python backend\scripts\process_pradan_maps.py
+python backend\scripts\seed_pradan_maps.py
+
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 
 # 4. Frontend Setup & Live Dev Server (Terminal 2)
@@ -410,14 +427,12 @@ npm install
 npm run dev
 # Opens on http://localhost:5173 (matches backend default FRONTEND_URL CORS origin)
 
-# 5. Frontend Quality Checks
-npm run lint
-npm run typecheck
-npm run test -- --run
-npm run build
+# 5. Quality Checks
+# Backend (from root): ruff check backend ; mypy --config-file backend\pyproject.toml backend\app ; pytest backend\tests -v
+# Frontend (from frontend/): npm run lint ; npm run typecheck ; npm run test -- --run ; npm run build
 ```
 
-See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) and [frontend/README.md](frontend/README.md) for full details.
+See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md), [backend/README.md](backend/README.md), and [frontend/README.md](frontend/README.md) for full details.
 
 ---
 
@@ -481,11 +496,11 @@ gitGraph
 
 ## 22. Testing Strategy
 
-Automated test suites verify backend Phase 1 pipelines/contracts and Phase 2 frontend behavior, while ML and geospatial map suites remain planned:
+Automated test suites verify Phase 1 Mendeley pipelines, Phase 2 React views, and Phase 3B PRADAN raster ingestion/Leaflet mapping, while unsupervised ML suites remain planned:
 
-- **Backend & Pipeline Tests (`backend/tests/`, Implemented):** Schema-faithful FITS/ASCII parsing, division-by-zero and withheld-element guards, SQLite loading, pagination, and `/api/v1` contract verification via `pytest`, `ruff`, and `mypy`.
-- **Frontend UI & Contract Tests (`frontend/src/test/`, Implemented):** `vitest` + React Testing Library + Zod runtime schema validation (`13` tests across `4` test suites) covering routing, accessibility, offline/validation error handling, spectral switching, asymmetric abundances, comparison guards, unavailable `LunarExplorer` (`available: false`), and ISRO / CC BY 4.0 attribution.
-- **ML & Geospatial Map Tests (Planned):** Deterministic clustering/anomaly runs across fixed seeds, synthetic anomaly injections, and GeoJSON/Leaflet layer controls once geolocated PRADAN data arrives.
+- **Backend & Pipeline Tests (`backend/tests/`, Implemented — `16` tests):** Covers Phase 1 FITS/ASCII parsing and observation endpoints plus Phase 3B PRADAN GeoTIFF/XML pairing, checksum/bounds/CRS guards, windowed statistics, deterministic PNG processing & SQLite idempotence, `/maps/*` routes, and path-traversal security (`pytest`, `ruff`, `mypy`).
+- **Frontend UI & Contract Tests (`frontend/src/test/`, Implemented — `17` tests across `5` suites):** `vitest` + React Testing Library + Zod runtime schema validation covering routing, accessibility, offline/validation error handling, spectral switching, asymmetric abundances, comparison guards, unavailable fallback, and the active Leaflet `CRS.Simple` Lunar Explorer (layer switching, opacity, legends, coordinate sampling).
+- **ML Baselines Tests (Planned):** Deterministic clustering/anomaly runs across fixed seeds once aligned quantitative abundance features are verified.
 
 See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 
@@ -495,12 +510,12 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 
 - [x] **Phase 0 — Feasibility and documentation** *(Completed)*
 - [x] **Phase 1 — Real CLASS data ingestion, database foundation, and FastAPI backend** *(Implemented & merged into `develop`)*
-- [x] **Phase 2 (Frontend Explorer) — React + TypeScript real-data UI integrated with Phase 1 backend** *(Implemented in `feature/real-data-frontend`)*
-- [ ] **Phase 2 (Data Expansion) — Geolocated ISSDC/PRADAN dataset expansion** *(Planned)*
-- [ ] **Phase 3 — Extended backend contracts (GeoJSON map & region comparison)**
-- [ ] **Phase 4 — ML baselines (clustering & quality-aware anomaly detection)**
-- [ ] **Phase 5 — Interactive 2D lunar map & ML layer overlays (Leaflet)** *(Boundary ready in `/explorer`)*
-- [ ] **Phase 6 — Integration and end-to-end testing**
+- [x] **Phase 2 — React + TypeScript real-data frontend explorer** *(Implemented & merged into `develop`)*
+- [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Implemented in `feature/pradan-derived-maps`)*
+- [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Planned)*
+- [ ] **Phase 4 — ML baselines (clustering & quality-aware anomaly detection)** *(Blocked on aligned quantitative `wt%` tables — `ml_sample_ready=false`)*
+- [ ] **Phase 5 (ML Overlays) — Cluster & anomaly overlays inside Leaflet explorer**
+- [ ] **Phase 6 — Full end-to-end integration sign-off & CI hardening**
 - [ ] **Phase 7 — Documentation, demonstration, and final submission**
 - [ ] **Phase 8 — Optional extensions** *(Post-MVP only)*
 

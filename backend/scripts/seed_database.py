@@ -210,6 +210,11 @@ def main() -> int:
     logger = configure_logging(settings.log_level)
     counts = seed_from_processed(args.processed_dir)
     logger.info("Database seeded idempotently: %s", counts)
+    if (settings.pradan_processed_maps_dir / "raster_products.parquet").is_file():
+        from scripts.seed_pradan_maps import seed_pradan_from_processed
+
+        pradan_counts = seed_pradan_from_processed(settings.pradan_processed_maps_dir)
+        logger.info("PRADAN raster tables seeded idempotently: %s", pradan_counts)
     return 0
 
 
