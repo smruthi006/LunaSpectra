@@ -6,7 +6,7 @@
 | **Version** | `0.1.0` |
 | **Status** | `Active — Updated for Phase 1 Mendeley & Phase 3B PRADAN CLASS Derived Maps` |
 | **Owner** | `[Member 1 & Member 2 Placeholders]` |
-| **Last updated** | `2026-12-06` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[Faculty Guide Name Placeholder]` |
 
 ---
@@ -35,7 +35,8 @@
 
 ## 3. Official Lunar Basemap Providers
 
-7. **USGS Astrogeology Science Center / NASA / LROC Team (Arizona State University)** — Lunar Reconnaissance Orbiter Camera (LROC) Wide Angle Camera (WAC) Lunar Global Mosaic & planetary mapping services. *(Exact WMTS endpoint, product version, and citation DOI to be verified against the selected tile service during Phase 2/5.)*
+7. **NASA Scientific Visualization Studio (SVS) & Lunar Reconnaissance Orbiter Camera (LROC) Team** — *CGI Moon Kit* (SVS Visualization ID `4720`, `https://svs.gsfc.nasa.gov/4720/`), asset `lroc_color_2k.jpg` (`2048×1024`, Hapke-normalized LROC WAC mosaic, centered on `0°` longitude), used solely for educational spherical 3D surface visualization in [`frontend/public/textures/moon/lroc_color_2k.jpg`](../frontend/public/textures/moon/lroc_color_2k.jpg) without implying endorsement.
+8. **USGS Astrogeology Science Center / NASA / LROC Team (Arizona State University)** — Lunar Reconnaissance Orbiter Camera (LROC) Wide Angle Camera (WAC) Lunar Global Mosaic & planetary mapping services.
 8. M. S. Robinson et al., **"Lunar Reconnaissance Orbiter Camera (LROC) Instrument Overview"**, *Space Science Reviews*, Vol. 150, pp. 81–124 (2010).
 
 ---

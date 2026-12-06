@@ -9,6 +9,7 @@ import type {
   HealthSchema,
   LineFluxSchema,
   MapAvailabilitySchema,
+  MapBoundsSchema,
   MapLegendSchema,
   MapsSummarySchema,
   ObservationAbundancesResponseSchema,
@@ -32,6 +33,7 @@ export type Dataset = z.infer<typeof DatasetSchema>;
 export type DatasetsResponse = z.infer<typeof DatasetsResponseSchema>;
 export type DatasetSummary = z.infer<typeof DatasetSummarySchema>;
 export type MapAvailability = z.infer<typeof MapAvailabilitySchema>;
+export type MapBounds = z.infer<typeof MapBoundsSchema>;
 export type ElementSummary = z.infer<typeof ElementSchema>;
 export type ElementsResponse = z.infer<typeof ElementsResponseSchema>;
 export type SourceProduct = z.infer<typeof SourceProductSchema>;

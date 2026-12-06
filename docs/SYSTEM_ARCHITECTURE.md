@@ -4,9 +4,9 @@
 | --- | --- |
 | **Document** | `docs/SYSTEM_ARCHITECTURE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Backend, Phase 2 Frontend & Phase 3B PRADAN Leaflet Explorer Implemented; ML Remaining Planned` |
+| **Status** | `Active — Phase 1 Backend, Phase 2 Frontend, Phase 3B PRADAN Maps & Phase 3C 3D Globe Implemented; ML Planned` |
 | **Owner** | `[Member 4 Name Placeholder]` |
-| **Last updated** | `2026-12-06` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[All Team Members Placeholder]`, `[Faculty Guide Name Placeholder]` |
 
 ---
@@ -151,7 +151,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | **Database** | SQLite + local Parquet | Zero-ops setup for 4-student local development; fast analytical reads via PyArrow. | PostgreSQL + PostGIS (Phase 8) |
 | **ML Execution** | Offline Python batch scripts | Avoids slow synchronous training inside API requests; ensures reproducible `model_runs`. | Background worker / task queue if needed |
-| **Map Projection** | 2D Leaflet lunar basemap | Lightweight, reliable, supports GeoJSON footprints and custom tile layers. | CesiumJS 3D lunar globe (Phase 8) |
+| **Map Projection** | 3D Three.js Globe (`SphereGeometry`) + 2D Leaflet (`CRS.Simple`) | Default 3D interactive exploration on NASA LROC spherical texture with bounds-exact shader overlay; accessible 2D fallback & parity. | DEM topography displacement (future) |
 | **Spectral Input** | Approach A derived abundances | Fits 2-credit scope without claiming unverified spectral response modelling. | Approach B raw CLASS+XSM (Phase 8) |
 
 ---

@@ -16,7 +16,7 @@
 LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-year CSE mini-project (Phases 0–7 for the MVP; Phase 8 strictly optional future work).
 
 > [!NOTE]
-> **Current Implementation Status (`develop` + `feature/real-data-frontend`):** Phase 1 (real CLASS FastAPI backend) is merged in `develop`, and the Phase 2 real-data React + TypeScript frontend (`frontend/`, without fake coordinates or ML) is implemented against those live Phase 1 endpoints. Geolocated PRADAN dataset expansion, Leaflet map rendering, and unsupervised ML baselines remain Planned pending geolocated data.
+> **Current Implementation Status (`feature/3d-lunar-globe` on `develop`):** Phase 1 (real CLASS FastAPI backend), Phase 2 (React + TypeScript SPA), Phase 3B (PRADAN GeoTIFF ingestion + `/api/v1/maps/*` + Leaflet `CRS.Simple`), and **Phase 3C** (Three.js/R3F 3D Lunar Globe with NASA SVS CGI Moon Kit surface, coordinate search/fly-to, presets, graticule, visualization modes, fullscreen HUD, session history, URL state, PNG export, quality badges, and synchronized dual-globe comparison) are implemented and verified with automated test suites. **Live Chrome verification and genuine screenshots are complete;** unsupervised ML baselines remain Planned (`ml_sample_ready: false`).
 
 ---
 
@@ -57,6 +57,7 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 ## Phase 3 — PRADAN CLASS Derived Maps & Extended Geospatial APIs *(Phase 3B Implemented in `feature/pradan-derived-maps`)*
 
 - **Completed in Phase 3B (`feature/pradan-derived-maps`):** Inspected & validated 7 genuine PRADAN Chandrayaan-2 CLASS GeoTIFF/XML pairs (`Al`, `Fe`, `Mg`, `Na`, `Si` L2 `v2` RGBA overlays + `Al/Si`, `Mg/Al` L1.5 `v1` float32 ratios), extended SQLite with `raster_datasets` / `raster_products` / `raster_artifacts`, built `/api/v1/maps/*` endpoints with windowed single-pixel coordinate sampling, and activated the React Leaflet `CRS.Simple` Lunar Explorer.
+- **Completed in Phase 3C (`feature/3d-lunar-globe`):** Made an interactive Three.js + React Three Fiber 3D Lunar Globe the default `/explorer` experience using NASA SVS CGI Moon Kit `lroc_color_2k.jpg` while keeping Leaflet `CRS.Simple` as accessible `2D Map` mode; added coordinate search & shortest-arc spherical fly-to, camera presets (`Near side`, `Far side`, `North pole`, `South pole`, `Reset`), toggleable planetocentric graticule, three visualization modes (`Data overlay`, `Coverage mask`, `Lunar surface`), native + CSS full-screen mode, throttled hover coordinate readout, 5-entry session-only history, validated debounced URL search parameters, PNG visualization export, scientific quality badges, and lazy-loaded synchronized dual-globe comparison (`docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md`).
 - **Remaining in Phase 3 / Phase 2B:** Additional vector GeoJSON endpoints (`/api/v1/map/observations`, `/api/v1/regions/compare`) once geolocated tabular point products are acquired.
 - **Deliverables:** `backend/app/adapters/pradan_maps.py`, `backend/scripts/{inspect,process,seed}_pradan_maps.py`, `backend/app/api/routes/maps.py`, `frontend/src/components/map/LunarMapCanvas.tsx`, `docs/PRADAN_MAP_*.md`.
 - **Dependencies:** Phase 1 backend & Phase 2 frontend; genuine PRADAN derived GeoTIFF/XML files.

@@ -4,15 +4,15 @@
 | --- | --- |
 | **Document** | `docs/FRONTEND_SPECIFICATION.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Implemented — Phase 2 Real-Data UI & Phase 3B Leaflet CRS.Simple PRADAN Lunar Explorer (ML Layers Deferred)` |
+| **Status** | `Implemented — Phase 2 UI, Phase 3B Leaflet CRS.Simple & Phase 3C 3D Lunar Globe (ML Layers Deferred)` |
 | **Owner** | `[Member 3 Name Placeholder]` |
-| **Last updated** | `2026-12-06` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[Member 4 Name Placeholder]`, `[Member 2 Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Phase 3B Implementation Status:** All core pages (`Home`, `Dashboard`, `Observations`, `ObservationDetail`, `Compare`, `Methodology`, `DataSources`) and the interactive **Leaflet (`CRS.Simple`) Lunar Explorer (`/explorer`)** are **Implemented** under [`frontend/`](../frontend/README.md) using Zod runtime contract schemas (`frontend/src/api/schemas.ts`) and TanStack Query hooks (`frontend/src/api/queries.ts`). Users can switch between the `5` L2 `v2` RGBA elemental abundance overlays (`Al, Fe, Mg, Na, Si`) and `2` L1.5 `v1` float32 ratio layers (`Al/Si, Mg/Al`), adjust opacity, view scientific legends, inspect layer metadata/warnings, and click/enter planetocentric lunar coordinates `[-90..90, -180..180]` to sample raw pixels without external terrestrial web tiles. Unsupervised ML cluster/anomaly overlays remain **Deferred/Planned**. Live application screenshots (real captures, not mockups):
+> **Phase 3B & 3C Implementation Status:** All core pages (`Home`, `Dashboard`, `Observations`, `ObservationDetail`, `Compare`, `Methodology`, `DataSources`) and the dual-mode **3D Lunar Globe (default) & 2D Leaflet (`CRS.Simple`) Lunar Explorer (`/explorer`)** are **Implemented** under [`frontend/`](../frontend/README.md) using Zod runtime contract schemas (`frontend/src/api/schemas.ts`) and TanStack Query hooks (`frontend/src/api/queries.ts`). Users can switch between the `5` L2 `v2` RGBA elemental abundance overlays (`Al, Fe, Mg, Na, Si`) and `2` L1.5 `v1` float32 ratio layers (`Al/Si, Mg/Al`), explore the NASA SVS CGI Moon Kit surface with coordinate search & fly-to, camera presets, toggleable graticule, visualization modes (`Data overlay`, `Coverage mask`, `Lunar surface`), full-screen exploration, 5-entry session history, validated URL search-parameter sharing, scientific quality badges, PNG export, and lazy-loaded synchronized dual-globe comparison. See [`THREE_DIMENSIONAL_LUNAR_GLOBE.md`](THREE_DIMENSIONAL_LUNAR_GLOBE.md). Phase 3C live Chrome checks and genuine screenshots are complete; see the globe guide validation evidence. Unsupervised ML cluster/anomaly overlays remain **Deferred/Planned**. Live Phase 3B application screenshots (real captures, not mockups):
 > - [`../assets/images/dashboard.png`](../assets/images/dashboard.png)
 > - [`../assets/images/lunar_explorer_al.png`](../assets/images/lunar_explorer_al.png)
 > - [`../assets/images/lunar_explorer_fe.png`](../assets/images/lunar_explorer_fe.png)

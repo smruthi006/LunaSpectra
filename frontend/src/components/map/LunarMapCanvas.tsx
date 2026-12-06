@@ -22,12 +22,14 @@ const MAX_PAN_BOUNDS: L.LatLngBoundsExpression = [
 
 interface MapControllerProps {
   resetCounter: number;
+  flyTarget?: { seq: number; coord: { latitude: number; longitude: number } } | null;
   onSelectCoord: (coord: { latitude: number; longitude: number }) => void;
   onHoverCoord: (coord: { latitude: number; longitude: number } | null) => void;
 }
 
 function LunarMapEventsAndControls({
   resetCounter,
+  flyTarget,
   onSelectCoord,
   onHoverCoord,
 }: MapControllerProps) {
@@ -38,6 +40,15 @@ function LunarMapEventsAndControls({
       map.fitBounds(FULL_MOON_BOUNDS);
     }
   }, [map, resetCounter]);
+
+  useEffect(() => {
+    if (flyTarget && typeof map.setView === 'function') {
+      map.setView(
+        [flyTarget.coord.latitude, flyTarget.coord.longitude],
+        Math.max(map.getZoom?.() ?? 2, 2),
+      );
+    }
+  }, [map, flyTarget]);
 
   useMapEvents({
     click(e) {
@@ -68,6 +79,7 @@ export interface LunarMapCanvasProps {
   opacity: number;
   selectedCoord: { latitude: number; longitude: number } | null;
   resetCounter: number;
+  flyTarget?: { seq: number; coord: { latitude: number; longitude: number } } | null;
   onSelectCoord: (coord: { latitude: number; longitude: number }) => void;
   onHoverCoord: (coord: { latitude: number; longitude: number } | null) => void;
 }
@@ -78,6 +90,7 @@ export function LunarMapCanvas({
   opacity,
   selectedCoord,
   resetCounter,
+  flyTarget,
   onSelectCoord,
   onHoverCoord,
 }: LunarMapCanvasProps) {
@@ -209,6 +222,7 @@ export function LunarMapCanvas({
 
         <LunarMapEventsAndControls
           resetCounter={resetCounter}
+          flyTarget={flyTarget}
           onSelectCoord={onSelectCoord}
           onHoverCoord={onHoverCoord}
         />
