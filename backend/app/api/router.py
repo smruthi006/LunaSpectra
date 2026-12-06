@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.api.routes import datasets, elements, health, observations, spectra
+from app.api.routes import datasets, elements, health, maps, observations, spectra
 from fastapi import APIRouter
 
 api_router = APIRouter(prefix="/api/v1")
@@ -11,3 +11,4 @@ api_router.include_router(datasets.router)
 api_router.include_router(elements.router)
 api_router.include_router(observations.router)
 api_router.include_router(spectra.router)
+api_router.include_router(maps.router)

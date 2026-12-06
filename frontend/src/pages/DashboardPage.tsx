@@ -1,10 +1,11 @@
-import { Activity, Database, Layers, MapPinOff, Sun, Telescope } from 'lucide-react';
+import { Activity, Compass, Database, Layers, MapPinOff, Sun, Telescope } from 'lucide-react';
 import {
   useDatasetsQuery,
   useDatasetSummaryQuery,
   useElementsQuery,
   useHealthQuery,
   useMapAvailabilityQuery,
+  useMapsSummaryQuery,
   useObservationsQuery,
 } from '../api/queries';
 import { DashboardCharts } from '../components/charts/DashboardCharts';
@@ -84,6 +85,7 @@ export function DashboardPage() {
   const datasets = useDatasetsQuery();
   const elements = useElementsQuery();
   const mapAvail = useMapAvailabilityQuery();
+  const mapsSummary = useMapsSummaryQuery();
   const observations = useObservationsQuery({ page: 1, page_size: 20 });
 
   const isLoading =
@@ -176,22 +178,78 @@ export function DashboardPage() {
                 title="Coordinate & Map Availability"
                 subtitle="Verified status from /api/v1/map/availability"
               />
-              <div className="flex items-start gap-3 rounded-md border border-lunar-amber/40 bg-lunar-amber/10 p-3 text-xs text-amber-100">
-                <MapPinOff
-                  className="mt-0.5 h-4 w-4 shrink-0 text-lunar-amber"
-                  aria-hidden="true"
-                />
+              <div
+                className={`flex items-start gap-3 rounded-md border p-3 text-xs ${
+                  mapAvail.data?.raster_maps_available
+                    ? 'border-lunar-emerald/40 bg-lunar-emerald/10 text-emerald-100'
+                    : 'border-lunar-amber/40 bg-lunar-amber/10 text-amber-100'
+                }`}
+              >
+                {mapAvail.data?.raster_maps_available ? (
+                  <Compass
+                    className="mt-0.5 h-4 w-4 shrink-0 text-lunar-emerald"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <MapPinOff
+                    className="mt-0.5 h-4 w-4 shrink-0 text-lunar-amber"
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="space-y-1">
                   <p className="font-semibold">
-                    Geospatial Map: {mapAvail.data?.available ? 'Available' : 'Unavailable (false)'}
+                    Geospatial Map:{' '}
+                    {mapAvail.data?.raster_maps_available
+                      ? `Available (${mapAvail.data.active_raster_layer_count} PRADAN Raster Layers)`
+                      : mapAvail.data?.available
+                        ? 'Available'
+                        : 'Unavailable (false)'}
                   </p>
                   <p>{mapAvail.data?.reason ?? summary.data.coordinate_availability.note}</p>
                   <p className="font-mono text-[11px]">
                     coordinate_record_count={mapAvail.data?.coordinate_record_count ?? 0} ·
-                    footprint_record_count={mapAvail.data?.footprint_record_count ?? 0}
+                    footprint_record_count={mapAvail.data?.footprint_record_count ?? 0} ·
+                    active_raster_layer_count={mapAvail.data?.active_raster_layer_count ?? 0}
                   </p>
                 </div>
               </div>
+              {mapsSummary.data ? (
+                <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-3 text-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-lunar-text">
+                      PRADAN Derived Lunar Maps ({mapsSummary.data.active_layer_count} active)
+                    </p>
+                    <Badge tone={mapsSummary.data.ml_sample_ready ? 'emerald' : 'amber'}>
+                      ML Sample:{' '}
+                      {mapsSummary.data.ml_sample_ready ? 'Ready' : 'Withheld (Grid/LUT Guard)'}
+                    </Badge>
+                  </div>
+                  <p className="text-lunar-muted">
+                    Elements:{' '}
+                    <strong className="text-lunar-text">
+                      {mapsSummary.data.elements_available.join(', ') || 'None'}
+                    </strong>{' '}
+                    · Ratios:{' '}
+                    <strong className="text-lunar-text">
+                      {mapsSummary.data.ratios_available.join(', ') || 'None'}
+                    </strong>{' '}
+                    · Valid Pixels:{' '}
+                    <span className="font-mono text-lunar-cyan">
+                      {mapsSummary.data.total_valid_pixels.toLocaleString()}
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-lunar-subtle sm:grid-cols-3">
+                    {Object.entries(mapsSummary.data.coverage_by_layer).map(([pid, pct]) => (
+                      <div key={pid} className="rounded border border-lunar-border/70 px-2 py-1">
+                        <span className="block truncate text-lunar-muted">
+                          {pid.replace('ch2_cla_', '')}
+                        </span>
+                        <span className="text-lunar-text">{pct.toFixed(2)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-3 text-xs">
                 <p className="font-medium text-lunar-text">XSM Solar Data Availability</p>
                 <p className="mt-1 text-lunar-muted">

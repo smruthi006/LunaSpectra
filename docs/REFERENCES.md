@@ -4,24 +4,24 @@
 | --- | --- |
 | **Document** | `docs/REFERENCES.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Updated for Phase 1 Real Dataset (DOI: 10.17632/6mmd96j5bg.1)` |
+| **Status** | `Active — Updated for Phase 1 Mendeley & Phase 3B PRADAN CLASS Derived Maps` |
 | **Owner** | `[Member 1 & Member 2 Placeholders]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Faculty Guide Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> LunaSpectra prioritizes primary mission agencies, official archive portals, peer-reviewed instrument papers, and official planetary basemap providers. Unverified blog posts, invented citations, and unverified DOIs or access dates are excluded.
+> LunaSpectra prioritizes primary mission agencies, official archive portals, peer-reviewed instrument papers, and verified PDS4 labels. Unverified blog posts and invented citations are excluded.
 
 ---
 
-## 1. Phase 1 Active Dataset & Mission Archive Portals
+## 1. Active Datasets & Mission Archive Portals
 
 1. **Shyama Narendranath (Indian Space Research Organisation)** — *CLASS_CHANDRAYAAN2* (Version 1, published 30 October 2020), Mendeley Data, DOI: `10.17632/6mmd96j5bg.1`, License: CC BY 4.0. Source: <https://data.mendeley.com/datasets/6mmd96j5bg/1>
-2. **Indian Space Research Organisation (ISRO)** — Chandrayaan-2 Mission and Orbiter Payloads Overview (CLASS & XSM). Official Portal: <https://www.isro.gov.in>
-3. **Indian Space Science Data Centre (ISSDC)** — Official Planetary Science Data Archive for Chandrayaan-2. Official Portal: <https://www.issdc.gov.in>
-4. **PRADAN (Policy-based Data Retrieval, Analytics, Dissemination and Notification System)** — ISSDC Search and Retrieval Portal for Chandrayaan-2 Payload Products. Archive Portal: <https://pradan.issdc.gov.in/pradan>
+2. **ISRO Science Data Archive / PRADAN — CLASS Derived Level-2 Elemental Abundance Maps (v2: Al, Fe, Mg, Na, Si) & Documentation (`CLASS_USER_MANUAL_v1.1.pdf`, Shyama Narendranath, Netra S Pillai, Vaishali Sharan, Space Astronomy Group, URSC, ISRO, 30 December 2021):** Downloaded from PRADAN (`urn:isro:isda:ch2_cho:cla_derived:ch2_cla_l2_map_{al,fe,mg,na,si}_v2`). Portal: <https://pradan.issdc.gov.in/pradan>
+3. **PRADAN — CLASS Level-1.5 Combined Line Intensity Ratio Maps (v1: Al/Si, Mg/Al):** Ravi kumar, Y. Rai, S. Srijan, A. Bansal, M. Goyal, Ameya V Singh, A. Kumar, H. Mhatre, S. Patidar (Indian Institute of Technology, Bombay, 2025), *Chandrayaan-2 Orbiter CLASS Payload Data Product - Line Intensity Ratio (Level 1.5) maps*, PDS4 labels (`urn:isro:isda:ch2_cho:cla_derived:ch2_cla_l1-5_map_{al-si,mg-al}_combined_v1`).
+4. **Indian Space Research Organisation (ISRO) & Indian Space Science Data Centre (ISSDC):** Official portals <https://www.isro.gov.in> and <https://www.issdc.gov.in>.
 
 ---
 

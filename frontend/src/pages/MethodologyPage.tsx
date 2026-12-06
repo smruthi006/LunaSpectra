@@ -135,24 +135,67 @@ export function MethodologyPage() {
 
       <Card className="space-y-4">
         <SectionHeader
-          title="Why Machine Learning & Lunar Mapping Are Deferred"
-          subtitle="Scientific justification for Phase 1–2 scope boundaries"
+          title="5. PRADAN GeoTIFF/XML Ingestion, Coordinates & Mapping Rules"
+          subtitle="Implemented in Phase 3B (inspect_pradan_maps.py & process_pradan_maps.py)"
+        />
+        <div className="grid gap-4 text-xs leading-relaxed text-lunar-muted md:grid-cols-2">
+          <div className="space-y-2">
+            <p>
+              <strong className="text-lunar-text">PDS4 XML &amp; GeoTIFF Pairing:</strong> All 7
+              GeoTIFFs are paired with PDS4 XML labels via <code>defusedxml</code>, verifying byte
+              size and MD5/SHA-256 digests. Boilerplate <code>&lt;Array_2D_Image&gt;</code>{' '}
+              discrepancies (<code>1000×2000 SignedLSB2</code>) are flagged while verified GeoTIFF
+              dimensions and transforms govern raster decoding.
+            </p>
+            <p>
+              <strong className="text-lunar-text">Planetocentric Lunar Coordinates:</strong>{' '}
+              East-positive longitude <code>[-180°, 180°]</code> and latitude{' '}
+              <code>[-90°, 90°]</code> are rendered in Leaflet <code>CRS.Simple</code> without
+              terrestrial tiles or Web Mercator projection. Source <code>EPSG:4326</code> tags on
+              Moon products are logged as warnings and ignored as Earth datums.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <p>
+              <strong className="text-lunar-text">Nodata &amp; Display Normalization:</strong> Ratio
+              float32 nodata (<code>9999.0</code>) and L2 RGBA <code>alpha=0</code> are kept
+              transparent (never zero). Ratio color bars use 2nd–98th percentile visual stretches
+              while click-sampling reads single raw pixels via Rasterio windowed reads. Pre-rendered
+              L2 RGBA files withhold scalar <code>wt%</code> until colorbar LUTs exist.
+            </p>
+            <p>
+              <strong className="text-lunar-text">ML-Readiness Constraints:</strong> Because L2 v2
+              products encode <code>3000×3000</code> RGBA display colors without numeric{' '}
+              <code>wt%</code> LUTs and differ in grid/epoch from <code>1024×2048</code> L1.5
+              float32 ratio grids, joint <code>ml_pixel_sample.parquet</code> generation is withheld
+              and clustering/anomaly ML remains deferred.
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="space-y-4">
+        <SectionHeader
+          title="Why Unsupervised ML Remains Deferred"
+          subtitle="Scientific justification for Phase 3B scope boundaries"
         />
         <div className="grid gap-4 md:grid-cols-2 text-xs">
           <Alert tone="warning" title="Why Unsupervised ML Is Deferred">
             <span className="inline-flex items-start gap-2">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Running K-Means, DBSCAN, or Isolation Forest on 2 observations (only 1 with verified
-                abundances) would produce statistically meaningless clusters. Planned ML baselines
-                require a larger verified geolocated dataset.
+                The Mendeley dataset contains only 2 observations, and the PRADAN L2 v2 GeoTIFFs
+                carry pre-rendered RGBA colors rather than calibrated scalar <code>wt%</code> arrays
+                on a common grid with L1.5 ratios. Unsupervised ML awaits aligned quantitative
+                inputs.
               </span>
             </span>
           </Alert>
-          <Alert tone="warning" title="Why 2D Lunar Mapping Is Unavailable">
+          <Alert tone="info" title="What Lunar Mapping Currently Shows">
             <span>
-              The active Mendeley v1 dataset contains no latitude, longitude, or footprint geometry
-              fields. Plotting synthetic coordinates would misrepresent orbital measurements.
+              Interactive 2D lunar mapping now displays the 7 validated ISRO/ISSDC PRADAN derived
+              GeoTIFF products in <code>CRS.Simple</code>, while the two Mendeley spectral
+              observations remain separately inspected without synthetic coordinates.
             </span>
           </Alert>
         </div>

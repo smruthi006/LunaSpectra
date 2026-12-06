@@ -1,6 +1,6 @@
-# LunaSpectra Backend (Phase 1)
+# LunaSpectra Backend (Phase 1 & Phase 3B)
 
-FastAPI backend, SQLite database layer, and genuine Chandrayaan-2 CLASS data ingestion pipeline (`DOI: 10.17632/6mmd96j5bg.1`).
+FastAPI backend, SQLite database layer, genuine Chandrayaan-2 CLASS Mendeley ingestion pipeline (`DOI: 10.17632/6mmd96j5bg.1`), and genuine PRADAN CLASS derived GeoTIFF/XML raster pipeline (`data/raw/pradan_class/derived_maps/`).
 
 ## Prerequisites
 
@@ -33,13 +33,11 @@ python backend\scripts\process_class_data.py
 
 # 6. Initialize and seed SQLite database (backend/lunaspectra.db)
 python backend\scripts\seed_database.py
-```
 
-### Alternative Module Invocation (from `backend/`)
-
-```powershell
-cd C:\dev\LunaSpectra\backend
-python -m scripts.seed_database
+# 7. PRADAN CLASS Derived GeoTIFF Maps (requires local files in data/raw/pradan_class/derived_maps/)
+python backend\scripts\inspect_pradan_maps.py
+python backend\scripts\process_pradan_maps.py
+python backend\scripts\seed_pradan_maps.py
 ```
 
 ### Start the FastAPI Server
@@ -52,12 +50,13 @@ uvicorn backend.app.main:app --reload
 
 - Swagger UI: <http://127.0.0.1:8000/docs>
 - Health endpoint: <http://127.0.0.1:8000/api/v1/health>
+- Active PRADAN raster layers: <http://127.0.0.1:8000/api/v1/maps>
 
 ### Run Quality Gates & Tests
 
 ```powershell
 cd C:\dev\LunaSpectra
 ruff check backend
-mypy backend\app
+mypy --config-file backend\pyproject.toml backend\app
 pytest backend\tests -v
 ```

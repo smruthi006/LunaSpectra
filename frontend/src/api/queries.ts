@@ -8,11 +8,17 @@ import {
   ElementsResponseSchema,
   HealthSchema,
   MapAvailabilitySchema,
+  MapLegendSchema,
+  MapsSummarySchema,
   ObservationAbundancesResponseSchema,
   ObservationDetailSchema,
   ObservationLineFluxesResponseSchema,
   ObservationSpectraResponseSchema,
   PaginatedObservationsResponseSchema,
+  PixelSampleSchema,
+  RasterLayerDetailSchema,
+  RasterLayersResponseSchema,
+  SampleAllResponseSchema,
 } from './schemas';
 import type {
   Dataset,
@@ -21,12 +27,18 @@ import type {
   ElementsResponse,
   HealthResponse,
   MapAvailability,
+  MapLegend,
+  MapsSummary,
   ObservationAbundancesResponse,
   ObservationDetail,
   ObservationLineFluxesResponse,
   ObservationSpectraResponse,
   ObservationsQueryParams,
   PaginatedObservationsResponse,
+  PixelSample,
+  RasterLayerDetail,
+  RasterLayersResponse,
+  SampleAllResponse,
   SpectraQueryParams,
 } from '../types/api';
 
@@ -163,5 +175,75 @@ export function useMapAvailabilityQuery() {
     queryFn: ({ signal }) =>
       apiFetch(API_ENDPOINTS.mapAvailability, MapAvailabilitySchema, { signal }),
     staleTime: 60_000,
+  });
+}
+
+export function useMapsQuery() {
+  return useQuery<RasterLayersResponse, ApiClientError>({
+    queryKey: ['maps'],
+    queryFn: ({ signal }) => apiFetch(API_ENDPOINTS.maps, RasterLayersResponseSchema, { signal }),
+    staleTime: 60_000,
+  });
+}
+
+export function useMapsSummaryQuery() {
+  return useQuery<MapsSummary, ApiClientError>({
+    queryKey: ['maps-summary'],
+    queryFn: ({ signal }) => apiFetch(API_ENDPOINTS.mapsSummary, MapsSummarySchema, { signal }),
+    staleTime: 60_000,
+  });
+}
+
+export function useMapDetailQuery(mapId: string | undefined) {
+  return useQuery<RasterLayerDetail, ApiClientError>({
+    queryKey: ['map-detail', mapId],
+    queryFn: ({ signal }) =>
+      apiFetch(API_ENDPOINTS.mapDetail(mapId ?? ''), RasterLayerDetailSchema, { signal }),
+    enabled: Boolean(mapId),
+    staleTime: 60_000,
+  });
+}
+
+export function useMapLegendQuery(mapId: string | undefined) {
+  return useQuery<MapLegend, ApiClientError>({
+    queryKey: ['map-legend', mapId],
+    queryFn: ({ signal }) =>
+      apiFetch(API_ENDPOINTS.mapLegend(mapId ?? ''), MapLegendSchema, { signal }),
+    enabled: Boolean(mapId),
+    staleTime: 60_000,
+  });
+}
+
+export function useSampleMapQuery(
+  mapId: string | undefined,
+  coords: { latitude: number; longitude: number } | null,
+) {
+  return useQuery<PixelSample, ApiClientError>({
+    queryKey: ['map-sample', mapId, coords?.latitude, coords?.longitude],
+    queryFn: ({ signal }) =>
+      apiFetch(
+        API_ENDPOINTS.mapSample(mapId ?? '', coords?.latitude ?? 0, coords?.longitude ?? 0),
+        PixelSampleSchema,
+        { signal },
+      ),
+    enabled: Boolean(mapId && coords !== null),
+    staleTime: 10_000,
+  });
+}
+
+export function useSampleAllMapsQuery(
+  coords: { latitude: number; longitude: number } | null,
+  enabled: boolean,
+) {
+  return useQuery<SampleAllResponse, ApiClientError>({
+    queryKey: ['maps-sample-all', coords?.latitude, coords?.longitude],
+    queryFn: ({ signal }) =>
+      apiFetch(
+        API_ENDPOINTS.mapsSampleAll(coords?.latitude ?? 0, coords?.longitude ?? 0),
+        SampleAllResponseSchema,
+        { signal },
+      ),
+    enabled: Boolean(enabled && coords !== null),
+    staleTime: 10_000,
   });
 }

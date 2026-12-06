@@ -4,15 +4,18 @@
 | --- | --- |
 | **Document** | `docs/DATABASE_DESIGN.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 SQLite Schema Implemented (backend/lunaspectra.db); ML & Geospatial Tables Proposed` |
+| **Status** | `Active — Phase 1 Observation Core & Phase 3B Raster Metadata Tables Implemented (backend/lunaspectra.db)` |
 | **Owner** | `[Member 4 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 1 Name Placeholder]`, `[Member 2 Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Phase 1 Implemented Core:** Six normalized SQLAlchemy 2 tables (`datasets`, `source_products`, `observations`, `spectra`, `elemental_line_fluxes`, `elemental_abundances`) are **Implemented** in `backend/app/db/models.py` and seeded idempotently into `backend/lunaspectra.db` (SQLite with `PRAGMA foreign_keys=ON`). Spatial `footprints`, `quality_metrics`, `model_runs`, `feature_vectors`, `cluster_results`, `anomaly_results`, and `exports` tables remain **Proposed** for Phases 2–4.
+> **Implemented Schema (`backend/app/db/models.py`):**
+> - **Phase 1 Core (6 tables):** `datasets`, `source_products`, `observations`, `spectra`, `elemental_line_fluxes`, `elemental_abundances`.
+> - **Phase 3B PRADAN Raster Extension (3 tables):** `raster_datasets` (mission/archive metadata & acknowledgement), `raster_products` (verified bounds, affine pixel size, coverage %, validation warnings, relative path references — zero raster binaries or per-pixel rows stored in SQLite), and `raster_artifacts` (deterministic PNG overlay/preview/mask/legend/metadata SHA-256 registry).
+> - **Proposed for Phase 4+:** `footprints`, `quality_metrics`, `model_runs`, `feature_vectors`, `cluster_results`, `anomaly_results`, `exports`.
 
 ---
 

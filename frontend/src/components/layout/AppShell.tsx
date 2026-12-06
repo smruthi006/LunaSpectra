@@ -100,8 +100,8 @@ export function AppShell({ children }: AppShellProps) {
           <div className="border-t border-lunar-border p-4 text-[11px] leading-relaxed text-lunar-subtle">
             <p className="font-medium text-lunar-muted">Mission Data Scope</p>
             <p className="mt-1">
-              Genuine CLASS X-ray observations (18 Nov 2019 &amp; 29 May 2020). No synthetic
-              records.
+              Genuine Mendeley CLASS observations (2 dates) + 7 PRADAN CLASS derived lunar maps. No
+              synthetic records.
             </p>
           </div>
         </aside>
@@ -165,8 +165,9 @@ export function AppShell({ children }: AppShellProps) {
 
             <div className="border-t border-lunar-border/70 bg-lunar-bg/70 px-4 py-2 sm:px-6">
               <Alert tone="info" className="border-lunar-border/80 bg-lunar-panel/60 py-2">
-                Current release: genuine Chandrayaan-2 CLASS data from two observation dates.
-                Geospatial mapping requires additional verified PRADAN products.
+                Active release: Chandrayaan-2 CLASS Mendeley observations (2 dates, non-geolocated)
+                and genuine ISRO/ISSDC PRADAN derived GeoTIFF lunar maps (Al, Fe, Mg, Na, Si, Al/Si,
+                Mg/Al). Transparent pixels represent unavailable data, not zero.
               </Alert>
             </div>
           </header>
@@ -183,8 +184,8 @@ export function AppShell({ children }: AppShellProps) {
                 Centre (ISSDC).
               </p>
               <p className="shrink-0 font-mono text-[11px] text-lunar-subtle">
-                CLASS_CHANDRAYAAN2 &middot; DOI: 10.17632/6mmd96j5bg.1 (CC BY 4.0) &middot; Code:
-                MIT
+                Mendeley DOI: 10.17632/6mmd96j5bg.1 (CC BY 4.0) &middot; PRADAN ISRO/ISSDC &middot;
+                Code: MIT
               </p>
             </div>
           </footer>

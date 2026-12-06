@@ -4,18 +4,19 @@
 | --- | --- |
 | **Document** | `docs/TESTING_STRATEGY.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Backend Tests & Phase 2 Frontend Tests Implemented (ML & Geo Map Tests Planned)` |
+| **Status** | `Active — Phase 1, Phase 2 & Phase 3B PRADAN Map Backend/Frontend Tests Implemented (ML Tests Planned)` |
 | **Owner** | `[Member 4 & All Owners Placeholder]` |
-| **Last updated** | `2026-11-26` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[All Team Members Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Implementation Status:**
-> - **Backend (`backend/tests/`):** Unit and API tests are **implemented** (`test_health.py`, `test_adapter.py`, `test_processing.py`, `test_database.py`, `test_datasets_api.py`, `test_observations_api.py`) using small schema-faithful FITS/ASCII test fixtures (`backend/tests/conftest.py`).
-> - **Frontend (`frontend/src/test/`):** 4 Vitest + React Testing Library test files (`appAndRouting.test.tsx`, `dashboardAndValidation.test.tsx`, `observationsAndDetail.test.tsx`, `comparisonMapSources.test.tsx` — 13 tests) are **implemented**, covering routing, accessibility, Zod contract validation failure handling, live offline error alerts, `CLASS_20191118` / `CLASS_20200529` spectral/abundance rendering, comparison guards, unavailable `LunarExplorer` state, and ISRO / CC BY 4.0 attribution. Live UI routes and screenshots were additionally verified end-to-end against Uvicorn (`127.0.0.1:8000`) and Vite (`localhost:5173`) in headless Chrome with zero console or HTTP failures.
-> - **Remaining Planned:** Unsupervised ML tests and geolocated Leaflet/GeoJSON overlay tests.
+> **Verified Test Implementation Status:**
+> - **Backend (`backend/tests/`, 7 modules, `16` tests):** Covers Phase 1 spectral/abundance processing and FastAPI routes plus Phase 3B PRADAN GeoTIFF/PDS4 XML pairing, checksum/MD5/bounds/CRS rejection, windowed scale/offset stats, deterministic PNG processing & SQLite seeding idempotence, `/maps/*` routes, ETag/304 caching, path-traversal guards, and graceful missing-file handling (`test_pradan_maps.py`).
+> - **Frontend (`frontend/src/test/`, 5 suites, `17` tests):** Covers routing, accessibility, Zod contract validation, live offline/error alerts, spectral/abundance/comparison views, unavailable map fallback, and the active Leaflet Lunar Explorer (`lunarExplorer.test.tsx`: layer grouping, switching, opacity control, coordinate sampling for valid float32 ratios, display-only RGBA pixels, and nodata).
+> - **Live Chromium E2E Verification:** Verified against live Uvicorn (`127.0.0.1:8000`) and Vite (`localhost:5173`) across all routes including `3000x3000` (`Al`, `Fe`) and `2048x1024` (`Al/Si`) Leaflet `ImageOverlay` loads and live `(10°, 20°)` sampling with zero console, page, or HTTP errors.
+> - **Remaining Planned:** Unsupervised ML tests once aligned quantitative abundance inputs exist.
 
 ---
 

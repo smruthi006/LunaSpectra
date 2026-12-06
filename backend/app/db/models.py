@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.db.base import Base
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
@@ -87,9 +87,7 @@ class ObservationModel(Base):
 
 class SpectrumModel(Base):
     __tablename__ = "spectra"
-    __table_args__ = (
-        Index("ix_spectra_obs_type", "observation_id", "spectrum_type"),
-    )
+    __table_args__ = (Index("ix_spectra_obs_type", "observation_id", "spectrum_type"),)
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     observation_id: Mapped[str | None] = mapped_column(
@@ -112,9 +110,7 @@ class SpectrumModel(Base):
 
 class ElementalLineFluxModel(Base):
     __tablename__ = "elemental_line_fluxes"
-    __table_args__ = (
-        Index("ix_line_flux_obs_elem", "observation_id", "element"),
-    )
+    __table_args__ = (Index("ix_line_flux_obs_elem", "observation_id", "element"),)
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     observation_id: Mapped[str] = mapped_column(
@@ -160,3 +156,108 @@ class ElementalAbundanceModel(Base):
 
     observation: Mapped[ObservationModel] = relationship(back_populates="abundances")
     source_product: Mapped[SourceProductModel] = relationship()
+
+
+class RasterDatasetModel(Base):
+    __tablename__ = "raster_datasets"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    mission: Mapped[str] = mapped_column(String(64), nullable=False)
+    instrument: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_archive: Mapped[str] = mapped_column(String(256), nullable=False)
+    acknowledgement: Mapped[str] = mapped_column(Text, nullable=False)
+    data_origin: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[str] = mapped_column(String(64), nullable=False)
+
+    products: Mapped[list[RasterProductModel]] = relationship(
+        back_populates="raster_dataset", cascade="all, delete-orphan"
+    )
+
+
+class RasterProductModel(Base):
+    __tablename__ = "raster_products"
+    __table_args__ = (
+        UniqueConstraint("raster_dataset_id", "product_id", name="uq_raster_dataset_product_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(96), primary_key=True)
+    raster_dataset_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("raster_datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[str] = mapped_column(String(96), nullable=False, unique=True, index=True)
+    source_filename: Mapped[str] = mapped_column(String(256), nullable=False)
+    xml_filename: Mapped[str] = mapped_column(String(256), nullable=False)
+    checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    xml_checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    md5_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    product_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    processing_level: Mapped[str] = mapped_column(String(32), nullable=False)
+    map_kind: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    element: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    numerator_element: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    denominator_element: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    display_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    unit: Mapped[str] = mapped_column(String(128), nullable=False)
+    numeric_values_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    start_time: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    end_time: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    band_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    data_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    nodata_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    scale: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    offset: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    longitude_convention: Mapped[str] = mapped_column(String(128), nullable=False)
+    latitude_convention: Mapped[str] = mapped_column(String(128), nullable=False)
+    projection_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    bounds_west: Mapped[float] = mapped_column(Float, nullable=False)
+    bounds_south: Mapped[float] = mapped_column(Float, nullable=False)
+    bounds_east: Mapped[float] = mapped_column(Float, nullable=False)
+    bounds_north: Mapped[float] = mapped_column(Float, nullable=False)
+    pixel_size_x: Mapped[float] = mapped_column(Float, nullable=False)
+    pixel_size_y: Mapped[float] = mapped_column(Float, nullable=False)
+    valid_pixel_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    nodata_pixel_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    valid_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    valid_max: Mapped[float | None] = mapped_column(Float, nullable=True)
+    valid_mean: Mapped[float | None] = mapped_column(Float, nullable=True)
+    valid_median: Mapped[float | None] = mapped_column(Float, nullable=True)
+    valid_stddev: Mapped[float | None] = mapped_column(Float, nullable=True)
+    display_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    display_max: Mapped[float | None] = mapped_column(Float, nullable=True)
+    coverage_percentage: Mapped[float] = mapped_column(Float, nullable=False)
+    alignment_group: Mapped[str] = mapped_column(String(64), nullable=False)
+    validation_status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    validation_warnings_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    source_path_reference: Mapped[str] = mapped_column(String(512), nullable=False)
+    processed_path_reference: Mapped[str] = mapped_column(String(512), nullable=False)
+    created_at: Mapped[str] = mapped_column(String(64), nullable=False)
+
+    raster_dataset: Mapped[RasterDatasetModel] = relationship(back_populates="products")
+    artifacts: Mapped[list[RasterArtifactModel]] = relationship(
+        back_populates="raster_product", cascade="all, delete-orphan"
+    )
+
+
+class RasterArtifactModel(Base):
+    __tablename__ = "raster_artifacts"
+    __table_args__ = (
+        UniqueConstraint("raster_product_id", "artifact_type", name="uq_raster_artifact_type"),
+    )
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    raster_product_id: Mapped[str] = mapped_column(
+        String(96), ForeignKey("raster_products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    artifact_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    relative_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    generated_at: Mapped[str] = mapped_column(String(64), nullable=False)
+    processing_parameters_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+
+    raster_product: Mapped[RasterProductModel] = relationship(back_populates="artifacts")

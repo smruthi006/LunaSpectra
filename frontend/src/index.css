@@ -1,6 +1,29 @@
+@import 'leaflet/dist/leaflet.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.lunar-leaflet-container {
+  background: radial-gradient(circle at 50% 45%, #11192e 0%, #070b14 80%);
+  font-family: inherit;
+}
+
+.lunar-leaflet-container .leaflet-control-attribution {
+  background: rgba(11, 16, 32, 0.85);
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.lunar-leaflet-container .leaflet-bar a {
+  background-color: #11182c;
+  color: #e2e8f0;
+  border-color: #24324d;
+}
+
+.lunar-leaflet-container .leaflet-bar a:hover {
+  background-color: #1e293b;
+}
 
 @layer base {
   :root {

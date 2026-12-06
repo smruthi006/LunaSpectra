@@ -49,12 +49,14 @@ def test_dataset_summary_and_elements(seeded_client: TestClient) -> None:
 def test_map_availability_no_fake_geojson(seeded_client: TestClient) -> None:
     resp = seeded_client.get("/api/v1/map/availability")
     assert resp.status_code == 200
-    assert resp.json() == {
-        "available": False,
-        "reason": "The active real dataset does not provide verified geospatial coordinates.",
-        "coordinate_record_count": 0,
-        "footprint_record_count": 0,
-    }
+    body = resp.json()
+    assert body["available"] is False
+    assert body["coordinate_record_count"] == 0
+    assert body["footprint_record_count"] == 0
+    assert body["raster_maps_available"] is False
+    assert body["observation_points_available"] is False
+    assert body["observation_footprints_available"] is False
+    assert body["active_raster_layer_count"] == 0
 
 
 def test_empty_database_dataset_responses(empty_client: TestClient) -> None:

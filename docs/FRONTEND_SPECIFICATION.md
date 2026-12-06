@@ -4,22 +4,22 @@
 | --- | --- |
 | **Document** | `docs/FRONTEND_SPECIFICATION.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Implemented — Phase 2 Real-Data Explorer (Leaflet Map Pending PRADAN Data)` |
+| **Status** | `Implemented — Phase 2 Real-Data UI & Phase 3B Leaflet CRS.Simple PRADAN Lunar Explorer (ML Layers Deferred)` |
 | **Owner** | `[Member 3 Name Placeholder]` |
-| **Last updated** | `2026-11-26` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 4 Name Placeholder]`, `[Member 2 Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Phase 2 Implementation Status:** The React + TypeScript + Vite SPA under [`frontend/`](../frontend/README.md) is **Implemented** and integrated with all 11 live FastAPI Phase 1 endpoints using Zod runtime contract schemas (`frontend/src/api/schemas.ts`) and TanStack Query hooks (`frontend/src/api/queries.ts`). Pages `Home`, `Dashboard`, `Observations`, `ObservationDetail`, `Compare`, `Methodology`, and `DataSources` display genuine Chandrayaan-2 CLASS data (`DOI: 10.17632/6mmd96j5bg.1`), while `LunarExplorer` inspects `/api/v1/map/availability` and renders an explicit unavailable disclosure when `available: false`. Live screenshots captured from the running app are stored in `assets/images/` (**not mockups**):
+> **Phase 3B Implementation Status:** All core pages (`Home`, `Dashboard`, `Observations`, `ObservationDetail`, `Compare`, `Methodology`, `DataSources`) and the interactive **Leaflet (`CRS.Simple`) Lunar Explorer (`/explorer`)** are **Implemented** under [`frontend/`](../frontend/README.md) using Zod runtime contract schemas (`frontend/src/api/schemas.ts`) and TanStack Query hooks (`frontend/src/api/queries.ts`). Users can switch between the `5` L2 `v2` RGBA elemental abundance overlays (`Al, Fe, Mg, Na, Si`) and `2` L1.5 `v1` float32 ratio layers (`Al/Si, Mg/Al`), adjust opacity, view scientific legends, inspect layer metadata/warnings, and click/enter planetocentric lunar coordinates `[-90..90, -180..180]` to sample raw pixels without external terrestrial web tiles. Unsupervised ML cluster/anomaly overlays remain **Deferred/Planned**. Live application screenshots (real captures, not mockups):
 > - [`../assets/images/dashboard.png`](../assets/images/dashboard.png)
+> - [`../assets/images/lunar_explorer_al.png`](../assets/images/lunar_explorer_al.png)
+> - [`../assets/images/lunar_explorer_fe.png`](../assets/images/lunar_explorer_fe.png)
+> - [`../assets/images/lunar_explorer_ratio_sample.png`](../assets/images/lunar_explorer_ratio_sample.png)
 > - [`../assets/images/observation_detail_20191118.png`](../assets/images/observation_detail_20191118.png)
 > - [`../assets/images/observation_detail_20200529.png`](../assets/images/observation_detail_20200529.png)
 > - [`../assets/images/comparison.png`](../assets/images/comparison.png)
-> - [`../assets/images/lunar_explorer_unavailable.png`](../assets/images/lunar_explorer_unavailable.png)
->
-> Interactive Leaflet lunar map rendering and unsupervised ML overlays remain **Deferred/Planned** pending verified geolocated ISSDC/PRADAN products.
 
 ---
 

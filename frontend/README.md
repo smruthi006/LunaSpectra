@@ -1,6 +1,6 @@
-# LunaSpectra Frontend (Phase 2)
+# LunaSpectra Frontend (Phase 2 & Phase 3B)
 
-React + TypeScript + Vite planetary data explorer integrated with the Phase 1 Chandrayaan-2 CLASS FastAPI backend (`DOI: 10.17632/6mmd96j5bg.1`).
+React + TypeScript + Vite planetary data explorer integrated with both the Phase 1 Chandrayaan-2 CLASS Mendeley FastAPI endpoints (`DOI: 10.17632/6mmd96j5bg.1`) and the Phase 3B PRADAN derived GeoTIFF maps via Leaflet `CRS.Simple` (`/explorer`).
 
 ## Prerequisites
 

@@ -29,9 +29,7 @@ describe('Application routing, layout, status, and accessibility', () => {
     );
 
     expect(
-      screen.getByText(
-        /Current release: genuine Chandrayaan-2 CLASS data from two observation dates/i,
-      ),
+      screen.getByText(/Active release: Chandrayaan-2 CLASS Mendeley observations/i),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -73,6 +71,13 @@ describe('Application routing, layout, status, and accessibility', () => {
       '/dataset/summary': TEST_SUMMARY,
       '/elements': TEST_ELEMENTS,
       '/map/availability': TEST_MAP_UNAVAILABLE,
+      '/maps': {
+        items: [],
+        total_items: 0,
+        dataset_name: null,
+        source_archive: null,
+        acknowledgement: 'ISRO/ISSDC',
+      },
       '/observations': TEST_OBSERVATIONS,
     });
 

@@ -46,6 +46,13 @@ describe('Comparison, Lunar Explorer unavailable state, and Data Sources attribu
   it('renders polished unavailable state when map availability is false', async () => {
     installFetchMock({
       '/map/availability': TEST_MAP_UNAVAILABLE,
+      '/maps': {
+        items: [],
+        total_items: 0,
+        dataset_name: null,
+        source_archive: null,
+        acknowledgement: 'ISRO/ISSDC',
+      },
     });
 
     renderWithProviders(<LunarExplorerPage />);
@@ -58,7 +65,7 @@ describe('Comparison, Lunar Explorer unavailable state, and Data Sources attribu
     expect(
       screen.getByText('The active real dataset does not provide verified geospatial coordinates.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Planned Geolocated Mapping Workflow')).toBeInTheDocument();
+    expect(screen.getByText('Expected PRADAN Setup')).toBeInTheDocument();
   });
 
   it('renders ISRO acknowledgement, CC BY 4.0, and Mendeley vs ISSDC/PRADAN distinction', async () => {

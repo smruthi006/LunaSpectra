@@ -9,6 +9,8 @@ import type {
   HealthSchema,
   LineFluxSchema,
   MapAvailabilitySchema,
+  MapLegendSchema,
+  MapsSummarySchema,
   ObservationAbundancesResponseSchema,
   ObservationDetailSchema,
   ObservationLineFluxesResponseSchema,
@@ -16,6 +18,11 @@ import type {
   ObservationSummarySchema,
   PaginatedObservationsResponseSchema,
   PaginationMetaSchema,
+  PixelSampleSchema,
+  RasterLayerDetailSchema,
+  RasterLayerSummarySchema,
+  RasterLayersResponseSchema,
+  SampleAllResponseSchema,
   SourceProductSchema,
   SpectrumSchema,
 } from '../api/schemas';
@@ -38,6 +45,13 @@ export type PaginatedObservationsResponse = z.infer<typeof PaginatedObservations
 export type ObservationDetail = z.infer<typeof ObservationDetailSchema>;
 export type ObservationAbundancesResponse = z.infer<typeof ObservationAbundancesResponseSchema>;
 export type ObservationLineFluxesResponse = z.infer<typeof ObservationLineFluxesResponseSchema>;
+export type RasterLayerSummary = z.infer<typeof RasterLayerSummarySchema>;
+export type RasterLayersResponse = z.infer<typeof RasterLayersResponseSchema>;
+export type RasterLayerDetail = z.infer<typeof RasterLayerDetailSchema>;
+export type MapLegend = z.infer<typeof MapLegendSchema>;
+export type PixelSample = z.infer<typeof PixelSampleSchema>;
+export type SampleAllResponse = z.infer<typeof SampleAllResponseSchema>;
+export type MapsSummary = z.infer<typeof MapsSummarySchema>;
 
 export type ObservationSort =
   'observation_date_asc' | 'observation_date_desc' | 'exposure_desc' | 'observation_id_asc';

@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.core.config import get_settings
 from app.core.constants import ELEMENT_NAMES
 from app.repositories.datasets import DatasetRepository
+from app.repositories.maps import MapRepository
 from app.schemas.dataset import (
     CoordinateAvailabilityOut,
     DatasetOut,
@@ -189,16 +190,56 @@ class DatasetService:
 
     def get_map_availability(self) -> MapAvailabilityOut:
         coord_count, foot_count = self.repo.get_coordinate_counts()
-        if coord_count == 0:
-            return MapAvailabilityOut(
-                available=False,
-                reason="The active real dataset does not provide verified geospatial coordinates.",
-                coordinate_record_count=0,
-                footprint_record_count=foot_count,
+        raster_count = MapRepository(self.db).count_active_products()
+        raster_avail = raster_count > 0
+        obs_pts_avail = coord_count > 0
+        obs_fp_avail = foot_count > 0
+
+        limitations: list[str] = []
+        if not obs_pts_avail:
+            limitations.append(
+                "The two Mendeley CLASS_CHANDRAYAAN2 spectrum observations remain non-geolocated "
+                "(latitude/longitude/footprints are null)."
             )
+        if raster_avail:
+            limitations.append(
+                "PRADAN L2 v2 maps (Al, Fe, Mg, Na, Si) store RGBA display colors without wt% LUT "
+                "metadata; L1.5 combined maps (Al/Si, Mg/Al) provide float32 line intensity ratios."
+            )
+            limitations.append(
+                "No calcium derived raster map exists in this PRADAN download, and L2 vs L1.5 "
+                "products use different grids (3000x3000 vs 1024x2048)."
+            )
+        else:
+            limitations.append("No active validated PRADAN raster layers are seeded in SQLite.")
+
+        if raster_avail and not obs_pts_avail:
+            reason = (
+                f"{raster_count} genuine PRADAN CLASS raster layers are available; "
+                "Mendeley observation point coordinates remain unavailable."
+            )
+            crs_status = (
+                "planetocentric_lunar_degrees_-180_180_lon_-90_90_lat "
+                "(EPSG:4326 tags ignored as Earth datum)"
+            )
+        elif obs_pts_avail or raster_avail:
+            reason = (
+                "Verified geospatial raster layers and/or observation coordinates are available."
+            )
+            crs_status = "planetocentric_lunar_degrees_-180_180_lon_-90_90_lat"
+        else:
+            reason = "The active real dataset does not provide verified geospatial coordinates."
+            crs_status = "no_geospatial_coordinates"
+
         return MapAvailabilityOut(
-            available=True,
-            reason="Verified geospatial coordinates are available.",
+            available=raster_avail or obs_pts_avail,
+            reason=reason,
             coordinate_record_count=coord_count,
             footprint_record_count=foot_count,
+            raster_maps_available=raster_avail,
+            observation_points_available=obs_pts_avail,
+            observation_footprints_available=obs_fp_avail,
+            active_raster_layer_count=raster_count,
+            coordinate_system_status=crs_status,
+            limitations=limitations,
         )

@@ -93,6 +93,12 @@ export const MapAvailabilitySchema = z.object({
   reason: z.string(),
   coordinate_record_count: z.number().int().min(0),
   footprint_record_count: z.number().int().min(0),
+  raster_maps_available: z.boolean(),
+  observation_points_available: z.boolean(),
+  observation_footprints_available: z.boolean(),
+  active_raster_layer_count: z.number().int().min(0),
+  coordinate_system_status: z.string(),
+  limitations: z.array(z.string()),
 });
 
 export const ElementSchema = z.object({
@@ -226,4 +232,173 @@ export const ObservationLineFluxesResponseSchema = z.object({
   observation_id: z.string(),
   count: z.number().int().min(0),
   line_fluxes: z.array(LineFluxSchema),
+});
+
+export const MapBoundsSchema = z.object({
+  west: z.number(),
+  south: z.number(),
+  east: z.number(),
+  north: z.number(),
+});
+
+export const MapResolutionSchema = z.object({
+  pixel_size_x: z.number(),
+  pixel_size_y: z.number(),
+  unit: z.string(),
+});
+
+export const ValueRangeSchema = z.object({
+  min: z.number().nullable(),
+  max: z.number().nullable(),
+});
+
+export const RasterLayerSummarySchema = z.object({
+  id: z.string(),
+  product_id: z.string(),
+  display_name: z.string(),
+  map_kind: z.string(),
+  element: z.string().nullable(),
+  numerator_element: z.string().nullable(),
+  denominator_element: z.string().nullable(),
+  unit: z.string(),
+  numeric_values_available: z.boolean(),
+  version: z.string(),
+  processing_level: z.string(),
+  start_time: z.string().nullable(),
+  end_time: z.string().nullable(),
+  bounds: MapBoundsSchema,
+  resolution: MapResolutionSchema,
+  valid_range: ValueRangeSchema,
+  display_range: ValueRangeSchema,
+  coverage_percentage: z.number(),
+  alignment_group: z.string(),
+  validation_status: z.string(),
+  acknowledgement: z.string(),
+});
+
+export const RasterLayersResponseSchema = z.object({
+  items: z.array(RasterLayerSummarySchema),
+  total_items: z.number().int().min(0),
+  dataset_name: z.string().nullable(),
+  source_archive: z.string().nullable(),
+  acknowledgement: z.string(),
+});
+
+export const RasterArtifactSchema = z.object({
+  id: z.string(),
+  artifact_type: z.string(),
+  relative_path: z.string(),
+  checksum_sha256: z.string(),
+  width: z.number().int().nullable(),
+  height: z.number().int().nullable(),
+  generated_at: z.string(),
+  processing_parameters: z.record(z.string(), z.unknown()),
+});
+
+export const RasterLayerDetailSchema = RasterLayerSummarySchema.extend({
+  source_filename: z.string(),
+  xml_filename: z.string(),
+  checksum_sha256: z.string(),
+  xml_checksum_sha256: z.string(),
+  md5_checksum: z.string().nullable(),
+  description: z.string().nullable(),
+  width: z.number().int().min(0),
+  height: z.number().int().min(0),
+  band_count: z.number().int().min(0),
+  data_type: z.string(),
+  nodata_value: z.number().nullable(),
+  scale: z.number(),
+  offset: z.number(),
+  longitude_convention: z.string(),
+  latitude_convention: z.string(),
+  projection_name: z.string(),
+  valid_pixel_count: z.number().int().min(0),
+  nodata_pixel_count: z.number().int().min(0),
+  valid_mean: z.number().nullable(),
+  valid_median: z.number().nullable(),
+  valid_stddev: z.number().nullable(),
+  validation_warnings: z.array(z.string()),
+  source_path_reference: z.string(),
+  processed_path_reference: z.string(),
+  raster_available: z.boolean(),
+  artifacts: z.array(RasterArtifactSchema),
+});
+
+export const MapLegendSchema = z.object({
+  product_id: z.string(),
+  display_name: z.string(),
+  map_kind: z.string(),
+  is_ratio: z.boolean(),
+  unit: z.string(),
+  numeric_values_available: z.boolean(),
+  colormap: z.string(),
+  normalization: z.string(),
+  display_min: z.number().nullable(),
+  display_max: z.number().nullable(),
+  valid_min: z.number().nullable(),
+  valid_max: z.number().nullable(),
+  ticks: z.array(z.number()),
+  nodata_label: z.string(),
+  disclaimer: z.string(),
+});
+
+export const RequestedCoordinateSchema = z.object({
+  latitude: z.number(),
+  longitude: z.number(),
+  latitude_convention: z.string(),
+  longitude_convention: z.string(),
+});
+
+export const PixelCoordinateSchema = z.object({
+  col: z.number().int(),
+  row: z.number().int(),
+});
+
+export const PixelSampleSchema = z.object({
+  product_id: z.string(),
+  display_name: z.string(),
+  map_kind: z.string(),
+  element: z.string().nullable(),
+  requested_coordinate: RequestedCoordinateSchema,
+  pixel: PixelCoordinateSchema.nullable(),
+  in_coverage: z.boolean(),
+  valid: z.boolean(),
+  status: z.string(),
+  value: z.number().nullable(),
+  auxiliary_band_value: z.number().nullable(),
+  auxiliary_band_note: z.string().nullable(),
+  raw_rgba: z.array(z.number().int()).nullable(),
+  numeric_values_available: z.boolean(),
+  unit: z.string(),
+  resolution: MapResolutionSchema,
+  alignment_group: z.string(),
+  checksum_sha256: z.string(),
+  source_filename: z.string(),
+  acknowledgement: z.string(),
+  warning: z.string().nullable(),
+});
+
+export const SampleAllResponseSchema = z.object({
+  requested_coordinate: RequestedCoordinateSchema,
+  active_layer_count: z.number().int().min(0),
+  samples: z.array(PixelSampleSchema),
+  notes: z.array(z.string()),
+});
+
+export const MapsSummarySchema = z.object({
+  active_layer_count: z.number().int().min(0),
+  rejected_layer_count: z.number().int().min(0),
+  elements_available: z.array(z.string()),
+  ratios_available: z.array(z.string()),
+  total_valid_pixels: z.number().int().min(0),
+  coverage_by_layer: z.record(z.string(), z.number()),
+  versions: z.array(z.string()),
+  units: z.array(z.string()),
+  validation_warnings: z.array(z.string()),
+  alignment_groups: z.record(z.string(), z.array(z.string())),
+  ml_sample_ready: z.boolean(),
+  ml_sample_status: z.string(),
+  ml_readiness_reasons: z.array(z.string()),
+  source_archive: z.string().nullable(),
+  acknowledgement: z.string(),
 });

@@ -54,14 +54,15 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ---
 
-## Phase 3 — Extended Backend Contracts (Geospatial & Comparison)
+## Phase 3 — PRADAN CLASS Derived Maps & Extended Geospatial APIs *(Phase 3B Implemented in `feature/pradan-derived-maps`)*
 
-- **Objectives:** Extend the Phase 1 SQLAlchemy/FastAPI backend with geolocated observation endpoints (`/api/v1/map/observations`, `/api/v1/regions/compare`, `/api/v1/clusters`, `/api/v1/anomalies`) once verified geolocated data and ML runs exist.
-- **Deliverables:** Extended database tables/migrations and REST endpoints built atop the Phase 1 SQLite core.
-- **Dependencies:** Phase 1 backend; Phase 2 geolocated product verification.
-- **Acceptance Criteria:** Endpoints pass schema, pagination, GeoJSON validity, and `404`/`422` error tests.
-- **Assigned Role:** Member 4 (lead), Member 1 (DB loader integration).
-- **Risks:** Performance bottlenecks on large GeoJSON responses; SQLite query tuning.
+- **Completed in Phase 3B (`feature/pradan-derived-maps`):** Inspected & validated 7 genuine PRADAN Chandrayaan-2 CLASS GeoTIFF/XML pairs (`Al`, `Fe`, `Mg`, `Na`, `Si` L2 `v2` RGBA overlays + `Al/Si`, `Mg/Al` L1.5 `v1` float32 ratios), extended SQLite with `raster_datasets` / `raster_products` / `raster_artifacts`, built `/api/v1/maps/*` endpoints with windowed single-pixel coordinate sampling, and activated the React Leaflet `CRS.Simple` Lunar Explorer.
+- **Remaining in Phase 3 / Phase 2B:** Additional vector GeoJSON endpoints (`/api/v1/map/observations`, `/api/v1/regions/compare`) once geolocated tabular point products are acquired.
+- **Deliverables:** `backend/app/adapters/pradan_maps.py`, `backend/scripts/{inspect,process,seed}_pradan_maps.py`, `backend/app/api/routes/maps.py`, `frontend/src/components/map/LunarMapCanvas.tsx`, `docs/PRADAN_MAP_*.md`.
+- **Dependencies:** Phase 1 backend & Phase 2 frontend; genuine PRADAN derived GeoTIFF/XML files.
+- **Acceptance Criteria:** Deterministic checksums across reruns, transparent nodata, strict path security, passing Ruff/Mypy/Pytest/ESLint/TypeScript/Vitest/Build gates, and live Leaflet overlay verification.
+- **Assigned Role:** All 4 Members (Member 1 & 4 backend/pipeline; Member 3 Leaflet UI).
+- **Risks:** L2 `v2` GeoTIFFs encode RGBA colors without scalar `wt%` LUTs and differ in grid resolution from L1.5 ratios (mitigated by withholding `wt%` scalars on L2 click-sampling and withholding `ml_pixel_sample.parquet`).
 
 ---
 
