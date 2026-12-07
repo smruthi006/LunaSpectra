@@ -1,5 +1,11 @@
 # Frontend Specification
 
+## Phase 4 implemented scope (2026-12-07)
+
+Implemented `AnalysisPanel` in the explorer and `AnalysisDashboard` in the dashboard. Tier/run selection, mutually exclusive cluster/anomaly toggles, independent opacity, neutral legends, bounded SVG PCA chart, candidate metrics, parameter/spatial details, coordinate interpretations and attributed JSON/CSV exports have automated coverage. Both 2D and 3D single-view paths receive run-native bounds and artifact URLs; comparison retains source products. Source PNG export is disabled while an analysis overlay is active to avoid incorrect metadata; use coordinate analysis export or turn the overlay off. Loading, empty, deferred Tier B, API-error and missing-coordinate states are explicit. Existing source V1/V2/ratio, search, history, fullscreen and comparison regressions remain covered. Analysis overlay state is session component state; source URL sharing remains intact. Visual WebGL review is deferred.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/FRONTEND_SPECIFICATION.md` |

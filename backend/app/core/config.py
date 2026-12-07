@@ -79,6 +79,10 @@ class Settings(BaseSettings):
         return self._resolve_path(self.data_processed_dir) / "pradan_class" / "maps"
 
     @property
+    def analysis_dir(self) -> Path:
+        return self._resolve_path(self.data_processed_dir) / "pradan_class" / "ml"
+
+    @property
     def cors_origins(self) -> list[str]:
         origins = [o.strip() for o in self.frontend_url.split(",") if o.strip()]
         return origins or ["http://localhost:5173"]

@@ -16,6 +16,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { API_ENDPOINTS } from '../api/endpoints';
+import type { AnalysisOverlay } from '../api/analysis';
+import { AnalysisPanel } from '../components/analysis/AnalysisPanel';
 import {
   useMapAvailabilityQuery,
   useMapDetailQuery,
@@ -240,6 +242,15 @@ export function LunarExplorerPage() {
   const [legendHelp, setLegendHelp] = useState<'none' | 'why' | 'wt'>('none');
 
   const detailQuery = useMapDetailQuery(activeLayer?.product_id);
+  const [analysisOverlay, setAnalysisOverlay] = useState<AnalysisOverlay | null>(null);
+  const analysisLayer =
+    activeLayer && analysisOverlay
+      ? {
+          ...activeLayer,
+          bounds: analysisOverlay.bounds,
+          display_name: `Tier A ${analysisOverlay.mode} — ${analysisOverlay.runId}`,
+        }
+      : activeLayer;
   const legendQuery = useMapLegendQuery(activeLayer?.product_id);
   const sampleQuery = useSampleMapQuery(activeLayer?.product_id, selectedCoord);
   const sampleAllQuery = useSampleAllMapsQuery(selectedCoord, sampleAllEnabled);
@@ -448,6 +459,7 @@ export function LunarExplorerPage() {
       ) : (
         <>
           {/* Compact Top Scientific Honesty Notice */}
+          <AnalysisPanel coordinate={selectedCoord} onOverlay={setAnalysisOverlay} />
           <Alert tone="warning" title="Scientific Interpretation & Coverage Notice">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -598,7 +610,7 @@ export function LunarExplorerPage() {
                   type="button"
                   size="sm"
                   variant="secondary"
-                  disabled={isExporting}
+                  disabled={isExporting || Boolean(analysisOverlay)}
                   onClick={() => void handleExportPng()}
                 >
                   {isExporting ? (
@@ -774,7 +786,7 @@ export function LunarExplorerPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-semibold text-lunar-text">
-                        {activeLayer.display_name}
+                        {analysisLayer?.display_name ?? activeLayer.display_name}
                       </h2>
                       <p className="text-xs text-lunar-muted">
                         {viewMode === '3d'
@@ -807,17 +819,20 @@ export function LunarExplorerPage() {
                   >
                     {viewMode === '3d' ? (
                       <LunarGlobe
-                        layer={activeLayer}
+                        layer={analysisLayer ?? activeLayer}
                         layers={layers}
-                        imageUrl={API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')}
-                        opacity={opacity}
-                        visualMode={visualMode}
+                        imageUrl={
+                          analysisOverlay?.url ??
+                          API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')
+                        }
+                        opacity={analysisOverlay?.opacity ?? opacity}
+                        visualMode={analysisOverlay ? 'data' : visualMode}
                         showGrid={showGrid}
                         hoverCoord={hoverCoord}
                         selectedCoord={selectedCoord}
-                        sample={sampleQuery.data}
+                        sample={analysisOverlay ? null : sampleQuery.data}
                         sampleLoading={sampleQuery.isLoading}
-                        legend={legendQuery.data}
+                        legend={analysisOverlay ? null : legendQuery.data}
                         resetCounter={resetCounter}
                         flyTarget={flyTarget}
                         captureCanvasRef={captureCanvasRef}
@@ -836,9 +851,12 @@ export function LunarExplorerPage() {
                       />
                     ) : (
                       <LunarMapCanvas
-                        layer={activeLayer}
-                        imageUrl={API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')}
-                        opacity={opacity}
+                        layer={analysisLayer ?? activeLayer}
+                        imageUrl={
+                          analysisOverlay?.url ??
+                          API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')
+                        }
+                        opacity={analysisOverlay?.opacity ?? opacity}
                         selectedCoord={selectedCoord}
                         resetCounter={resetCounter}
                         flyTarget={flyTarget}
@@ -850,7 +868,12 @@ export function LunarExplorerPage() {
 
                   {/* Scientific Legend Bar */}
                   <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-3 text-xs">
-                    {visualMode === 'coverage' && viewMode === '3d' ? (
+                    {analysisOverlay ? (
+                      <p>
+                        Tier A {analysisOverlay.mode} overlay. Use the analysis legends above;
+                        source wt% colour scales apply only when analysis overlays are off.
+                      </p>
+                    ) : visualMode === 'coverage' && viewMode === '3d' ? (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-lunar-text">

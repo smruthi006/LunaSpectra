@@ -1,5 +1,11 @@
 # Decision Log and Unresolved Placeholders
 
+## Phase 4 implemented scope (2026-12-07)
+
+2026-12-07: Phase 4 uses native Al/Fe/Mg/Si Tier A only; preserves source wt% and boundary indicators; fits RobustScaler/K-Means/Isolation Forest on equal-block samples with disjoint held-out metric blocks; evaluates k=2–8 with seeds 17/29/43 and a fixed composite rule. Boundary pixels retain ranks but are withheld from flags. Artifacts remain ignored and run registration is content-addressed. Optional Na Tier B is deferred. All verification is automated/direct; live browser work and screenshot changes are expressly excluded by user instruction.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/DECISION_LOG.md` |

@@ -1,4 +1,5 @@
 import { Activity, Compass, Database, Layers, MapPinOff, Sun, Telescope } from 'lucide-react';
+import { AnalysisDashboard } from '../components/analysis/AnalysisPanel';
 import {
   useDatasetsQuery,
   useDatasetSummaryQuery,
@@ -143,6 +144,7 @@ export function DashboardPage() {
         />
       ) : (
         <>
+          <AnalysisDashboard />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Backend & Database"

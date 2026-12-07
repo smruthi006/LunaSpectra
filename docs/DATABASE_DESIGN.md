@@ -1,5 +1,11 @@
 # Database Design
 
+## Phase 4 implemented scope (2026-12-07)
+
+Implemented `analysis_runs`: `id VARCHAR(64) PRIMARY KEY`, `tier`, `status`, `created_at` (UTC registration time), `metadata_json` (features, sources/checksums, configuration, seeds, preprocessing, spatial samples, metrics, PCA, summaries, warnings, software and artifact references). `Base.metadata.create_all` adds the table to existing SQLite databases. Registration is content-addressed and idempotent; conflicting metadata under an existing ID raises an error. Full pixel assignments remain in ignored Parquet/GeoTIFF files. No per-pixel analysis database table is populated.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/DATABASE_DESIGN.md` |

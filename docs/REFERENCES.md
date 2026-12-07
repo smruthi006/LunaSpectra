@@ -46,3 +46,11 @@
 9. **PDS4 Standards Reference** — NASA / Planetary Data System XML label specification (exact version to be matched to downloaded Chandrayaan-2 bundle labels in Phase 2).
 10. **RFC 7946 — The GeoJSON Format Specification** (for `/api/v1/map/observations`).
 11. **Conventional Commits Specification (v1.0.0)** — Commit message standard used in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Phase 4 method references
+
+- [scikit-learn KMeans API](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html): initialization, convergence and seed parameters.
+- [scikit-learn IsolationForest API](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html): scoring and contamination semantics; implementation pins 1.8.0 and records software versions.
+- [Adjusted Rand index](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.adjusted_rand_score.html): permutation-invariant comparison of partitions.
+- [RobustScaler](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.RobustScaler.html) and [PCA](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html).
+- Source acknowledgements and genuine PRADAN product checksums remain in [PRADAN inventory](PRADAN_MAP_INVENTORY.md). These software references do not constitute geological validation.

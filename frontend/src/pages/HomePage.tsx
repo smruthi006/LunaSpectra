@@ -233,14 +233,15 @@ export function HomePage() {
             </p>
           </div>
           <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-4 space-y-1.5">
-            <Badge tone="neutral">Phase 4 — Not Run</Badge>
+            <Badge tone="cyan">Phase 4 — Exploratory Analysis</Badge>
             <p className="font-semibold text-lunar-text pt-1">
               Unsupervised Clustering &amp; Anomaly Detection
             </p>
             <p className="text-lunar-muted">
-              Numeric V1 maps provide future quantitative inputs. Spatial alignment, differing
-              observation periods, saturation and missing uncertainties require explicit treatment
-              before clustering or anomaly detection. No ML has been run.
+              Tier A uses native Al, Fe, Mg and Si values for reproducible PCA, mathematical
+              clustering and anomaly ranking. Spatial blocks and cross-seed checks support
+              exploration; no ground-truth geological validation is claimed. Inspect registered runs
+              on the dashboard and in the explorer. Na analysis remains deferred.
             </p>
           </div>
         </div>

@@ -608,3 +608,9 @@ At the example coordinate, Al/Fe/Mg/Na/Si return approximately `8.768030`, `19.9
 - [Database Design](DATABASE_DESIGN.md)
 - [Frontend Specification](FRONTEND_SPECIFICATION.md)
 - [Testing Strategy](TESTING_STRATEGY.md)
+
+## Phase 4 implemented analysis API
+
+All routes below use GET and `/api/v1/analysis`. `/summary` returns run_count, primary_tier, brief runs and deferred Tier B status. `/runs` returns brief runs; `/runs/{run_id}` returns full metrics/provenance, PCA samples, configuration, spatial block IDs and artifact checksums. `/runs/{run_id}/clusters` returns neutral cluster medians/counts/summaries. `/runs/{run_id}/cluster-image` and `/anomaly-image` serve transparent PNGs with run-native bounds supplied in detail metadata. `/runs/{run_id}/anomalies?limit=50` returns a bounded ranking (limit 1–200), including raw score, percentile, rank, flagged and boundary status. It does not export full assignments.
+
+`/runs/{run_id}/sample?latitude=29.20853&longitude=-60.48671` validates planetocentric latitude [-90,90] and east-positive longitude [-180,180], returning requested coordinate, native pixel, unchanged source elemental values, cluster ID/summary, raw and robust anomaly scores, percentile/rank, flag, run/tier, parameters, boundary warnings, limitations and acknowledgement. Outside or nodata coverage returns null values and assignments, never zero. Invalid coordinates return 422, unknown runs/artifacts 404, corrupted artifact checksums 409 and an escaping artifact reference 400. Runtime artifact paths are never accepted from request query parameters. Paths are resolved under the configured analysis root, confined and SHA-256 checked. No fitting or serialized executable model loading occurs on requests. Static summary/runs routes precede dynamic run routes. See [validation](PHASE4_VALIDATION.md).

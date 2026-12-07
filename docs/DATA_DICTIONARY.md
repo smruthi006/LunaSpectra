@@ -1,5 +1,11 @@
 # Data Dictionary
 
+## Phase 4 implemented scope (2026-12-07)
+
+Tier A columns: `pixel_id` (row-major native linear index), `row`, `column`, center `latitude`/`longitude`, Al/Fe/Mg/Si `*_wt_pct`, per-element product IDs and observation start/end, `grid_id`, `data_tier`, `valid`, `al_boundary`, `fe_boundary`, `product_boundary`. Assignments add `block_id`, unordered `cluster_id` (1-based; raster 0 means nodata), `anomaly_score` (negative Isolation Forest score_samples), `anomaly_percentile` (average tied rank, 0–100), `anomaly_rank` (descending minimum tied rank), `robust_score`, per-feature robust scores and `flagged`. Anomaly raster uses -9999 nodata. Scores/ranks are algorithmic descriptors, not uncertainty or geological labels.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/DATA_DICTIONARY.md` |

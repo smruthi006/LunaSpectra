@@ -1,5 +1,11 @@
 # Data Pipeline
 
+## Phase 4 implemented scope (2026-12-07)
+
+The Phase 4 script `backend/scripts/run_elemental_analysis.py` validates numeric V1 pairs, constructs the native Tier A feature table, fits block-balanced preprocessing and exploratory models, writes checksummed ignored artifacts, and idempotently registers metadata. Outputs are under `data/processed/pradan_class/ml/`; no scientific data or model files are committed. The complete workflow and parameters are in [ML methodology](ML_METHODOLOGY.md).
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/DATA_PIPELINE.md` |

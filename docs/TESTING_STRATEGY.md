@@ -1,5 +1,11 @@
 # Testing Strategy
 
+## Phase 4 implemented scope (2026-12-07)
+
+Phase 4 uses source-fixture ingestion tests, finite/nodata and native-grid guards, checksum repeatability, disjoint spatial sampling, preprocessing/PCA/cluster/forest determinism, MAD zero handling, selection safeguards, raster alignment/transparency, idempotent registration, TestClient routes/sampling, missing/corrupt artifacts and traversal tests. Real Tier A was processed twice with byte comparisons and direct Rasterio/API checks. React Testing Library verifies run/tier selection, state, legends, PCA, exports and actual explorer wiring through both map architectures with only native rendering dependencies mocked. Existing tests are retained. Required Ruff/mypy/Pytest and ESLint/TypeScript/Vitest/build/format gates apply. No browser was launched and no screenshot was created or modified.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/TESTING_STRATEGY.md` |

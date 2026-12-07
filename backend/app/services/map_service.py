@@ -23,7 +23,7 @@ from app.core.constants import (
     REPRESENTATION_NUMERIC_RATIO,
     REPRESENTATION_RGBA_DISPLAY,
 )
-from app.db.models import RasterProductModel
+from app.db.models import AnalysisRunModel, RasterProductModel
 from app.repositories.maps import MapRepository
 from app.schemas.map import (
     MapBoundsOut,
@@ -42,6 +42,7 @@ from app.schemas.map import (
     ValueRangeOut,
 )
 from rasterio.windows import Window
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -449,14 +450,28 @@ class MapService:
             "v1_5_numeric_ratios": ratio_prods,
         }
         date_ranges_by_group = {
-            key: "; ".join(sorted({f"{r.start_time[:10]} to {r.end_time[:10]}" for r in group
-                                   if r.start_time and r.end_time}))
+            key: "; ".join(
+                sorted(
+                    {
+                        f"{r.start_time[:10]} to {r.end_time[:10]}"
+                        for r in group
+                        if r.start_time and r.end_time
+                    }
+                )
+            )
             for key, group in period_groups.items()
         }
 
         ml_ready, ml_executed, ml_reasons, ml_tiers = self._read_ml_readiness(
             active, alignment_groups
         )
+        registered_analysis = self.db.scalar(
+            select(AnalysisRunModel.id).where(AnalysisRunModel.status == "complete").limit(1)
+        )
+        if registered_analysis:
+            ml_executed = True
+            ml_reasons = [reason for reason in ml_reasons if "executed" not in reason]
+            ml_reasons.append("Phase 4 exploratory Tier A run registered; see /analysis/summary.")
         return MapsSummaryOut(
             active_layer_count=len(active),
             rejected_layer_count=rejected,
@@ -478,7 +493,11 @@ class MapService:
             ml_sample_ready=ml_ready,
             ml_executed=ml_executed,
             ml_sample_status=(
-                "feasible_tiered_not_executed" if ml_ready else "withheld_scientific_guard"
+                "tier_a_analysis_registered"
+                if ml_executed
+                else "feasible_tiered_not_executed"
+                if ml_ready
+                else "withheld_scientific_guard"
             ),
             ml_readiness_reasons=ml_reasons,
             ml_readiness_tiers=ml_tiers,
@@ -543,9 +562,7 @@ class MapService:
             or latitude <= row.bounds_south
             or latitude > row.bounds_north
         )
-        if out_of_bounds and not (
-            longitude == row.bounds_east or latitude == row.bounds_south
-        ):
+        if out_of_bounds and not (longitude == row.bounds_east or latitude == row.bounds_south):
             return self._build_sample_out(
                 row=row,
                 latitude=latitude,
@@ -789,9 +806,7 @@ class MapService:
             coverage_percentage=row.coverage_percentage,
             grid_id=row.grid_id,
             alignment_group=row.alignment_group,
-            requires_resampling_for_joint_analysis=bool(
-                row.requires_resampling_for_joint_analysis
-            ),
+            requires_resampling_for_joint_analysis=bool(row.requires_resampling_for_joint_analysis),
             validation_status=row.validation_status,
             acknowledgement=acknowledgement,
         )

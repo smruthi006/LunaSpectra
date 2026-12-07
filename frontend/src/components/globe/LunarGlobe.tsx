@@ -106,8 +106,8 @@ export function LunarGlobe({
             WebGL Context Unavailable in This Browser
           </h3>
           <p className="text-xs text-lunar-muted">
-            Your browser or graphics environment could not initialize 3D WebGL rendering. All seven
-            PRADAN CLASS layers and coordinate sampling remain fully available in the 2D Map view.
+            Your browser or graphics environment could not initialize 3D WebGL rendering. The PRADAN
+            CLASS layers and coordinate sampling remain fully available in the 2D Map view.
           </p>
         </div>
         <Button type="button" size="sm" onClick={onSwitchTo2D}>
