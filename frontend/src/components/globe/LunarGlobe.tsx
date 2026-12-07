@@ -25,6 +25,7 @@ export interface LunarGlobeProps {
   layer: RasterLayerSummary;
   layers: RasterLayerSummary[];
   imageUrl: string;
+  overlayLabel?: string;
   opacity: number;
   visualMode: VisualizationMode;
   showGrid: boolean;
@@ -51,6 +52,7 @@ export function LunarGlobe({
   layer,
   layers,
   imageUrl,
+  overlayLabel,
   opacity,
   visualMode,
   showGrid,
@@ -135,6 +137,7 @@ export function LunarGlobe({
           overlayLoading={shouldLoadOverlay && overlayTex.isLoading}
           baseError={baseTex.error}
           overlayError={shouldLoadOverlay ? overlayTex.error : null}
+          overlayLabel={overlayLabel}
           onRetryOverlay={overlayTex.retry}
           onFallbackTo2D={onSwitchTo2D}
         />

@@ -459,7 +459,6 @@ export function LunarExplorerPage() {
       ) : (
         <>
           {/* Compact Top Scientific Honesty Notice */}
-          <AnalysisPanel coordinate={selectedCoord} onOverlay={setAnalysisOverlay} />
           <Alert tone="warning" title="Scientific Interpretation & Coverage Notice">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -819,6 +818,9 @@ export function LunarExplorerPage() {
                   >
                     {viewMode === '3d' ? (
                       <LunarGlobe
+                        overlayLabel={
+                          analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
+                        }
                         layer={analysisLayer ?? activeLayer}
                         layers={layers}
                         imageUrl={
@@ -851,6 +853,9 @@ export function LunarExplorerPage() {
                       />
                     ) : (
                       <LunarMapCanvas
+                        overlayLabel={
+                          analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
+                        }
                         layer={analysisLayer ?? activeLayer}
                         imageUrl={
                           analysisOverlay?.url ??
@@ -1007,6 +1012,7 @@ export function LunarExplorerPage() {
                 </Card>
 
                 {/* Coordinate Sample Panel */}
+                <AnalysisPanel coordinate={selectedCoord} onOverlay={setAnalysisOverlay} />
                 <Card className="space-y-4">
                   <SectionHeader
                     title="Selected Location Result"

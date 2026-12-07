@@ -1,5 +1,15 @@
 # Frontend Specification
 
+## Analysis UI hotfix (2026-12-07)
+
+The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.
+
+Root cause: the analysis markup omitted the existing styled controls/table patterns, and SVG text had no explicit application font. The global stylesheet import and Tailwind content scanning were already correct. The fix reuses Card, Badge, Button, Select, DataTable, Alert, EmptyState and LoadingSkeleton; it introduces no framework or global theme changes. Known cluster palette entries use literal Tailwind classes; the opacity track/thumb styling is scoped to `.analysis-opacity`.
+
+The explorer toolbar, layer controls and globe/map remain first. Analysis controls and coordinate results follow the map; detailed PCA, metrics and methodology are collapsed by default. The workspace has a responsive grid, short run labels with full-ID provenance, disabled deferred Tier B option, native keyboard-operable checkbox toggles, an opacity percentage, summary cards and shared scientific warnings. The PCA card uses explicit sans-serif SVG typography, padded axes, grid lines, accessible description, cluster legend and interpretation table. Candidate metrics have selected/eligibility badges, numeric alignment, a keyboard-focusable local scroll region and glossary. Disclosures expose `aria-expanded` and controlled regions. Loading, no-run, API-error and missing coordinate/image-artifact states remain scoped so the source explorer stays usable.
+
+Backend scientific code, APIs, source interpretations, stored model results and all 11 existing primary-run artifact checksums remain unchanged. Repeated cluster disclaimers are displayed once outside the cards; all scientific limitations remain available. No browser automation or screenshot capture was used. Manual review should cover desktop/mobile spacing, select widths, slider focus, local table scrolling, PCA label legibility, and both 2D/3D overlay appearance.
+
 ## Phase 4 implemented scope (2026-12-07)
 
 Implemented `AnalysisPanel` in the explorer and `AnalysisDashboard` in the dashboard. Tier/run selection, mutually exclusive cluster/anomaly toggles, independent opacity, neutral legends, bounded SVG PCA chart, candidate metrics, parameter/spatial details, coordinate interpretations and attributed JSON/CSV exports have automated coverage. Both 2D and 3D single-view paths receive run-native bounds and artifact URLs; comparison retains source products. Source PNG export is disabled while an analysis overlay is active to avoid incorrect metadata; use coordinate analysis export or turn the overlay off. Loading, empty, deferred Tier B, API-error and missing-coordinate states are explicit. Existing source V1/V2/ratio, search, history, fullscreen and comparison regressions remain covered. Analysis overlay state is session component state; source URL sharing remains intact. Visual WebGL review is deferred.
