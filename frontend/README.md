@@ -6,7 +6,7 @@ Select a coordinate in the explorer and choose Generate Location Report. The laz
 
 Backend snapshot collection requires the normal configured backend, but component/renderer tests need no server. `npm.cmd run test -- --run` includes Node PDF render tests and evidence-integrity contracts. The generator chunk is loaded only on generation; Vite reports a size advisory. HTTPS/localhost is required for browser Web Crypto. Keyboard/focus/status support and structured HTML/JSON alternatives are provided; PDF/UA is not claimed. Optional 2D images are raster overviews, not viewport screenshots. See [report guide](../docs/REPORT_GENERATION.md) and [Phase 5 validation](../docs/PHASE5_VALIDATION.md).
 
-Automated backend, frontend, schema, PDF-generation, evidence-integrity, and production-build checks were completed. Live browser and manual visual PDF verification were intentionally deferred at the user’s request.
+Automated backend, frontend, schema, PDF-generation, evidence-integrity, and production-build checks were completed. Live browser testing remains excluded; the PDF layout correction completed all-page Poppler render inspection. See the Phase 5 validation record.
 
 React + TypeScript + Vite planetary data explorer integrated with both the Phase 1 Chandrayaan-2 CLASS Mendeley FastAPI endpoints (`DOI: 10.17632/6mmd96j5bg.1`) and the Phase 3B/3C PRADAN derived GeoTIFF maps (`/explorer`):
 

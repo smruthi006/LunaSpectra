@@ -4,7 +4,6 @@ import { LocationReportDocument } from './LocationReportDocument';
 import {
   buildEvidence,
   checksumFile,
-  explorerLink,
   reportFilename,
   sha256,
   type LocationReport,
@@ -12,6 +11,7 @@ import {
   type ReportRenderOptions,
   type ReportVisualization,
 } from './reportModel';
+import { reportLink } from './reportPresentation';
 
 export interface GeneratedLocationReport {
   pdf: Blob;
@@ -30,7 +30,8 @@ export async function generateLocationReport(
   visualization?: ReportVisualization,
 ): Promise<GeneratedLocationReport> {
   onProgress('Building charts');
-  const link = explorerLink(report, origin);
+  const destination = reportLink(report, origin, import.meta.env?.VITE_PUBLIC_APP_URL);
+  const link = destination.url;
   const evidence = await buildEvidence(report, options, link, visualization);
   const qr = options.includeQr
     ? await QRCode.toDataURL(link, { width: 200, margin: 1, errorCorrectionLevel: 'M' })
@@ -43,6 +44,7 @@ export async function generateLocationReport(
       explorerUrl: link,
       qrDataUrl: qr,
       visualization,
+      linkIsPublic: destination.isPublic,
     }),
   ).toBlob();
   onProgress('Calculating checksums');

@@ -9,15 +9,23 @@ Configure the title, mode, evidence sections, QR and optional visualization; ref
 | Mode | Default content | Verified local-data smoke scope |
 | --- | --- | --- |
 | Summary | Cover/executive summary, location and composition, exploratory ML/ratios, two-column interpretation, limitations and sources | 4 A4 pages |
-| Technical | Summary evidence plus ratio/V2 coverage, recorded methodology/model parameters/spatial sampling, PCA variance, candidate-k metrics, detailed source provenance, glossary and optional technical appendix | 8 A4 pages |
+| Technical | Summary evidence plus ratio/V2 coverage, recorded methodology/model parameters/spatial sampling, PCA variance, candidate-k metrics, detailed source provenance, glossary and optional technical appendix | 11 A4 pages in the corrected 30.07010 N / 116.14990 E reproduction |
 
 Page counts depend on available evidence, title, options and optional image; pages are not padded to meet a quota. Technical options can omit methodology or the appendix. Unavailable ML produces a concise availability statement. Summary mode condenses provenance; full records remain in evidence JSON.
 
 `LocationReportDocument.tsx` renders native text, vector artwork, charts and tables with `@react-pdf/renderer`. It uses A4 margins, consistent section headers, numbered footers, report ID, short evidence-file hash, navy/cool-grey/cyan/violet styling and amber warnings. Composition bars carry raw wt% values, a zero origin, labels, units and warning markers. No elements are normalized to 100%. Technical tables compare selected values to verified source medians/ranges and cluster/dataset medians without inventing abundance percentiles.
 
-The original transparent crescent/spectral-line wordmark is in `frontend/src/assets/lunaspectra-logo-{light,dark}.svg`; [branding notes](../frontend/src/assets/BRANDING.md) document its MIT project licence. The PDF draws the same motif with native vectors. It includes no official ISRO/NASA insignia and no endorsement claim. Built-in Helvetica, Helvetica-Bold and Courier require no remote font download; titles accept printable ASCII only. Common scientific punctuation is converted for these fonts in the PDF, while evidence preserves source text and precision.
+The original transparent crescent/spectral-line wordmark is in `frontend/src/assets/lunaspectra-logo-{light,dark}.svg`; [branding notes](../frontend/src/assets/BRANDING.md) document its MIT project licence. The PDF draws the same motif with native vectors. It includes no official ISRO/NASA insignia and no endorsement claim. Locally bundled Noto Sans Regular/Medium/SemiBold/Bold and Noto Sans Mono are embedded under the separate [SIL OFL licence](../frontend/src/assets/fonts/OFL.txt), with [source/weight/checksum records](../frontend/src/assets/fonts/README.md). No external runtime font request is made in production. Titles retain the existing printable-ASCII validation. Unsupported punctuation is normalized only for display; evidence preserves source text and precision.
 
-The builder and PDF renderer are separate lazy imports. The renderer is loaded when generating a report. Its approximately 1.34 MB minified chunk (approximately 488 kB gzip) produces Vite's size advisory; it is not part of initial report-preview loading.
+The builder and PDF renderer are separate lazy imports. The renderer is loaded when generating a report. Embedded fonts increase its minified chunk to approximately 5.07 MB (2.26 MB gzip), producing Vite's size advisory. This cost is paid at generation, outside initial explorer/preview loading, and enables deterministic offline font embedding without the Poppler base-font fallbacks observed in the supplied PDF.
+
+## Corrected layout and typography
+
+The cover has one primary title, one horizontal crescent/wordmark block and a separately positioned tagline. It omits the repeating internal header. Its UTC timestamp is human-readable, and the run ID is shortened; exact timestamps and full run ID remain in evidence/technical appendix. A visualization has a three-line caption; the coordinate-card fallback and explanation are rendered only without an image. The coordinate card reserves an explicit line height for its large coordinate text.
+
+Every internal page, including appendix continuations, uses the same fixed-width brand header and a two-line section identity. Every page reserves bottom space for the fixed educational footer, report ID, grouped short hash and page count. Text wraps at spaces with automatic hyphenation disabled. Section headings reserve space for following content; table rows do not split, and column headers repeat on continuation pages. Summary uses a wider ratio-interpretation column and avoids repeating the same cluster/anomaly paragraphs on its limitations page; scientific wording and evidence are preserved.
+
+Methodology presents relevant recorded software versions and preprocessing as labelled tables; scaler arrays/raw dictionaries remain in JSON. Main provenance shows the first 16 hash characters plus ellipsis. Appendix source/artifact tables use full hashes grouped into eight-character chunks, four chunks per line, at readable monospaced size. Codes are paired with explanations, and identical ratio auxiliary-band warnings are shown once with their product scope. Long explorer URLs are link targets rather than printed text. Page count may increase for readable provenance/appendices; tables are not shrunk to force eight pages.
 
 ## Evidence endpoint and schema
 
@@ -74,7 +82,9 @@ The generated checksum file uses the actual safe download filenames:
 
 Names use fixed coordinate decimals/cardinals, UTC date and a bounded report-ID suffix, independent of the user title. To verify downloaded files, run `Get-FileHash -Algorithm SHA256 -LiteralPath '<filename>'` in PowerShell and compare the hexadecimal values to the checksum file. Recompute the wrapper payload fingerprint from canonical JSON separately if needed. PDF bytes/hashes may change across renderer versions; file checksums establish byte identity, not scientific validation or a digital signature.
 
-The explorer URL whitelists view/layer/lat/lon/opacity/visual/grid/preset and strips unrelated query credentials. `qrcode` encodes this same URL locally. Coordinates now retain full precision when explorer URLs are parsed/serialized so a report link does not silently round its sampling location. The model run is identified in the report/evidence; the explorer currently uses its own run selector on arrival. The deep link remains available when QR is disabled. HTTPS or localhost is needed for Web Crypto in browsers.
+The explorer URL whitelists view/layer/lat/lon/opacity/visual/grid/preset and strips unrelated query credentials. Set `VITE_PUBLIC_APP_URL=https://your-public-app.example` in `frontend/.env` before starting/building to use a configured public frontend origin for both QR and explorer link. Blank, malformed, credential-bearing and loopback/private-network configuration falls back to the current application origin with the label **Local explorer link** and a running-on-this-computer explanation. Local QR is off by default; explicitly enabled local QR is labelled **Local-only QR**. Public QR is enabled by default when a valid public origin is configured. The printed public link label is **Open this location in LunaSpectra**; no long raw localhost URL is printed. The example environment files document the setting; real environment files remain ignored.
+
+`qrcode` encodes the selected URL locally. Coordinates retain full precision when explorer URLs are parsed/serialized so a report link does not silently round its sampling location. The model run is identified in report/evidence; the explorer currently uses its own run selector on arrival. The deep link remains available when QR is disabled. HTTPS or localhost is needed for Web Crypto in browsers. Configuring a public URL does not itself deploy the app or prove remote reachability.
 
 ## Optional images, privacy and accessibility
 
@@ -92,6 +102,6 @@ Every report includes exactly:
 
 It also includes PRADAN, NASA SVS CGI Moon Kit/LROC attribution, the LunaSpectra repository, student-project context and no endorsement. Mendeley's separate non-geolocated spectra are explicitly not used in these coordinate reports.
 
-See [Phase 5 validation](PHASE5_VALIDATION.md) for exact test counts, smoke hashes, CLI metadata/text checks and remaining manual review. No new browser screenshot or sample PDF is tracked.
+See [Phase 5 validation](PHASE5_VALIDATION.md) for exact test counts, smoke hashes, all-page Poppler render review and remaining accessibility/device checks. No browser screenshot, review PNG or sample PDF is tracked.
 
-Automated backend, frontend, schema, PDF-generation, evidence-integrity, and production-build checks were completed. Live browser and manual visual PDF verification were intentionally deferred at the user’s request.
+Automated backend, frontend, schema, PDF-generation, evidence-integrity and production-build checks were completed. The corrective task rendered and visually inspected all 11 technical pages and all four Summary pages at 150 DPI. Live browser testing and browser screenshots remain intentionally excluded at the user's request.

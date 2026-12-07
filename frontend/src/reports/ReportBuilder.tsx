@@ -12,7 +12,6 @@ import type { GeneratedLocationReport } from './generateReport';
 import {
   compositionRows,
   downloadBlob,
-  explorerLink,
   fetchLocationReport,
   ReportRequestSchema,
   type LocationReport,
@@ -21,6 +20,7 @@ import {
   type ReportVisualization,
   validateVisualization,
 } from './reportModel';
+import { isPublicAppUrl, reportLink } from './reportPresentation';
 
 export interface ReportBuilderProps {
   coordinate: { latitude: number; longitude: number };
@@ -48,7 +48,7 @@ export function ReportBuilder({
     include_methodology: true,
     include_technical_appendix: false,
   });
-  const [includeQr, setIncludeQr] = useState(true),
+  const [includeQr, setIncludeQr] = useState(isPublicAppUrl(import.meta.env.VITE_PUBLIC_APP_URL)),
     [includeEvidence, setIncludeEvidence] = useState(true);
   const [includeImage, setIncludeImage] = useState(false);
   const [report, setReport] = useState<LocationReport | null>(null);
@@ -270,7 +270,10 @@ export function ReportBuilder({
               }
               options={[
                 { value: 'summary', label: 'Summary Report · approximately 3–4 pages' },
-                { value: 'technical', label: 'Technical Report · approximately 6–8 pages' },
+                {
+                  value: 'technical',
+                  label: 'Technical Report · detailed provenance and appendix',
+                },
               ]}
             />
             <div>
@@ -350,6 +353,11 @@ export function ReportBuilder({
                 />
                 Include explorer QR / deep link
               </label>
+              <p className="ml-6 text-[11px] text-lunar-muted">
+                {isPublicAppUrl(import.meta.env.VITE_PUBLIC_APP_URL)
+                  ? 'QR and deep link use the configured public application URL.'
+                  : 'Local explorer link: works only while LunaSpectra is running on this computer. Optional QR is local-only.'}
+              </p>
               <label className="flex items-center gap-2 text-xs">
                 <input
                   type="checkbox"
@@ -423,7 +431,7 @@ export function ReportBuilder({
             <h3 className="text-base font-semibold">Report preview</h3>
             <Badge tone="accent">
               {request.report_type === 'technical'
-                ? 'Technical · approximately 6–8 pages'
+                ? 'Technical · extended provenance and appendix'
                 : 'Summary · approximately 3–4 pages'}
             </Badge>
             <h4 className="break-words text-lg font-semibold">
@@ -510,9 +518,15 @@ export function ReportBuilder({
                 </p>
                 <a
                   className="block break-all text-xs text-lunar-cyan underline"
-                  href={explorerLink(report, window.location.origin)}
+                  href={
+                    reportLink(report, window.location.origin, import.meta.env.VITE_PUBLIC_APP_URL)
+                      .url
+                  }
                 >
-                  Explorer deep link
+                  {
+                    reportLink(report, window.location.origin, import.meta.env.VITE_PUBLIC_APP_URL)
+                      .label
+                  }
                 </a>
                 {report.warnings.length > 0 && (
                   <details className="rounded-md border border-lunar-border p-3 text-xs">

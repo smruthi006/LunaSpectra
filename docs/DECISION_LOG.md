@@ -1,6 +1,16 @@
 # Decision Log and Unresolved Placeholders
 
-## Phase 5 reporting decisions (2026-12-07)
+## Phase 5 PDF layout correction (2026-12-07)
+
+The user supplied an eight-page PDF and explicitly requested Poppler page-image review, while continuing to prohibit live browser testing. All eight original pages were rendered at 150 DPI and inspected before edits. The correction keeps the report architecture, API/schema, scientific templates/data and hashing algorithm unchanged. It adds a separate corrective commit after `b783e204`.
+
+Use one cover title and a dimensioned horizontal logo block with independent wordmark/tagline baselines. The cover omits the internal header; every internal/continuation page has a fixed brand header, and every page retains a fixed identity/hash/page footer. Explicit coordinate-card line heights handle image-absent mode. Structured software/preprocessing and warning tables replace raw dictionaries/codes; ratio warnings are deduplicated and hashes are shortened in main provenance, grouped in full appendix tables with repeating headers. Summary removes duplicate cluster/anomaly paragraphs already present on its ML page while preserving their exact scientific wording there.
+
+ASCII normalization alone did not eliminate the supplied PDF's Poppler font fallbacks. Bundle official Noto Sans weights 400/500/600/700 and Noto Sans Mono under SIL OFL, with verified upstream hashes/licence. Split explicit multiline cells into separate native text lines: React PDF otherwise created an empty base-Helvetica run for newline markers. The final PDFs contain only embedded Unicode-mapped Noto subsets and render without fallback warnings. Fonts increase the lazy generator chunk to roughly 5.07 MB minified / 2.26 MB gzip; initial explorer/preview remains separate.
+
+`VITE_PUBLIC_APP_URL` controls public explorer/QR targets. Missing/invalid/local configuration produces explicitly local links, QR disabled by default, and local-only QR labelling when enabled. Public configuration never deploys the app itself. Exact evidence bytes/hash functions are preserved; only display and the requested URL/render options affect outputs. See [layout validation](PHASE5_VALIDATION.md) for the 11-page technical/four-page Summary render review, fingerprints and checks.
+
+## Original Phase 5 reporting decisions (b783e204, historical)
 
 - Aggregate existing evidence through a versioned POST endpoint; reuse native raster/analysis services without retraining or changing verified Phase 4 results.
 - Render PDF text, vectors, charts and tables locally with `@react-pdf/renderer`; use `qrcode` locally. Lazy-load the heavyweight renderer only at generation. Use built-in fonts and original MIT project vectors, no agency insignia or external reporting/AI service.

@@ -20,6 +20,22 @@ import {
   type ReportSample,
   type ReportVisualization,
 } from './reportModel';
+import {
+  pdfText as text,
+  chunkHash,
+  shortHash,
+  shortRunId,
+  formatUtcTimestamp,
+  displayLabel,
+  softwareRows,
+  preprocessingRows,
+  warningRows,
+  ratioWarnings,
+  featureLabel,
+  isPublicAppUrl,
+} from './reportPresentation';
+
+import './reportFonts';
 
 const C = {
   navy: '#0f1626',
@@ -27,7 +43,7 @@ const C = {
   grey: '#526075',
   pale: '#f1f5f9',
   line: '#dbe3ed',
-  cyan: '#0891b2',
+  cyan: '#0e7490',
   violet: '#6366f1',
   amber: '#92400e',
   warning: '#fffbeb',
@@ -35,11 +51,11 @@ const C = {
 };
 const S = StyleSheet.create({
   page: {
-    paddingTop: 66,
-    paddingBottom: 58,
+    paddingTop: 78,
+    paddingBottom: 70,
     paddingHorizontal: 42,
-    fontFamily: 'Helvetica',
-    fontSize: 9,
+    fontFamily: 'ReportSans',
+    fontSize: 9.5,
     color: C.ink,
     lineHeight: 1.4,
   },
@@ -48,35 +64,40 @@ const S = StyleSheet.create({
     top: 22,
     left: 42,
     right: 42,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    height: 33,
     borderBottomWidth: 1,
     borderBottomColor: C.line,
-    paddingBottom: 9,
   },
   footer: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 22,
     left: 42,
     right: 42,
     borderTopWidth: 1,
     borderTopColor: C.line,
-    paddingTop: 6,
-    fontSize: 6.5,
+    height: 34,
+    fontSize: 7.5,
     color: C.grey,
   },
-  footerRow: { flexDirection: 'row', justifyContent: 'space-between' },
   h1: {
     fontSize: 27,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'ReportSans',
+    fontWeight: 700,
     color: C.navy,
     lineHeight: 1.15,
     marginBottom: 12,
   },
-  h2: { fontSize: 17, fontFamily: 'Helvetica-Bold', color: C.navy, marginBottom: 12 },
-  h3: { fontSize: 11, fontFamily: 'Helvetica-Bold', color: C.navy, marginBottom: 6 },
-  body: { marginBottom: 8 },
-  small: { fontSize: 7.5, color: C.grey, lineHeight: 1.4 },
+  h2: { fontSize: 17, fontFamily: 'ReportSans', fontWeight: 700, color: C.navy, marginBottom: 14 },
+  h3: {
+    fontSize: 11,
+    fontFamily: 'ReportSans',
+    fontWeight: 600,
+    color: C.navy,
+    marginTop: 9,
+    marginBottom: 8,
+  },
+  body: { marginBottom: 9 },
+  small: { fontSize: 8.5, color: C.grey, lineHeight: 1.4, marginBottom: 4 },
   card: { padding: 12, borderWidth: 1, borderColor: C.line, borderRadius: 5, marginBottom: 12 },
   callout: {
     padding: 10,
@@ -95,33 +116,15 @@ const S = StyleSheet.create({
     marginBottom: 8,
   },
   row: { flexDirection: 'row' },
-  column: { width: '50%', paddingRight: 10 },
-  table: { marginBottom: 10, borderWidth: 1, borderColor: C.line },
+  column: { width: '50%', paddingRight: 12, flexShrink: 0 },
+  table: { marginTop: 3, marginBottom: 12, borderWidth: 1, borderColor: C.line },
   tableRow: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: C.line },
-  cell: { flex: 1, padding: 6, fontSize: 8 },
+  cell: { flexGrow: 1, flexBasis: 0, padding: 6, fontSize: 8.5, lineHeight: 1.35, minWidth: 0 },
   label: { fontSize: 7, color: C.grey, textTransform: 'uppercase', marginBottom: 4 },
-  mono: { fontFamily: 'Courier', fontSize: 7, color: C.grey },
-  badge: { fontSize: 8, color: C.cyan, fontFamily: 'Helvetica-Bold', marginBottom: 8 },
+  mono: { fontFamily: 'ReportMono', fontSize: 8, color: C.ink, lineHeight: 1.4, marginBottom: 7 },
+  badge: { fontSize: 8, color: C.cyan, fontFamily: 'ReportSans', fontWeight: 500, marginBottom: 8 },
 });
 
-// Built-in PDF fonts are used offline; punctuation is normalized without changing values.
-function text(value: unknown): string {
-  const raw =
-    typeof value === 'string'
-      ? value
-      : value === null || value === undefined
-        ? 'Unavailable'
-        : JSON.stringify(value);
-  return raw
-    .replace(/[–—]/g, '-')
-    .replace(/≥/g, '>=')
-    .replace(/≤/g, '<=')
-    .replace(/×/g, 'x')
-    .replace(/→/g, 'to')
-    .replace(/°/g, ' deg')
-    .replace(/…/g, '...')
-    .replace(/[^\x20-\x7e\n]/g, ' ');
-}
 function number(value: number | null | undefined, digits = 2) {
   return value == null ? 'Unavailable' : value.toFixed(digits);
 }
@@ -130,8 +133,13 @@ function period(sample: ReportSample) {
 }
 function Logo({ small = false }: { small?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Svg width={small ? 21 : 38} height={small ? 21 : 38} viewBox="0 0 44 52">
+    <View wrap={false} style={{ width: small ? 142 : 310, height: small ? 25 : 48, flexShrink: 0 }}>
+      <Svg
+        width={small ? 19 : 32}
+        height={small ? 22.45 : 37.82}
+        viewBox="0 0 44 52"
+        style={{ position: 'absolute', left: 0, top: 2 }}
+      >
         <Path d="M31 5A21 21 0 1 0 31 47A16 21 0 0 1 31 5Z" fill="#22d3ee" />
         <Polyline
           points="7,31 14,24 20,28 26,14 32,20 39,10"
@@ -140,42 +148,77 @@ function Logo({ small = false }: { small?: boolean }) {
           strokeWidth={2.5}
         />
       </Svg>
-      <View style={{ marginLeft: 7 }}>
-        <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: small ? 11 : 22, color: C.navy }}>
-          LunaSpectra
+      <Text
+        style={{
+          position: 'absolute',
+          left: small ? 27 : 44,
+          top: small ? 5 : 1,
+          height: small ? 16 : 27,
+          lineHeight: 1.15,
+          fontFamily: 'ReportSans',
+          fontWeight: 700,
+          fontSize: small ? 10.5 : 22,
+          color: C.navy,
+        }}
+      >
+        LunaSpectra
+      </Text>
+      {!small && (
+        <Text
+          style={{
+            position: 'absolute',
+            left: 44,
+            top: 33,
+            height: 12,
+            fontSize: 8.5,
+            lineHeight: 1.2,
+            color: C.grey,
+          }}
+        >
+          Explore the Moon through data
         </Text>
-        {!small && (
-          <Text style={{ fontSize: 7, color: C.grey }}>EXPLORE THE MOON THROUGH DATA</Text>
-        )}
-      </View>
+      )}
     </View>
   );
 }
 function Para({ children }: { children: ReactNode }) {
-  return <Text style={S.body}>{children}</Text>;
+  return (
+    <Text orphans={2} widows={2} style={S.body}>
+      {children}
+    </Text>
+  );
 }
 function Heading({ children }: { children: ReactNode }) {
-  return <Text style={S.h3}>{children}</Text>;
+  return (
+    <Text minPresenceAhead={42} style={S.h3}>
+      {children}
+    </Text>
+  );
 }
 function Table({
   headers,
   rows,
   compact = false,
+  widths,
+  monoColumns = [],
 }: {
   headers: string[];
   rows: string[][];
   compact?: boolean;
+  widths?: number[];
+  monoColumns?: number[];
 }) {
   return (
     <View style={S.table}>
-      <View style={[S.tableRow, { backgroundColor: C.navy }]} fixed={false}>
+      <View style={[S.tableRow, { backgroundColor: C.navy }]} fixed>
         {headers.map((h, i) => (
           <Text
             key={i}
             style={[
               S.cell,
-              { color: C.white, fontFamily: 'Helvetica-Bold' },
-              compact ? { padding: 4, fontSize: 7.2, lineHeight: 1.2 } : {},
+              { color: C.white, fontFamily: 'ReportSans', fontWeight: 600 },
+              compact ? { padding: 5, fontSize: 8 } : {},
+              widths ? { flexGrow: 0, flexBasis: 'auto', width: `${widths[i]}%` } : {},
             ]}
           >
             {text(h)}
@@ -189,12 +232,29 @@ function Table({
           style={[S.tableRow, { backgroundColor: i % 2 ? C.pale : C.white }]}
         >
           {row.map((value, col) => (
-            <Text
+            <View
               key={col}
-              style={[S.cell, compact ? { padding: 4, fontSize: 7.2, lineHeight: 1.2 } : {}]}
+              style={[
+                S.cell,
+                compact ? { padding: 5, fontSize: 8 } : {},
+                widths ? { flexGrow: 0, flexBasis: 'auto', width: `${widths[col]}%` } : {},
+                monoColumns.includes(col) ? { fontFamily: 'ReportMono', fontSize: 8 } : {},
+              ]}
             >
-              {text(value)}
-            </Text>
+              {text(value)
+                .split('\n')
+                .map((line, lineIndex) => (
+                  <Text
+                    key={lineIndex}
+                    style={{
+                      fontFamily: monoColumns.includes(col) ? 'ReportMono' : 'ReportSans',
+                      fontWeight: 400,
+                    }}
+                  >
+                    {line}
+                  </Text>
+                ))}
+            </View>
           ))}
         </View>
       ))}
@@ -211,7 +271,7 @@ function CompositionChart({ report }: { report: LocationReport }) {
         <Svg
           viewBox={`0 0 500 ${rows.length * 32 + 36}`}
           width="100%"
-          height={rows.length * 24 + 32}
+          height={rows.length * 28 + 44}
         >
           <Line
             x1={42}
@@ -235,7 +295,7 @@ function CompositionChart({ report }: { report: LocationReport }) {
               key={`${row.label}-label`}
               x={0}
               y={i * 32 + 19}
-              style={{ fontSize: 11 }}
+              style={{ fontSize: 11, fontFamily: 'ReportSans' }}
               fill={C.ink}
             >
               {row.label}
@@ -247,16 +307,26 @@ function CompositionChart({ report }: { report: LocationReport }) {
               key={`${row.label}-value`}
               x={447}
               y={i * 32 + 19}
-              style={{ fontSize: 10 }}
+              style={{ fontSize: 10, fontFamily: 'ReportSans' }}
               fill={C.ink}
             >
               {row.value.toFixed(2)}
             </PdfText>
           ))}
-          <PdfText x={42} y={rows.length * 32 + 26} style={{ fontSize: 9 }} fill={C.grey}>
+          <PdfText
+            x={42}
+            y={rows.length * 32 + 26}
+            style={{ fontSize: 9, fontFamily: 'ReportSans' }}
+            fill={C.grey}
+          >
             0
           </PdfText>
-          <PdfText x={400} y={rows.length * 32 + 26} style={{ fontSize: 9 }} fill={C.grey}>
+          <PdfText
+            x={400}
+            y={rows.length * 32 + 26}
+            style={{ fontSize: 9, fontFamily: 'ReportSans' }}
+            fill={C.grey}
+          >
             {maximum} wt%
           </PdfText>
         </Svg>
@@ -329,8 +399,12 @@ function Interpretation({ report }: { report: LocationReport }) {
           Available derived values and coverage at the selected coordinate. Valid ratios compare
           X-ray line intensities.
         </Para>
-        <Para>{text(report.cluster_summary)}</Para>
-        <Para>{text(report.anomaly_summary)}</Para>
+        {report.request.report_type === 'technical' && (
+          <>
+            <Para>{text(report.cluster_summary)}</Para>
+            <Para>{text(report.anomaly_summary)}</Para>
+          </>
+        )}
       </View>
       <View style={S.column}>
         <Heading>What these results do not establish</Heading>
@@ -347,6 +421,7 @@ function Interpretation({ report }: { report: LocationReport }) {
   );
 }
 function Analysis({ report }: { report: LocationReport }) {
+  const technical = report.request.report_type === 'technical';
   const a = report.analysis_result;
   if (!a)
     return (
@@ -366,7 +441,7 @@ function Analysis({ report }: { report: LocationReport }) {
         </Heading>
         <Para>{text(a.cluster_summary)}</Para>
         <Text style={S.small}>
-          {text(a.run_id)} | {text(a.tier)} | {text(a.scaling)} | selected k={a.selected_k}
+          {shortRunId(a.run_id)} | {text(a.tier)} | {text(a.scaling)} | selected k={a.selected_k}
         </Text>
       </View>
       <Table
@@ -380,16 +455,16 @@ function Analysis({ report }: { report: LocationReport }) {
         ]}
       />
       <Para>{text(a.anomaly_summary)}</Para>
-      <Para>
+      <Text orphans={2} widows={2} style={technical ? S.body : S.small}>
         Ranking threshold: percentile &gt;= {number(a.threshold_percentile, 1)}. Boundary-withheld:{' '}
         {a.boundary_withheld ? 'yes' : 'no'}. Product boundary present:{' '}
         {a.product_boundary ? 'yes' : 'no'}. No known anomaly prevalence is assumed.
-      </Para>
+      </Text>
       <Heading>Native Tier A profile comparison (wt%)</Heading>
       <Table
         headers={['Feature', 'Selected value', 'Cluster median', 'Dataset median']}
         rows={features.map((f) => [
-          f.replace('_wt_pct', ''),
+          featureLabel(f),
           number(a.selected_values?.[f]),
           number(a.cluster_medians[f]),
           number(a.dataset_medians[f]),
@@ -399,20 +474,20 @@ function Analysis({ report }: { report: LocationReport }) {
         Source: recorded Tier A run medians and native sampled values. Columns compare raw wt%,
         without normalization. No abundance percentile is inferred.
       </Text>
-      <Para>
+      <Text orphans={2} widows={2} style={technical ? S.body : S.small}>
         Cluster size: {a.cluster_size?.toLocaleString('en-US') ?? 'Unavailable'} pixels of{' '}
-        {a.row_count.toLocaleString('en-US')}. Run registered {text(a.created_at)}.
-      </Para>
+        {a.row_count.toLocaleString('en-US')}. Run registered {formatUtcTimestamp(a.created_at)}.
+      </Text>
       {a.pca_coordinate ? (
-        <Para>
+        <Text orphans={2} widows={2} style={technical ? S.body : S.small}>
           Recorded sampled PCA coordinate: PC1 {number(a.pca_coordinate.pc1, 3)}, PC2{' '}
           {number(a.pca_coordinate.pc2, 3)}.
-        </Para>
+        </Text>
       ) : (
-        <Para>
+        <Text orphans={2} widows={2} style={technical ? S.body : S.small}>
           This coordinate is not present in the recorded PCA projection sample; no PCA position is
           fabricated.
-        </Para>
+        </Text>
       )}
       <Text style={S.warning}>
         Exploratory analysis without geological ground truth, per-pixel uncertainty or verified
@@ -426,20 +501,22 @@ function Provenance({ report }: { report: LocationReport }) {
     <>
       <Para>
         Mission/instrument: Chandrayaan-2 CLASS. Archive: ISRO / ISSDC PRADAN. Source SHA-256 values
-        below identify the numeric or visual products actually sampled. Full XML checksums and
-        resolution metadata are retained in the companion evidence JSON.
+        below identify the numeric or visual products actually sampled. Checksums are shortened for
+        readability; full hashes are retained in evidence JSON and the technical appendix.
       </Para>
       <Table
         compact
+        widths={[42, 38, 20]}
+        monoColumns={[2]}
         headers={[
           'Product / level / version',
-          'Observation window / native grid',
+          'Observation window / grid reference',
           'Source SHA-256',
         ]}
         rows={report.product_provenance.map((product) => [
           `${text(product.product_id)}\n${text(product.processing_level)} / ${text(product.version)}`,
-          `${text(product.observation_start).slice(0, 10)} to ${text(product.observation_end).slice(0, 10)}\n${text(product.grid_id)}`,
-          text(product.checksum_sha256),
+          `${text(product.observation_start).slice(0, 10)} to ${text(product.observation_end).slice(0, 10)}\nGrid: ${text(product.grid_id).split('_').at(-1)}`,
+          shortHash(product.checksum_sha256),
         ])}
       />
       <Text style={S.small}>
@@ -456,6 +533,62 @@ export interface LocationReportDocumentProps {
   explorerUrl: string;
   qrDataUrl?: string;
   visualization?: ReportVisualization;
+  linkIsPublic?: boolean;
+}
+
+function InternalHeader({ title, technical }: { title: string; technical: boolean }) {
+  return (
+    <View fixed style={S.header}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: 142, height: 25 }}>
+        <Logo small />
+      </View>
+      <Text
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 1,
+          width: 342,
+          fontSize: 7.5,
+          lineHeight: 1.2,
+          textAlign: 'right',
+          color: C.grey,
+        }}
+      >
+        {technical ? 'TECHNICAL REPORT' : 'SUMMARY REPORT'}
+      </Text>
+      <Text
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 13,
+          width: 342,
+          height: 18,
+          fontSize: 8,
+          lineHeight: 1.15,
+          textAlign: 'right',
+          color: C.ink,
+        }}
+      >
+        {text(title)}
+      </Text>
+    </View>
+  );
+}
+function ReportFooter({ reportId, evidenceHash }: { reportId: string; evidenceHash: string }) {
+  return (
+    <View fixed style={S.footer}>
+      <Text style={{ position: 'absolute', top: 6, left: 0, lineHeight: 1.2 }}>
+        LunaSpectra - Educational scientific visualization
+      </Text>
+      <Text
+        style={{ position: 'absolute', top: 6, right: 0, lineHeight: 1.2 }}
+        render={({ pageNumber, totalPages }) => `Page ${pageNumber} / ${totalPages}`}
+      />
+      <Text style={{ position: 'absolute', top: 20, left: 0, lineHeight: 1.2 }}>
+        {text(reportId)} | Evidence JSON SHA-256: {shortHash(evidenceHash)}
+      </Text>
+    </View>
+  );
 }
 export function LocationReportDocument({
   report,
@@ -463,6 +596,7 @@ export function LocationReportDocument({
   explorerUrl,
   qrDataUrl,
   visualization,
+  linkIsPublic = isPublicAppUrl(explorerUrl),
 }: LocationReportDocumentProps) {
   const technical = report.request.report_type === 'technical';
   const a = report.analysis_result;
@@ -477,28 +611,24 @@ export function LocationReportDocument({
   const pcaRatios = Array.isArray(pca.explained_variance_ratio)
     ? (pca.explained_variance_ratio as number[])
     : [];
-  const WrapPage = ({ title, children }: { title: string; children: ReactNode }) => (
-    <Page size="A4" style={S.page}>
-      <View fixed style={S.header}>
-        <Logo small />
-        <Text style={S.small}>
-          {technical ? 'TECHNICAL REPORT' : 'SUMMARY REPORT'} | {text(title)}
+  const WrapPage = ({
+    title,
+    children,
+    cover = false,
+  }: {
+    title: string;
+    children: ReactNode;
+    cover?: boolean;
+  }) => (
+    <Page size="A4" style={[S.page, cover ? { paddingTop: 42 } : {}]}>
+      {!cover && <InternalHeader title={title} technical={technical} />}
+      {!cover && (
+        <Text minPresenceAhead={70} style={S.h2}>
+          {text(title)}
         </Text>
-      </View>
-      <Text style={S.h2}>{text(title)}</Text>
+      )}
       {children}
-      <View fixed style={[S.footer, { height: 32 }]}>
-        <Text style={{ position: 'absolute', top: 5, left: 0 }}>
-          LunaSpectra - Educational scientific visualization
-        </Text>
-        <Text
-          style={{ position: 'absolute', top: 5, right: 0 }}
-          render={({ pageNumber, totalPages }) => `Page ${pageNumber} / ${totalPages}`}
-        />
-        <Text style={{ position: 'absolute', top: 17, left: 0 }}>
-          {text(report.report_id)} | Evidence JSON SHA-256: {evidenceHash.slice(0, 16)}...
-        </Text>
-      </View>
+      <ReportFooter reportId={report.report_id} evidenceHash={evidenceHash} />
     </Page>
   );
   return (
@@ -512,20 +642,33 @@ export function LocationReportDocument({
       modificationDate={new Date(report.generated_at_utc)}
       language="en"
     >
-      <WrapPage title="Lunar Location Analysis Report">
-        <View style={{ marginVertical: 15 }}>
+      <WrapPage cover title="Lunar Location Analysis Report">
+        <View wrap={false} style={{ marginBottom: 23 }}>
           <Logo />
         </View>
-        <Text style={S.badge}>EDUCATIONAL USE | EXPLORATORY ANALYSIS</Text>
+        <Text style={S.badge}>
+          {technical ? 'TECHNICAL REPORT' : 'SUMMARY REPORT'} | EDUCATIONAL USE
+        </Text>
         <Text style={S.h1}>{text(report.request.title)}</Text>
         <Para>{text(report.coordinate_display)}</Para>
         {!visualization && (
-          <View style={[S.card, { backgroundColor: C.navy, padding: 18, marginTop: 8 }]}>
+          <View
+            wrap={false}
+            style={[S.card, { backgroundColor: C.navy, padding: 18, marginTop: 8 }]}
+          >
             <Text style={{ color: '#67e8f9', fontSize: 8 }}>SELECTED LUNAR LOCATION</Text>
-            <Text style={{ color: C.white, fontSize: 25, marginVertical: 9 }}>
+            <Text
+              style={{
+                color: C.white,
+                fontSize: 25,
+                lineHeight: 1.25,
+                height: 38,
+                marginVertical: 9,
+              }}
+            >
               {text(report.coordinate_display)}
             </Text>
-            <Text style={{ color: '#cbd5e1', fontSize: 8 }}>
+            <Text style={{ color: '#cbd5e1', fontSize: 8, lineHeight: 1.4, marginTop: 4 }}>
               {text(report.coordinate.convention)}
             </Text>
           </View>
@@ -534,33 +677,65 @@ export function LocationReportDocument({
           <View wrap={false} style={{ marginBottom: 10 }}>
             <Image
               src={visualization.dataUrl}
-              style={{ width: '100%', height: 155, objectFit: 'contain' }}
+              style={{ width: '100%', height: 195, objectFit: 'contain', marginBottom: 8 }}
             />
             <Text style={S.small}>
-              {text(visualization.caption)} Numeric evidence comes from backend source samples, not
-              image colours.
+              Visualization:{' '}
+              {text(
+                visualization.caption
+                  .replace(/^3D current globe visualization:\s*/, '')
+                  .split('. NASA')[0],
+              )}
+            </Text>
+            <Text style={S.small}>
+              Context:{' '}
+              {visualization.kind === '3d'
+                ? 'NASA LROC lunar surface with ISRO/ISSDC PRADAN CLASS overlay.'
+                : '2D raster overview, not a capture of the current map viewport.'}
+            </Text>
+            <Text style={S.small}>
+              Note: Numeric values come from backend source-raster sampling, not image colours.
             </Text>
           </View>
         )}
-        <Heading>Executive summary</Heading>
-        <Para>{text(report.executive_summary)}</Para>
-        <View style={S.row}>
+        <View wrap={false} style={[S.callout, { marginTop: 8, padding: 14 }]}>
+          <Heading>Executive summary</Heading>
+          <Para>{text(report.executive_summary)}</Para>
+        </View>
+        <View wrap={false} style={[S.row, { marginTop: 12 }]}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={S.small}>Report ID: {text(report.report_id)}</Text>
-            <Text style={S.small}>Generated (UTC): {text(report.generated_at_utc)}</Text>
+            <Text style={S.small}>Generated: {formatUtcTimestamp(report.generated_at_utc)}</Text>
             <Text style={S.small}>
-              Selected run: {text(a?.run_id ?? report.request.analysis_run_id ?? 'None')}
+              Selected run: {shortRunId(a?.run_id ?? report.request.analysis_run_id)}
             </Text>
             <Link src={explorerUrl} style={{ color: C.cyan, fontSize: 8, marginTop: 8 }}>
-              Open this coordinate in LunaSpectra Explorer
+              {linkIsPublic ? 'Open this location in LunaSpectra' : 'Local explorer link'}
             </Link>
+            <Text style={[S.small, { marginTop: 6 }]}>
+              {linkIsPublic
+                ? 'Explorer link uses the configured public application URL.'
+                : 'Works only while LunaSpectra is running on this computer.'}
+            </Text>
           </View>
-          {qrDataUrl && <Image src={qrDataUrl} style={{ width: 64, height: 64 }} />}
+          {qrDataUrl && (
+            <View wrap={false} style={{ width: 76 }}>
+              <Image src={qrDataUrl} style={{ width: 70, height: 70 }} />
+              <Text style={{ fontSize: 8, marginTop: 5, color: C.grey, textAlign: 'center' }}>
+                {linkIsPublic ? 'Explorer QR' : 'Local-only QR'}
+              </Text>
+            </View>
+          )}
         </View>
         <Text style={[S.small, { marginTop: 12 }]}>
           Original student-project branding. Mission and imagery acknowledgements do not imply
-          endorsement. A coordinate card is used when a current-view image is not supplied.
+          endorsement.
         </Text>
+        {!visualization && (
+          <Text style={S.small}>
+            A coordinate card is used because no visualization image was supplied.
+          </Text>
+        )}
       </WrapPage>
       <WrapPage title="Location overview and elemental composition">
         <Para>
@@ -593,10 +768,12 @@ export function LocationReportDocument({
               {ratios.map((s) => (
                 <View key={s.label}>
                   <Para>{text(s.interpretation)}</Para>
-                  {s.auxiliary_band_warning && (
-                    <Text style={S.warning}>{text(s.auxiliary_band_warning)}</Text>
-                  )}
                 </View>
+              ))}
+              {ratioWarnings(ratios).map(({ warning, labels }) => (
+                <Text key={warning} style={S.warning}>
+                  Applies to {labels.join(' and ')} products: {text(warning)}
+                </Text>
               ))}
             </>
           )}
@@ -624,10 +801,11 @@ export function LocationReportDocument({
         )}
         {!technical && report.request.include_ratios && (
           <>
-            <Heading>Available line-intensity ratios</Heading>
+            <Heading>Available line-intensity ratios (dimensionless)</Heading>
             {ratios.length ? (
               <Table
-                headers={['Ratio', 'Dimensionless value', 'Interpretation']}
+                headers={['Ratio', 'Value', 'Interpretation']}
+                widths={[14, 14, 72]}
                 rows={ratios.map((s) => [s.label, number(s.value, 3), s.interpretation])}
               />
             ) : (
@@ -637,10 +815,10 @@ export function LocationReportDocument({
         )}
       </WrapPage>
       {technical && report.request.include_methodology && (
-        <WrapPage title="Methodology, PCA and model selection">
+        <WrapPage title="Methodology and model configuration">
           {Object.entries(report.methodology).map(([key, value]) => (
             <Para key={key}>
-              {key.replaceAll('_', ' ')}: {text(value)}
+              {displayLabel(key)}: {text(value)}
             </Para>
           ))}
           {a && (
@@ -651,7 +829,10 @@ export function LocationReportDocument({
                   <Table
                     compact
                     headers={['Parameter', 'Recorded value']}
-                    rows={Object.entries(a.parameters).map(([key, value]) => [key, text(value)])}
+                    rows={Object.entries(a.parameters).map(([key, value]) => [
+                      displayLabel(key),
+                      text(value),
+                    ])}
                   />
                 </View>
                 <View style={S.column}>
@@ -660,34 +841,50 @@ export function LocationReportDocument({
                     compact
                     headers={['Property', 'Recorded value']}
                     rows={Object.entries(a.spatial_sampling).map(([key, value]) => [
-                      key,
+                      displayLabel(key),
                       text(value),
                     ])}
                   />
                 </View>
               </View>
-              <Text style={S.small}>
-                Recorded software: {text(report.model_provenance?.software)}. Preprocessing:{' '}
-                {text(report.model_provenance?.preprocessing)}
-              </Text>
-              <Heading>PCA explained variance</Heading>
-              <Para>
-                {pcaRatios.map((v, i) => `PC${i + 1}: ${(v * 100).toFixed(2)}%`).join(' | ')}
-              </Para>
-              <Heading>Candidate k metrics</Heading>
-              <Table
-                compact
-                headers={['k', 'Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Mean ARI']}
-                rows={metrics.map((c) => [
-                  text(c.k),
-                  number(typeof c.silhouette === 'number' ? c.silhouette : null, 3),
-                  number(typeof c.davies_bouldin === 'number' ? c.davies_bouldin : null, 3),
-                  number(typeof c.calinski_harabasz === 'number' ? c.calinski_harabasz : null, 1),
-                  number(typeof c.stability_mean_ari === 'number' ? c.stability_mean_ari : null, 3),
-                ])}
-              />
             </>
           )}
+        </WrapPage>
+      )}
+      {technical && report.request.include_methodology && a && (
+        <WrapPage title="Recorded software, preprocessing and PCA">
+          <View style={S.row}>
+            <View style={S.column}>
+              <Heading>Recorded software</Heading>
+              <Table headers={['Component', 'Version']} rows={softwareRows(report)} />
+            </View>
+            <View style={S.column}>
+              <Heading>Preprocessing</Heading>
+              <Table
+                headers={['Property', 'Recorded setting']}
+                rows={preprocessingRows(report)}
+                widths={[40, 60]}
+              />
+            </View>
+          </View>
+          <Text style={S.small}>
+            Relevant recorded runtime versions and preprocessing settings are shown above. Full
+            scaler arrays and machine-readable metadata remain in evidence JSON.
+          </Text>
+          <Heading>PCA explained variance</Heading>
+          <Para>{pcaRatios.map((v, i) => `PC${i + 1}: ${(v * 100).toFixed(2)}%`).join(' | ')}</Para>
+          <Heading>Candidate k metrics</Heading>
+          <Table
+            compact
+            headers={['k', 'Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Mean ARI']}
+            rows={metrics.map((c) => [
+              text(c.k),
+              number(typeof c.silhouette === 'number' ? c.silhouette : null, 3),
+              number(typeof c.davies_bouldin === 'number' ? c.davies_bouldin : null, 3),
+              number(typeof c.calinski_harabasz === 'number' ? c.calinski_harabasz : null, 1),
+              number(typeof c.stability_mean_ari === 'number' ? c.stability_mean_ari : null, 3),
+            ])}
+          />
         </WrapPage>
       )}
       {technical && (
@@ -717,14 +914,19 @@ export function LocationReportDocument({
         )}
         <Heading>Evidence integrity</Heading>
         <Text style={S.small}>Companion evidence JSON SHA-256 (full file):</Text>
-        <Text style={S.mono}>{evidenceHash}</Text>
+        <Text style={S.mono}>{chunkHash(evidenceHash)}</Text>
         <Para>
           The PDF's final hash is calculated after generation and supplied in the separate checksum
           file. It is not embedded in this PDF.
         </Para>
-        <Link src={explorerUrl} style={{ color: C.cyan, fontSize: 7 }}>
-          {explorerUrl}
+        <Link src={explorerUrl} style={{ color: C.cyan, fontSize: 9, marginBottom: 6 }}>
+          {linkIsPublic ? 'Open this location in LunaSpectra' : 'Local explorer link'}
         </Link>
+        <Text style={S.small}>
+          {linkIsPublic
+            ? 'This link uses the configured public application URL.'
+            : 'Works only while LunaSpectra is running on this computer; any included QR is local-only.'}
+        </Text>
         {technical && (
           <>
             <Heading>Glossary</Heading>
@@ -749,12 +951,14 @@ export function LocationReportDocument({
               ['Report ID', report.report_id],
               ['Coordinate', report.coordinate_display],
               ['Analysis run', a?.run_id ?? 'None'],
+              ['Generated at (exact UTC)', report.generated_at_utc],
+              ['Run registered at (exact UTC)', a?.created_at ?? 'None'],
             ]}
           />
           <Text style={S.small}>Evidence JSON SHA-256 (full file):</Text>
-          <Text style={S.mono}>{evidenceHash}</Text>
+          <Text style={S.mono}>{chunkHash(evidenceHash)}</Text>
           <Text style={S.small}>Factual payload fingerprint:</Text>
-          <Text style={S.mono}>{text(report.evidence_manifest.factual_payload_sha256)}</Text>
+          <Text style={S.mono}>{chunkHash(report.evidence_manifest.factual_payload_sha256)}</Text>
           <Heading>Native sample indices and grids</Heading>
           <Table
             compact
@@ -765,37 +969,42 @@ export function LocationReportDocument({
               s.grid_id?.split('_').at(-1) ?? 'Unavailable',
             ])}
           />
+          <Heading>Full source-raster SHA-256 checksums</Heading>
+          <Text style={S.small}>
+            Spaces group eight hexadecimal characters for copying and visual comparison; remove
+            spaces to verify. Complete XML hashes and source metadata remain in evidence JSON.
+          </Text>
+          <Table
+            headers={['Source product', 'SHA-256 (grouped full hash)']}
+            widths={[34, 66]}
+            monoColumns={[1]}
+            rows={report.product_provenance.map((product) => [
+              text(product.product_id).replaceAll('_', '_ '),
+              chunkHash(product.checksum_sha256, 4),
+            ])}
+          />
           <Heading>Recorded model artifact references</Heading>
-          {artifacts.map((artifact, i) => (
-            <View
-              key={i}
-              wrap={false}
-              style={{
-                flexDirection: 'row',
-                paddingVertical: 4,
-                borderBottomWidth: 0.5,
-                borderBottomColor: C.line,
-              }}
-            >
-              <Text style={[S.small, { width: 150 }]}>{text(artifact.name)}</Text>
-              <Text style={[S.mono, { flex: 1, fontSize: 6.5 }]}>{text(artifact.sha256)}</Text>
-            </View>
-          ))}
+          <Table
+            headers={['Artifact', 'SHA-256 (grouped full hash)']}
+            widths={[34, 66]}
+            monoColumns={[1]}
+            rows={artifacts.map((artifact) => [
+              text(artifact.name).replaceAll('_', '_ '),
+              chunkHash(artifact.sha256, 4),
+            ])}
+          />
           <Heading>Processing warnings</Heading>
           <Text style={S.small}>
-            Product warning codes (full messages retained with each product in evidence JSON):{' '}
-            {Array.from(
-              new Set(
-                report.product_provenance.flatMap((p) =>
-                  Array.isArray(p.warnings)
-                    ? p.warnings
-                        .filter((w): w is string => typeof w === 'string')
-                        .map((w) => w.split(':')[0])
-                    : [],
-                ),
-              ),
-            ).join('; ') || 'None recorded'}
+            The complete raw warning list is retained per product in evidence JSON. Codes below are
+            spaced only for safe line wrapping.
           </Text>
+          <Table
+            headers={['Warning code', 'Human-readable meaning']}
+            widths={[35, 65]}
+            rows={warningRows(report)}
+            monoColumns={[0]}
+          />
+          <Heading>Selected-coordinate context</Heading>
           {report.warnings.length ? (
             report.warnings.map((warning, i) => (
               <Text key={i} style={S.small}>

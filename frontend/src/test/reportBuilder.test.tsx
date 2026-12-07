@@ -28,6 +28,22 @@ async function ready() {
 }
 
 describe('accessible report builder', () => {
+  it('defaults to public QR and a safe public explorer link when configured', async () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://moon.example.org');
+    const view = renderWithProviders(<ReportBuilder {...props()} />);
+    try {
+      await ready();
+      expect(screen.getByLabelText(/Include explorer QR/)).toBeChecked();
+      expect(
+        screen
+          .getByRole('link', { name: 'Open this location in LunaSpectra' })
+          .getAttribute('href'),
+      ).toContain('https://moon.example.org/explorer?');
+    } finally {
+      view.unmount();
+      vi.unstubAllEnvs();
+    }
+  });
   it('includes a selected registered ML run and previews qualified cluster and anomaly evidence', async () => {
     const report = syntheticReport(true),
       analysis = report.analysis_result!;
@@ -80,6 +96,7 @@ describe('accessible report builder', () => {
     expect(screen.getByText(/PDF\/UA compliance is/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Include ML analysis/)).toBeDisabled();
     expect(screen.getByLabelText(/Include visualization/)).toBeDisabled();
+    expect(screen.getByLabelText(/Include explorer QR/)).not.toBeChecked();
     expect(screen.getByLabelText(/Include technical appendix/)).toBeDisabled();
   });
   it('switches to technical, validates title, marks stale preview and submits matching options', async () => {
@@ -209,7 +226,7 @@ describe('accessible report builder', () => {
     const view = renderWithProviders(<ReportBuilder {...options} />);
     await ready();
     const first = screen.getByRole('button', { name: 'Close report builder' });
-    const last = screen.getByRole('link', { name: 'Explorer deep link' });
+    const last = screen.getByRole('link', { name: 'Local explorer link' });
     last.focus();
     fireEvent.keyDown(last, { key: 'Tab' });
     expect(first).toHaveFocus();
