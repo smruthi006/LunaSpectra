@@ -158,6 +158,18 @@ class ElementalAbundanceModel(Base):
     source_product: Mapped[SourceProductModel] = relationship()
 
 
+class AnalysisRunModel(Base):
+    """Small content-addressed registry; pixel assignments stay in ignored artifacts."""
+
+    __tablename__ = "analysis_runs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tier: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[str] = mapped_column(String(64), nullable=False)
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 class RasterDatasetModel(Base):
     __tablename__ = "raster_datasets"
 

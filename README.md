@@ -28,7 +28,7 @@
 ---
 
 > [!NOTE]
-> **Project Phase Notice (through Phase 3D):** The real-data backend and 2D/3D explorer now integrate **12 PRADAN products**: five numeric V1 elemental-abundance maps (`wt%`), five visual-only V2 overlays, and two numeric X-ray line-intensity ratios. The suites pass **19 backend tests and 54 frontend tests**, with lint, typecheck, build and formatting checks. See [Phase 3D validation](docs/PHASE3D_VALIDATION.md) for pipeline, API and live-browser evidence. Phase 4 input readiness is assessed; **no ML has run**. V1 estimates have no per-pixel uncertainties or verified quality flags, and Na requires explicit alignment for joint analysis.
+> **Current Phase 4 status:** Reproducible Tier A analysis of 441,039 native Al/Fe/Mg/Si pixels is implemented alongside all 12 PRADAN source products. PCA, multi-seed K-Means selection, spatial-block evaluation, MAD/Isolation Forest ranking, run registry, analysis APIs, 2D/3D overlay wiring and exports have automated verification. Tier B is deferred. See [Phase 4 validation](docs/PHASE4_VALIDATION.md) for metrics, checksums and scientific limits. Live browser and visual WebGL verification were intentionally deferred at the user’s request.
 
 ---
 
@@ -497,7 +497,7 @@ gitGraph
 
 ## 22. Testing Strategy
 
-Automated suites verify Mendeley pipelines, React views and PRADAN numeric/visual integration through Phase 3D. Unsupervised ML remains planned. The current results are **19 backend tests and 54 frontend tests across 10 frontend suites**, with all required lint, type, build and format gates passing. See [validation evidence](docs/PHASE3D_VALIDATION.md).
+Automated suites verify Mendeley pipelines, React views and PRADAN numeric/visual integration through Phase 3D. Phase 4 Tier A exploratory analysis is implemented. The current results are **32 backend tests and 61 frontend tests across 11 frontend suites**, with all required lint, type, build and format gates passing. See [validation evidence](docs/PHASE4_VALIDATION.md).
 
 - **Backend & Pipeline Tests (`backend/tests/`):** FITS/ASCII parsing, GeoTIFF/XML validation, exact sampling, Na transforms, full-precision grid identity, missing products, boundary/nodata handling, deterministic processing, SQLite idempotence, route ordering and path traversal guards (`pytest`, `ruff`, `mypy`).
 - **Frontend UI & Contract Tests (`frontend/src/test/`):** Vitest, React Testing Library and Zod cover routing, schemas, unavailable values, spectra, 2D/3D controls, native-coordinate profiles, legends, exports, interpretation, history, URL state and V1/V2 comparison in both directions.
@@ -516,7 +516,7 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 - [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; live Chrome checks and genuine screenshots complete; submitted for review against develop)*
 - [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Planned)*
 - [x] **Phase 3D — Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
-- [ ] **Phase 4 — ML baselines (clustering & quality-aware anomaly detection)** *(Native Al/Fe/Mg/Si inputs feasible; Na needs explicit alignment and epoch handling. No ML executed.)*
+- [x] **Phase 4 — Tier A exploratory clustering and anomaly ranking** *(Automated verification complete; Na Tier B and manual visual UI review deferred. See [report](docs/PHASE4_VALIDATION.md).)*
 - [ ] **Phase 5 (ML Overlays) — Cluster & anomaly overlays inside Leaflet explorer**
 - [ ] **Phase 6 — Full end-to-end integration sign-off & CI hardening**
 - [ ] **Phase 7 — Documentation, demonstration, and final submission**
@@ -591,3 +591,5 @@ See [docs/REFERENCES.md](docs/REFERENCES.md) for full details and verification n
 | **Project Email** | `[Contact Email Placeholder]` |
 | **Repository** | <https://github.com/smruthi006/LunaSpectra> |
 | **Maintainer Handle** | `[GitHub Organization / User Placeholder]` |
+
+Phase 4 reproduction: `.venv\Scripts\python.exe backend/scripts/run_elemental_analysis.py`. All ML products stay ignored under `data/processed/pradan_class/ml/`. The implemented analysis endpoints use `/api/v1/analysis/*`; legacy `/clusters`, `/anomalies` and `/model-runs` proposals in the historical endpoint table are not separate implemented routes.

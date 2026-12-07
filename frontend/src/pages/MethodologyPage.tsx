@@ -176,19 +176,20 @@ export function MethodologyPage() {
 
       <Card className="space-y-4">
         <SectionHeader
-          title="Why Unsupervised ML Remains Deferred"
-          subtitle="Phase 4 readiness assessment only; no ML has been run"
+          title="Exploratory Unsupervised Analysis"
+          subtitle="Phase 4 Tier A; Tier B remains deferred"
         />
         <div className="grid gap-4 md:grid-cols-2 text-xs">
-          <Alert tone="warning" title="Why Unsupervised ML Is Deferred">
+          <Alert tone="warning" title="Spatial Evaluation & Interpretation Limits">
             <span className="inline-flex items-start gap-2">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Numeric V1 inputs make future quantitative analysis feasible. Al/Fe/Mg/Si have
-                441,039 jointly valid native pixels; including a separately aligned Na validity mask
-                leaves 102,538. These are readiness counts, not an ML result. Cross-grid and epoch
-                differences, saturation, missing uncertainties and sampling bias still need
-                treatment. No training table, clustering or anomaly model has been generated.
+                Tier A uses 441,039 native Al/Fe/Mg/Si pixels. Robust scaling, PCA, K-Means
+                candidates k=2 through 8, cross-seed adjusted Rand indices, and bounded
+                spatial-block evaluation describe exploratory structure. MAD scores and Isolation
+                Forest rank unusual composition; suspected Al/Fe boundary pixels are withheld from
+                flags. These metrics do not establish geological classes or predictive performance.
+                Tier B with Na is deferred pending explicit spatial alignment and epoch analysis.
               </span>
             </span>
           </Alert>

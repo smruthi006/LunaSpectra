@@ -1,113 +1,54 @@
 # Machine-Learning Methodology
 
-| Field | Value |
-| --- | --- |
-| **Document** | `docs/ML_METHODOLOGY.md` |
-| **Version** | `0.1.0` |
-| **Status** | `Proposed — Planning Phase` |
-| **Owner** | `[Member 2 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
-| **Reviewers** | `[Member 1 Name Placeholder]`, `[Faculty Guide Name Placeholder]` |
+Phase 4 implements exploratory unsupervised analysis of genuine CLASS V1 derived orbital abundance estimates. It provides mathematical clusters and anomaly rankings, without supervised classification or ground-truth geological validation. Run-specific numerical evidence is in [PHASE4_VALIDATION.md](PHASE4_VALIDATION.md).
 
----
+## Dataset tiers and source guards
 
-> [!IMPORTANT]
-> All algorithms, feature selections, and evaluation steps described below are **Proposed**. No model training has been executed yet, and no performance metrics, cluster counts, or anomaly rates are claimed prior to Phase 4 experiments.
+Tier A is primary: native Al, Fe, Mg and Si wt%, 441,039 jointly valid pixels, common 2021-04-01 through 2022-08-31 observation period, identical full affine grid, no resampling. Source TIFF/XML validation and checksums are prerequisites. Nodata and nonfinite pixels cannot enter analysis: invalid source pairs fail validation; feature construction additionally intersects finite/nonzero masks. Original wt% values are preserved. The four selected elements are not a complete composition and are never normalized to 100%.
 
----
+Tier B is deferred. Its future label is “Exploratory five-element analysis with spatially aligned Na”. Na has a shifted grid and shorter epoch ending 2022-05-31. The readiness count of 102,538 aligned pixels is not a Phase 4 feature table. Na must never be stacked by another raster's row/column indices.
 
-## 1. Scientific Framing for Machine Learning
+## Preprocessing and spatial blocks
 
-In planetary X-ray remote sensing, ground-truth mineralogical labels rarely exist across every orbital footprint. Therefore, LunaSpectra frames its ML tasks strictly as **exploratory unsupervised pattern discovery and quality-aware outlier screening**—not supervised mineral classification.
+Feature order is `al_wt_pct, fe_wt_pct, mg_wt_pct, si_wt_pct`. RobustScaler fits only the spatially balanced fit sample. No clipping or imputation occurs. Al within 0.001 wt% of 20 and Fe within 0.001 wt% of 1/20 retain explicit boundary indicators. Numeric preprocessing center/scale and their artifact checksum are persisted as JSON; executable serialized models are never loaded.
 
----
+Blocks are 64 rows × 64 columns on the native raster. In sorted occupied-block order, every fifth block is held out. Fit and evaluation block sets are disjoint. Seeded within-block permutations and equal-block round-robin selection prevent dense adjacent tracks from dominating samples. The fit cap is 60,000 pixels; expensive metrics and PCA projections use at most 1,200 spatially balanced held-out pixels. Scaled features are still produced for all 441,039 pixels. Spatial autocorrelation is reduced, not eliminated: blocks have no buffer and this is a single spatial partition, not independent planetary validation.
 
-## 2. Proposed Machine-Learning Workflow
+## PCA and K-Means
 
-```mermaid
-flowchart TD
-    A["Processed Parquet Feature Table\n(data/processed/*.parquet)"] --> B["Quality-Flag & Missingness Screening\n(Filter POOR quality for training; track excluded rows)"]
-    B --> C["Explicit Feature Selection\n(Abundances & Guarded Ratios)"]
-    C --> D["Deterministic Scaling\n(StandardScaler or RobustScaler)"]
-    D --> E["Clustering Branch\nK-Means (Baseline) / DBSCAN (Comparison)"]
-    D --> F["Anomaly Detection Branch\nZ-Score, MAD, Isolation Forest, LOF"]
-    E --> G["Internal Evaluation\nSilhouette, Davies-Bouldin, Seed Stability, PCA Projection"]
-    F --> H["Anomaly Screening\nSynthetic Injection Tests, Stability, Quality Check"]
-    G --> I["Persist versioned model_runs\n+ cluster_results / anomaly_results"]
-    H --> I
+PCA uses the complete scaled Tier A matrix with the deterministic full SVD solver. Persisted outputs include feature order, loadings, variance ratios, cumulative variance, sampled projections and preprocessing reference. The sampled points come from the held-out metric sample. Axes describe feature variation, not geological units. A rule-based summary names the two features with largest absolute loadings per component.
+
+K-Means evaluates k=2 through 8 with seeds 17, 29 and 43, five k-means++ initializations per seed, Lloyd's algorithm, max_iter=300 and tolerance 1e-4 (scikit-learn default). Each model fits the same block-balanced 60,000-point sample and predicts the complete native table. Inertia is for the fit sample; silhouette, Davies–Bouldin and Calinski–Harabasz use the bounded held-out sample. Sizes and occupied blocks are measured on all assigned pixels. Convergence is recorded conservatively as n_iter < max_iter. Cross-seed adjusted Rand index compares labels on the identical held-out sample; ARI is permutation-invariant and does not require numeric label matching.
+
+Candidate eligibility requires minimum full-data cluster fraction ≥1% across seeds and mean pairwise ARI ≥0.75. Selection maximizes:
+
+`0.35 × (silhouette+1)/2 + 0.20/(1+Davies–Bouldin) + 0.20 × meanARI + 0.15 × normalized cluster-size entropy + 0.10 × (8-k)/6`.
+
+This fixed rule considers separation, compactness, stability, balance and simplicity. Ties prefer smaller k. If no candidate is eligible, metadata explicitly marks fallback selection and the interface warns. The final model uses the selected k and first seed (17) on the same fit sample. Cluster numbers are arbitrary identifiers with no natural order; names remain Cluster 1, Cluster 2, etc. Cluster summaries compare original-unit medians to complete Tier A medians and always state that the grouping is not a verified geological or mineral class.
+
+## Anomaly methods and boundary safeguards
+
+The robust baseline uses complete-data feature medians and MAD. Absolute per-feature scores divide deviations by MAD/0.67448975; zero MAD falls back to IQR/1.349 and then 1 wt% if both dispersions vanish. The combined score is the root mean square of the four scores. This fallback is explicit and is not an uncertainty estimate.
+
+Isolation Forest fits the spatial fit sample with 150 trees, max_samples=min(4096, fit_count), seed=17, max_features=1.0, bootstrap=False and n_jobs=1. Higher negative `score_samples` means more unusual composition. `contamination=auto` is retained only as estimator configuration; flags use a separate configurable percentile threshold (default 99). Percentiles use average ranks for ties, so the displayed fraction need not be exactly 1%. Descending ranks use minimum tied rank. No known anomaly prevalence is assumed.
+
+Al/Fe boundary pixels retain original values, raw scores, robust scores and ranks, but are excluded from flagged candidates. Counts of suppressed high-rank boundary pixels are recorded. This prevents a possible product floor/cap from being presented as a scientifically rare discovery. Other processing effects can still affect rankings. Human summaries include top-rank fraction, strongest robust feature deviation, product limits, processing effects and missing uncertainty context.
+
+## Reproduction and artifacts
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.venv\Scripts\python.exe backend/scripts/run_elemental_analysis.py
+# Optional ranking threshold; creates a distinct content-addressed run:
+.venv\Scripts\python.exe backend/scripts/run_elemental_analysis.py --threshold-percentile 98
 ```
 
----
+Tables and raster/model artifacts live only under ignored `data/processed/pradan_class/ml/`. The feature table and manifest are copied into each run directory. A run ID hashes input manifest, feature-table checksum, pipeline version, configuration and software versions. A run directory contains feature table, feature manifest, assignments Parquet, clusters/anomalies GeoTIFFs and transparent PNGs, legend JSON, PCA JSON, preprocessing JSON and run JSON. Every artifact except the self-referencing run JSON is checksummed in metadata; the validation report separately records the run JSON checksum. Geotransform, dimensions and nodata are retained. PNG nodata stays transparent.
 
-## 3. Feature Engineering & Preprocessing
+SQLite stores one `analysis_runs` metadata row per content-addressed run, with registration time and relative artifact references. Pixel assignments are not database rows. Registration of identical metadata is idempotent; conflicting metadata under an existing ID is rejected. API requests neither fit models nor load pickle/joblib files. Paths are confined under the configured analysis root and checked for existence and SHA-256 before access.
 
-### 3.1 Candidate Features (Subject to Phase 2 Dataset Verification)
+## Limits and verification
 
-- Major elemental abundances (where verified in selected product): `Mg`, `Al`, `Si`, `Ca`, `Fe`
-- Guarded elemental ratios: `Mg/Si`, `Al/Si`, `Fe/Si` (computed only with positive, compatible denominators)
-- Contextual / uncertainty metadata (used for weighting, filtering, or post-hoc interpretation rather than naive clustering inputs):
-  - Per-element measurement uncertainties (`mg_uncertainty`, `al_uncertainty`, etc.)
-  - Signal-quality indicators (`quality_flag`, `quality_score`)
+There are no per-pixel uncertainties or verified quality flags, and no ground-truth validation. Small pixel spacing does not imply independent observations. Cluster IDs, PCA variance and internal metrics do not verify minerals, rock types, deposits, resources or scientific importance. Tier A has orbital-track selection bias and possible source saturation. V2 RGB products and line-intensity ratios are excluded from feature vectors. DBSCAN, LOF, alternative scalers and Tier B sensitivity analyses remain future work.
 
-### 3.2 Preprocessing Rules
-
-1. **Duplicate Removal:** Ensure unique `observation_id` rows before vector construction.
-2. **Coordinate & Unit Checks:** Confirm identical measurement units across all features.
-3. **Missing-Value Strategy:** Document missingness per element; never fill unmeasured elements with `0`. Either evaluate complete-case subsets for core elements or apply explicitly logged, bounded imputation strategies only if justified and sensitivity-tested.
-4. **Quality-Flag Filtering:** Train baseline models on quality-screened subsets (e.g., `GOOD` / verified quality) and compare against unfiltered runs to detect noise-driven clusters or anomalies.
-5. **Uncertainty Preservation:** Keep uncertainties visible alongside cluster assignments and anomaly scores.
-6. **Scaling:** Compare `StandardScaler` vs. `RobustScaler` (which reduces sensitivity to extreme outliers) and record the chosen scaler in `model_runs.preprocessing_version`.
-7. **Provenance Tracking:** Log exact dataset version, `data_origin`, feature list, and random seed in `model_runs`.
-
----
-
-## 4. Clustering Methodology
-
-| Method | Role | Key Design Notes |
-| --- | --- | --- |
-| **K-Means** | Initial baseline | Simple, interpretable centroid profiles in feature space; evaluate candidate `k` values systematically. |
-| **DBSCAN** | Optional density-based comparison | Explores non-spherical groupings and explicit noise points (`-1`) without forcing every point into a cluster. |
-| **PCA** | Visualization & interpretation | 2D/3D projection solely for exploratory scatter plots and feature-loading inspection, not as proof of physical classes. |
-
-### 4.1 Clustering Evaluation Metrics
-
-Because clustering is unsupervised, evaluation relies on internal structural metrics and robustness checks—**never** fabricated classification accuracy:
-
-- **Silhouette Score** (cohesion vs. separation)
-- **Davies–Bouldin Index** (cluster compactness vs. centroid distance)
-- **Stability Analysis:** Measure assignment consistency (e.g., Adjusted Rand Index across random seeds and between `StandardScaler` and `RobustScaler`).
-
-### 4.2 Interpretation Guardrail
-
-> An ML cluster represents **observations with similar measured feature vectors** under a specific preprocessing and `model_run_id`. It is **not** automatically a geological formation, rock type, or mineral class.
-
----
-
-## 5. Anomaly Detection Methodology
-
-| Method | Role | Key Design Notes |
-| --- | --- | --- |
-| **Z-Score** | Univariate statistical baseline | Flags extreme single-element or single-ratio deviations under approximate normality assumptions. |
-| **Median Absolute Deviation (MAD)** | Robust univariate baseline | Uses median and MAD to resist distortion from existing outliers. |
-| **Isolation Forest** | Primary multivariate ML method | Isolates observations with unusual combinations across multiple elemental features and ratios. |
-| **Local Outlier Factor (LOF)** | Optional density comparison | Compares local neighborhood density against Isolation Forest rankings. |
-
-### 5.1 Quality-Aware Verification & Evaluation
-
-1. **Quality Screening First:** Always inspect `quality_flag`, `quality_score`, and uncertainties before treating a high anomaly score as notable.
-2. **Controlled Synthetic Anomaly Injection:** In test suites (using strictly `synthetic` fixtures), inject known compositional outliers (e.g., shifted `Mg/Si` or elevated `Fe`) to verify that detectors rank injected outliers appropriately.
-3. **Stability Analysis:** Compare top-ranked anomalies across seeds and `StandardScaler` vs. `RobustScaler`.
-4. **No Supervised Accuracy Claims:** Without verified planetary ground-truth anomaly labels, precision/recall/F1 against real mission data must **not** be claimed.
-
-### 5.2 Interpretation Guardrail
-
-> A flagged anomaly means **statistically or algorithmically unusual relative to the model run's feature distribution**. It may reflect unusual surface composition, measurement noise, weak solar signal, calibration artifacts, missing context, or a processing error.
-
----
-
-## 6. Related Documents
-
-- [Data Dictionary](DATA_DICTIONARY.md)
-- [Database Design](DATABASE_DESIGN.md)
-- [Ethics and Limitations](ETHICS_AND_LIMITATIONS.md)
-- [Testing Strategy](TESTING_STRATEGY.md)
+Automated pipeline, backend, frontend, schema, component, and production-build checks were completed. Live browser and visual WebGL verification were intentionally deferred at the user’s request.

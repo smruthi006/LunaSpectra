@@ -1,5 +1,11 @@
 # System Architecture
 
+## Phase 4 implemented scope (2026-12-07)
+
+The offline analysis service validates source rasters and generates content-addressed artifacts. SQLite is the small run registry. Read-only FastAPI `/api/v1/analysis/*` endpoints resolve/checksum confined artifacts and return bounded summaries or one coordinate; training never runs during requests. The React analysis panel consumes runtime-validated Zod contracts and passes run-specific image URL, native bounds and opacity through the existing 2D Leaflet and 3D globe components. Scientific source sampling remains separately labelled. No external LLM or API key is required.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/SYSTEM_ARCHITECTURE.md` |

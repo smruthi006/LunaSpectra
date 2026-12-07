@@ -1,5 +1,11 @@
 # Ethics, Scientific Honesty, and Limitations
 
+## Phase 4 implemented scope (2026-12-07)
+
+Phase 4 outputs are mathematical clusters and unusual multivariate composition relative to Tier A, not verified geological classes or resource evidence. No ground-truth labels, per-pixel uncertainty or verified quality flags exist. Internal metrics are not predictive performance. Boundary values remain visible but are excluded from flags; threshold percentiles are ranking choices, not anomaly prevalence. Spatial blocks reduce adjacency dominance but do not remove all autocorrelation, latitude weighting or orbital-selection bias. PCA uses complete scaled data and is descriptive; it is not an independent validation result. Na Tier B and geological interpretation remain deferred.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/ETHICS_AND_LIMITATIONS.md` |

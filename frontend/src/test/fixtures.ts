@@ -985,7 +985,19 @@ export function installFetchMock(routes: Record<string, unknown>): void {
       typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     const path = rawUrl.replace(/^https?:\/\/[^/]+\/api\/v1/, '');
     const cleanPath = path.split('?')[0] ?? path;
-    const match = routes[path] ?? routes[cleanPath];
+    // Earlier source-product fixtures have no registered Phase 4 runs. Explicit analysis
+    // routes (including failures) still override this valid empty registry response.
+    const match =
+      routes[path] ??
+      routes[cleanPath] ??
+      (cleanPath === '/analysis/summary'
+        ? {
+            run_count: 0,
+            primary_tier: 'tier_a',
+            runs: [],
+            tier_b_status: 'Deferred: Na alignment and epoch sensitivity study required',
+          }
+        : undefined);
     if (match === undefined) {
       return Promise.resolve(
         new Response(

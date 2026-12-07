@@ -1,5 +1,11 @@
 # Project Roadmap
 
+## Phase 4 implemented scope (2026-12-07)
+
+Phase 4 Tier A implementation is complete on `feature/elemental-ml-analysis`: deterministic features, spatially responsible PCA/K-Means selection, cross-seed stability, MAD/Isolation Forest ranking, registry, APIs, dashboard/explorer integration, exports and automated verification. Tier B is optional and deferred pending explicit Na alignment and epoch sensitivity. DBSCAN, LOF and alternative scaler comparisons remain optional future work. Manual UI and visual WebGL review is deferred by request; earlier Phase 3 browser/screenshot evidence below is historical.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/ROADMAP.md` |
@@ -16,7 +22,7 @@
 LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-year CSE mini-project (Phases 0–7 for the MVP; Phase 8 strictly optional future work).
 
 > [!NOTE]
-> **Current Implementation Status (`feature/3d-lunar-globe` on `develop`):** Phase 1 (real CLASS FastAPI backend), Phase 2 (React + TypeScript SPA), Phase 3B (PRADAN GeoTIFF ingestion + `/api/v1/maps/*` + Leaflet `CRS.Simple`), and **Phase 3C** (Three.js/R3F 3D Lunar Globe with NASA SVS CGI Moon Kit surface, coordinate search/fly-to, presets, graticule, visualization modes, fullscreen HUD, session history, URL state, PNG export, quality badges, and synchronized dual-globe comparison) are implemented and verified with automated test suites. **Live Chrome verification and genuine screenshots are complete;** unsupervised ML baselines remain Planned (`ml_sample_ready: false`).
+> **Current status:** Phases 1–4 Tier A are implemented. See [Phase 4 validation](PHASE4_VALIDATION.md); visual browser review is deferred by request.
 
 ---
 
@@ -67,18 +73,18 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ---
 
-## Phase 4 — ML Baselines
+## Phase 4 — Tier A Exploratory Analysis *(Implemented)*
 
-- **Objectives:** Implement reproducible preprocessing, guarded ratios, K-Means (+ optional DBSCAN), PCA visualization coordinates, and quality-aware anomaly detection (Z-score, MAD, Isolation Forest, optional LOF).
-- **Deliverables:** Reproducible ML runner in `scripts/`/`backend/`, persisted `model_runs`, `cluster_results`, `anomaly_results`, stability & synthetic-injection tests.
-- **Dependencies:** Phase 2 verified feature table; Phase 3 `model_runs` schema.
-- **Acceptance Criteria:** Deterministic runs logged in `model_runs`; internal evaluation metrics (Silhouette, Davies–Bouldin) and quality screening documented without overstated claims.
+- **Delivered:** Native Tier A table, RobustScaler, PCA, K-Means k=2–8, three-seed stability, disjoint spatial-block evaluation, MAD and Isolation Forest rankings, boundary safeguards, rasters, read-only APIs and frontend integration.
+- **Registry:** `analysis_runs` metadata; assignments remain in ignored Parquet/GeoTIFF artifacts. No per-pixel database rows or executable model deserialization.
+- **Verification:** Two identical real-data runs, source Rasterio/API comparison, 32 backend tests and 61 frontend tests, plus required quality gates. See [validation](PHASE4_VALIDATION.md).
+- **Deferred:** Optional Na Tier B, alternative scalers, DBSCAN, LOF, spatial sensitivity studies and manual visual review. No geological validation is claimed.
 - **Assigned Role:** Member 2 (lead), Member 1 (feature validation).
 - **Risks:** Sparse/missing element columns limiting multivariate vectors; noisy outliers dominating unscreened anomalies.
 
 ---
 
-## Phase 5 — Interactive 2D Lunar Map & ML Overlays *(Core Real-Data Frontend Implemented in Phase 2; Leaflet Map & ML Layers Remaining)*
+## Phase 5 — Interactive Map & ML Overlay Expansion *(Tier A overlay code integrated in Phase 4; manual visual review deferred)*
 
 - **Completed in Phase 2 (`feature/real-data-frontend`):** Built the React + TypeScript + Vite SPA (`frontend/`) with Home, Dashboard, Observations, Observation Detail, Comparison, Lunar Explorer boundary (`available: false`), Methodology, Data Sources, Zod runtime contract validators, Recharts/SVG visualizations, and 13 Vitest/RTL UI tests.
 - **Remaining in Phase 5:** Integrate Leaflet 2D lunar basemap tiles (`LROC`/`USGS`) plus cluster, anomaly, and quality-filter map layers once verified geolocated PRADAN products and Phase 3/4 endpoints exist.
