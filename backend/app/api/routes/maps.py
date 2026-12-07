@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.schemas.map import (
     MapLegendOut,
     MapsSummaryOut,
+    MultiElementSampleOut,
     PixelSampleOut,
     RasterLayerDetailOut,
     RasterLayersResponse,
@@ -55,6 +56,31 @@ def sample_all_maps(
     db: Session = Depends(get_db),
 ) -> SampleAllResponse:
     return MapService(db).sample_all_layers(latitude=latitude, longitude=longitude)
+
+
+@router.get(
+    "/maps/sample-elements",
+    response_model=MultiElementSampleOut,
+    summary="Independently sample V1 numeric elemental abundances across native grids",
+)
+def sample_element_abundances(
+    latitude: float = Query(
+        ..., ge=-90.0, le=90.0, description="Planetocentric lunar latitude (-90 to 90 deg)"
+    ),
+    longitude: float = Query(
+        ...,
+        ge=-180.0,
+        le=180.0,
+        description="Planetocentric East-positive longitude (-180 to 180 deg)",
+    ),
+    version: str = Query(
+        default="v1",
+        pattern="^v[0-9]+$",
+        description="Product version for numeric elemental sampling (default v1)",
+    ),
+    db: Session = Depends(get_db),
+) -> MultiElementSampleOut:
+    return MapService(db).sample_elements(latitude=latitude, longitude=longitude, version=version)
 
 
 @router.get(

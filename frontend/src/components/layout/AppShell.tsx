@@ -100,7 +100,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="border-t border-lunar-border p-4 text-[11px] leading-relaxed text-lunar-subtle">
             <p className="font-medium text-lunar-muted">Mission Data Scope</p>
             <p className="mt-1">
-              Genuine Mendeley CLASS observations (2 dates) + 7 PRADAN CLASS derived lunar maps. No
+              Genuine Mendeley CLASS observations (2 dates) + 12 PRADAN CLASS derived lunar maps. No
               synthetic records.
             </p>
           </div>

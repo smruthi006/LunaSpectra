@@ -68,7 +68,9 @@ export function GlobeLocationHistoryPanel({
                   </span>
                   <Badge tone={statusTone(entry.status)}>
                     {entry.status === 'valid'
-                      ? 'Measured X-ray ratio'
+                      ? entry.mapKind === 'elemental_abundance'
+                        ? `Reported ${entry.numericValue !== null ? `${entry.numericValue.toFixed(2)} wt%` : 'wt%'}`
+                        : 'Measured X-ray ratio'
                       : entry.status === 'display_only_rgba'
                         ? 'Map coverage · % unavailable'
                         : 'No map coverage'}

@@ -22,6 +22,7 @@ class MapRepository:
             stmt = stmt.where(RasterProductModel.validation_status.in_(PRADAN_VALID_STATUSES))
         stmt = stmt.order_by(
             RasterProductModel.map_kind.asc(),
+            RasterProductModel.product_version.asc(),
             RasterProductModel.element.asc(),
             RasterProductModel.product_id.asc(),
         )

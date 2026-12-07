@@ -1,4 +1,4 @@
-# LunaSpectra Backend (Phase 1 & Phase 3B)
+# LunaSpectra Backend (Phase 1 & Phase 3D)
 
 FastAPI backend, SQLite database layer, genuine Chandrayaan-2 CLASS Mendeley ingestion pipeline (`DOI: 10.17632/6mmd96j5bg.1`), and genuine PRADAN CLASS derived GeoTIFF/XML raster pipeline (`data/raw/pradan_class/derived_maps/`).
 
@@ -60,3 +60,9 @@ ruff check backend
 mypy --config-file backend\pyproject.toml backend\app
 pytest backend\tests -v
 ```
+
+## Numeric PRADAN V1 maps
+
+The raster scripts scan both `data/raw/pradan_class/derived_maps/` and `data/raw/pradan_class/derived_maps_v1_numeric_candidate/`. The catalog contains 5 numeric V1 `wt%` maps, 5 visual-only V2 overlays and 2 numeric L1.5 ratios. All data and SQLite files remain ignored.
+
+`GET /api/v1/maps/sample-elements?latitude=29.20853&longitude=-60.48671&version=v1` independently samples Al, Fe, Mg, Na and Si on their native grids. Na has a shifted transform and shorter epoch; nodata `0.0` becomes `null`. See [Phase 3D verification](../docs/PHASE3D_VALIDATION.md).

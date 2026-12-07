@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,8 @@ import numpy as np
 import pandas as pd
 import rasterio
 from PIL import Image
+from rasterio.enums import Resampling
+from rasterio.warp import reproject
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = REPO_ROOT / "backend"
@@ -29,13 +32,25 @@ if str(BACKEND_DIR) not in sys.path:
 from app.adapters.pradan_maps import PradanMapAdapter, sha256_file  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.constants import (  # noqa: E402
+    NUMERIC_ABUNDANCE_COLORMAP_NAME,
     PRADAN_PROCESSING_VERSION,
     PRADAN_VALID_STATUSES,
+    RATIO_COLORMAP_NAME,
+    REPRESENTATION_NUMERIC_ABUNDANCE,
+    REPRESENTATION_NUMERIC_RATIO,
+    REPRESENTATION_RGBA_DISPLAY,
 )
 from app.core.logging import configure_logging  # noqa: E402
 
-RATIO_COLORMAP_NAME = "plasma"
 ABUNDANCE_SOURCE_PALETTE_NOTE = "Pre-rendered RGBA (Viridis-style palette in source L2 GeoTIFF)"
+
+
+def _observation_period_label(product: dict[str, Any]) -> str | None:
+    start = (product.get("start_time") or "")[:10]
+    end = (product.get("end_time") or "")[:10]
+    if start and end:
+        return f"{start} to {end}"
+    return None
 
 
 def _relative_ref(path: Path) -> str:
@@ -89,21 +104,31 @@ def _render_rgba_artifacts(
     mask_path = out_dir / f"{pid}_valid_mask.png"
     mask_sha = _save_deterministic_png(mask_img, mask_path)
 
+    obs_period = _observation_period_label(product)
     legend_payload = {
         "product_id": pid,
+        "element": product.get("element"),
         "display_name": product["display_name"],
         "map_kind": product["map_kind"],
         "is_ratio": False,
         "unit": product["unit"],
         "numeric_values_available": False,
+        "version": product["product_version"],
+        "observation_period": obs_period,
         "colormap": ABUNDANCE_SOURCE_PALETTE_NOTE,
         "normalization": "Source RGBA (no quantitative colorbar scale metadata in PRADAN file)",
+        "display_stretch_method": "Pre-rendered RGBA display pixels (no numeric stretch)",
         "display_min": None,
         "display_max": None,
         "valid_min": None,
         "valid_max": None,
         "ticks": [],
+        "tick_labels": [],
         "nodata_label": "Transparent (Alpha = 0 / unavailable coverage)",
+        "nodata_explanation": (
+            "Transparent pixels (Alpha = 0) mark missing or unmeasured regions, never 0.0 wt%."
+        ),
+        "saturation_warning": None,
         "disclaimer": (
             "Source GeoTIFF stores pre-rendered RGBA colors without embedded wt% colorbar limits; "
             "display colors show relative patterns only and are not converted into numeric wt%."
@@ -201,17 +226,19 @@ def _render_rgba_artifacts(
     return artifacts, legend_payload
 
 
-def _render_numeric_ratio_artifacts(
+def _render_numeric_scalar_artifacts(
     tif_path: Path,
     product: dict[str, Any],
     out_dir: Path,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Render deterministic transparent PNG using p2-p98 bounds while keeping raw stats."""
+    """Render deterministic transparent PNG using p2-p98 bounds while keeping raw source values."""
     pid = product["product_id"]
     geo = product["geotiff_metadata"]
     height, width = int(geo["height"]), int(geo["width"])
     scale = float(geo["scale"])
     offset = float(geo["offset"])
+    is_ratio = product["map_kind"] == "elemental_ratio"
+    cmap_name = RATIO_COLORMAP_NAME if is_ratio else NUMERIC_ABUNDANCE_COLORMAP_NAME
 
     with rasterio.open(tif_path) as src:
         band1 = src.read(1, masked=True)
@@ -233,7 +260,7 @@ def _render_numeric_ratio_artifacts(
     norm = np.zeros_like(values, dtype=np.float64)
     norm[valid_mask] = np.clip((values[valid_mask] - p02) / (p98 - p02), 0.0, 1.0)
 
-    cmap = mpl.colormaps[RATIO_COLORMAP_NAME]
+    cmap = mpl.colormaps[cmap_name]
     rgba_float = cmap(norm)
     rgba_uint8 = np.zeros((height, width, 4), dtype=np.uint8)
     rgba_uint8[valid_mask, :3] = np.round(rgba_float[valid_mask, :3] * 255.0).astype(np.uint8)
@@ -256,24 +283,40 @@ def _render_numeric_ratio_artifacts(
     mask_sha = _save_deterministic_png(mask_img, mask_path)
 
     ticks = [round(float(v), 4) for v in np.linspace(p02, p98, 5)]
+    tick_labels = [
+        f"{t:.4f}" if is_ratio else f"{t:.2f} {product['unit']}" for t in ticks
+    ]
+    obs_period = _observation_period_label(product)
+    stretch_label = "2nd-98th percentile linear display stretch (visual only)"
     legend_payload = {
         "product_id": pid,
+        "element": product.get("element"),
         "display_name": product["display_name"],
         "map_kind": product["map_kind"],
-        "is_ratio": True,
+        "is_ratio": is_ratio,
         "unit": product["unit"],
         "numeric_values_available": True,
-        "colormap": RATIO_COLORMAP_NAME,
-        "normalization": "2nd-98th percentile linear display stretch (visual only)",
+        "version": product["product_version"],
+        "observation_period": obs_period,
+        "colormap": cmap_name,
+        "normalization": stretch_label,
+        "display_stretch_method": stretch_label,
         "display_min": round(p02, 6),
         "display_max": round(p98, 6),
         "valid_min": round(float(geo["valid_min"]), 6),
         "valid_max": round(float(geo["valid_max"]), 6),
         "ticks": ticks,
+        "tick_labels": tick_labels,
         "nodata_label": f"Transparent (nodata = {geo['nodata_value']})",
+        "nodata_explanation": (
+            f"Transparent pixels (nodata = {geo['nodata_value']}) represent missing or "
+            f"unmeasured areas and never indicate 0.0 {product['unit']}."
+        ),
+        "saturation_warning": product.get("range_warning"),
         "disclaimer": (
-            "Color stretch uses 2nd-98th percentiles for legibility only; coordinate sampling "
-            "returns the exact unstretched float32 source ratio from Band 1."
+            "Color stretch uses 2nd-98th percentiles for visual contrast only (never normalized to "
+            "0-100); coordinate sampling returns exact unstretched float32 Band-1 source values, "
+            "and values clipped in the color stretch remain valid scientific pixels."
         ),
     }
     legend_path = out_dir / f"{pid}_legend.json"
@@ -281,11 +324,15 @@ def _render_numeric_ratio_artifacts(
 
     meta_payload = {
         "product_id": pid,
+        "product_version": product["product_version"],
+        "representation_kind": product["representation_kind"],
+        "scientific_role": product["scientific_role"],
         "processing_version": PRADAN_PROCESSING_VERSION,
         "source_tif_sha256": product["checksum_sha256"],
         "source_xml_sha256": product["xml_checksum_sha256"],
         "validation_status": product["validation_status"],
         "validation_warnings": product["validation_warnings"],
+        "grid_id": product["grid_id"],
         "bounds": geo["bounds"],
         "pixel_size": [geo["pixel_size_x"], geo["pixel_size_y"]],
         "coverage_percentage": geo["coverage_percentage"],
@@ -309,7 +356,7 @@ def _render_numeric_ratio_artifacts(
     params_json = json.dumps(
         {
             "processing_version": PRADAN_PROCESSING_VERSION,
-            "colormap": RATIO_COLORMAP_NAME,
+            "colormap": cmap_name,
             "display_p02": round(p02, 6),
             "display_p98": round(p98, 6),
             "nodata_value": geo["nodata_value"],
@@ -378,48 +425,167 @@ def _render_numeric_ratio_artifacts(
     return artifacts, legend_payload
 
 
+def _compute_tier_joint_counts(
+    numeric_v1_products: list[dict[str, Any]],
+) -> tuple[int, int | None]:
+    """Compute exact native Tier A joint count (Al,Fe,Mg,Si) & aligned Tier B count (+Na)."""
+    tier_a = [
+        p
+        for p in numeric_v1_products
+        if not p.get("requires_resampling_for_joint_analysis", True) and p.get("resolved_tif_path")
+    ]
+    if not tier_a:
+        return 0, None
+
+    joint_mask: np.ndarray | None = None
+    ref_transform = None
+    ref_crs = None
+    for prod in tier_a:
+        with rasterio.open(prod["resolved_tif_path"]) as src:
+            values = src.read(1, masked=True)
+            mask = ~np.ma.getmaskarray(values) & np.isfinite(values.data)
+            if joint_mask is None:
+                joint_mask = mask.copy()
+                ref_transform = src.transform
+                ref_crs = src.crs
+            elif (mask.shape == joint_mask.shape and src.transform == ref_transform
+                  and src.crs == ref_crs):
+                joint_mask &= mask
+            else:
+                raise ValueError("Tier A products must share an identical native grid.")
+
+    if joint_mask is None:
+        return 0, None
+    tier_a_count = int(joint_mask.sum())
+
+    na_prods = [
+        p
+        for p in numeric_v1_products
+        if p.get("element") == "Na" and p.get("resolved_tif_path")
+    ]
+    tier_b_count: int | None = None
+    if na_prods and ref_transform is not None:
+        with rasterio.open(na_prods[0]["resolved_tif_path"]) as na_src:
+            na_values = na_src.read(1, masked=True)
+            na_valid_u8 = (
+                ~np.ma.getmaskarray(na_values) & np.isfinite(na_values.data)
+            ).astype(np.uint8)
+            na_aligned = np.zeros(joint_mask.shape, dtype=np.uint8)
+            reproject(
+                source=na_valid_u8,
+                destination=na_aligned,
+                src_transform=na_src.transform,
+                src_crs=na_src.crs or ref_crs,
+                dst_transform=ref_transform,
+                dst_crs=ref_crs,
+                resampling=Resampling.nearest,
+            )
+            tier_b_count = int(np.sum(joint_mask & (na_aligned > 0)))
+
+    return tier_a_count, tier_b_count
+
+
 def _evaluate_ml_readiness(
     products: list[dict[str, Any]], alignment: dict[str, Any]
 ) -> dict[str, Any]:
-    l2_prods = [p for p in products if p["map_kind"] == "elemental_abundance"]
-    l15_prods = [p for p in products if p["map_kind"] == "elemental_ratio"]
-    rgba_count = sum(1 for p in l2_prods if not p["numeric_values_available"])
+    active = [p for p in products if p["validation_status"] in PRADAN_VALID_STATUSES]
+    numeric_v1 = [
+        p for p in active if p.get("representation_kind") == REPRESENTATION_NUMERIC_ABUNDANCE
+    ]
+    visual_v2 = [p for p in active if p.get("representation_kind") == REPRESENTATION_RGBA_DISPLAY]
+    l15_ratios = [p for p in active if p.get("representation_kind") == REPRESENTATION_NUMERIC_RATIO]
+
+    tier_a_prods = [
+        p for p in numeric_v1 if not p.get("requires_resampling_for_joint_analysis", True)
+    ]
+    tier_b_na = [p for p in numeric_v1 if p.get("element") == "Na"]
+    tier_a_joint_count, tier_b_aligned_count = _compute_tier_joint_counts(numeric_v1)
 
     reasons: list[str] = []
-    if rgba_count > 0:
+    if numeric_v1:
         reasons.append(
-            f"{rgba_count} of {len(l2_prods)} L2 elemental products (al, fe, mg, na, si) store "
-            "4-band uint8 RGBA display GeoTIFFs without embedded numeric wt% values or colorbar "
-            "lookup tables; RGB bytes cannot be treated as quantitative wt% abundances."
+            f"Tier A native quantitative grid ({', '.join(p['element'] for p in tier_a_prods)}): "
+            f"{tier_a_joint_count:,} co-located float32 wt% pixels on an identical "
+            "1000x2000 grid (2021-04-01 to 2022-08-31) with zero resampling required — feasible."
         )
-    if not alignment.get("all_products_aligned"):
+        if tier_b_na:
+            aligned_desc = (
+                f"{tier_b_aligned_count:,} coordinate-aligned valid pixels"
+                if tier_b_aligned_count is not None
+                else "requires explicit spatial alignment"
+            )
+            reasons.append(
+                "Tier B five-element dataset (+Na): feasible ONLY after explicit spatial "
+                f"alignment of Na ({aligned_desc}; Na occupies a shifted 1000x2000 affine grid "
+                "and shorter 2021-04-01 to 2022-05-31 window — never stack by raw row/col index)."
+            )
+    else:
         reasons.append(
-            f"Source products span {alignment.get('group_count', 0)} non-identical spatial grids: "
-            "L2 v2 maps use 3000x3000 (~0.1198 x 0.0587 deg, 2021-04 to 2023-05), while L1.5 "
-            "combined_v1 ratios use 1024x2048 (0.1758 x 0.1758 deg, 2019-11 to 2024-07). Mixing "
-            "grids without verified quantitative scalars is scientifically invalid."
+            "No active numeric V1 wt% abundance layers are available; only display RGBA / ratio "
+            "rasters are present."
         )
 
-    ml_ready = len(reasons) == 0 and len(l2_prods) > 0
+    if visual_v2:
+        reasons.append(
+            f"{len(visual_v2)} L2 V2 RGBA display overlays remain display-only "
+            "(2021-04 to 2023-05); RGB values are withheld from quantitative ML vectors."
+        )
+    reasons.append("No clustering or anomaly-detection ML models have been executed yet (Phase 4).")
+
+    tier_a_feasible = len(tier_a_prods) >= 2 and tier_a_joint_count > 0
     return {
-        "ml_sample_ready": ml_ready,
+        "ml_sample_ready": tier_a_feasible,
+        "ml_executed": False,
         "ml_sample_generated": False,
         "ml_sample_path": None,
         "sample_row_count": 0,
         "data_origin": "mission_derived",
         "reasons": reasons,
+        "tiers": {
+            "tier_a_native_4_element": {
+                "feasible": tier_a_feasible,
+                "elements": [p["element"] for p in tier_a_prods],
+                "resampling_required": False,
+                "joint_valid_pixels": tier_a_joint_count,
+                "observation_period": (
+                    f"{(tier_a_prods[0].get('start_time') or '')[:10]} to "
+                    f"{(tier_a_prods[0].get('end_time') or '')[:10]}"
+                    if tier_a_prods
+                    else None
+                ),
+            },
+            "tier_b_aligned_5_element": {
+                "feasible_after_explicit_alignment": bool(tier_a_feasible and tier_b_na),
+                "elements": [p["element"] for p in numeric_v1],
+                "resampling_required": True,
+                "resampling_target_element": "Na",
+                "verified_coordinate_aligned_pixels": tier_b_aligned_count,
+                "na_observation_period": (
+                    f"{(tier_b_na[0].get('start_time') or '')[:10]} to "
+                    f"{(tier_b_na[0].get('end_time') or '')[:10]}"
+                    if tier_b_na
+                    else None
+                ),
+                "notes": (
+                    "Explicit spatial alignment method must be recorded in Phase 4; never stack Na "
+                    "by raw row/column index."
+                ),
+            },
+        },
         "grid_alignment_summary": alignment,
-        "l15_ratio_pair_aligned": len(l15_prods) == 2
-        and len({p["alignment_group"] for p in l15_prods}) == 1,
+        "l15_ratio_pair_aligned": len(l15_ratios) == 2
+        and len({p["alignment_group"] for p in l15_ratios}) == 1,
         "recommended_phase4_action": (
-            "Obtain quantitative float32 L2 wt% GeoTIFF/table products or verified PRADAN LUTs "
-            "before building joint 5-element + ratio ML clustering vectors; alternatively, "
-            "explicitly scope standalone L1.5 ratio exploration strictly to float32 Al/Si + Mg/Al."
+            "Train exploratory clustering/anomaly models first on Tier A exact native 4-element "
+            "vectors (Al, Fe, Mg, Si), and separately evaluate Tier B 5-element (+Na) with "
+            "explicit coordinate alignment and documented resampling method."
         ),
     }
 
 
-def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
+def process_pradan_maps(
+    raw_dir: Path | Sequence[Path], processed_dir: Path
+) -> dict[str, Any]:
     """Validate, render web artifacts, verify ML-sample eligibility, and write Parquet tables."""
     processed_dir.mkdir(parents=True, exist_ok=True)
 
@@ -433,7 +599,7 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
 
     dataset_row = {
         **inspection["dataset"],
-        "created_at": "2026-12-06T00:00:00Z",
+        "created_at": "2026-12-07T00:00:00Z",
     }
 
     product_rows: list[dict[str, Any]] = []
@@ -447,11 +613,16 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
 
         legend: dict[str, Any] = {}
         if is_active:
-            tif_path = raw_dir / prod["source_filename"]
+            resolved_str = prod.get("resolved_tif_path")
+            tif_path = (
+                Path(resolved_str)
+                if resolved_str
+                else (adapter.raw_dir / prod["source_filename"])
+            )
             if geo.get("is_rgba_display"):
                 arts, legend = _render_rgba_artifacts(tif_path, prod, processed_dir)
             else:
-                arts, legend = _render_numeric_ratio_artifacts(tif_path, prod, processed_dir)
+                arts, legend = _render_numeric_scalar_artifacts(tif_path, prod, processed_dir)
             artifact_rows.extend(arts)
         else:
             arts = []
@@ -476,12 +647,18 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
             "product_version": prod["product_version"],
             "processing_level": prod["processing_level"],
             "map_kind": prod["map_kind"],
+            "representation_kind": prod["representation_kind"],
+            "scientific_role": prod["scientific_role"],
             "element": prod["element"],
             "numerator_element": prod["numerator_element"],
             "denominator_element": prod["denominator_element"],
             "display_name": prod["display_name"],
             "unit": prod["unit"],
             "numeric_values_available": bool(prod["numeric_values_available"]),
+            "uncertainty_available": bool(prod.get("uncertainty_available", False)),
+            "quality_flags_available": bool(prod.get("quality_flags_available", False)),
+            "range_warning": prod.get("range_warning"),
+            "source_directory_kind": prod.get("source_directory_kind") or "derived_maps",
             "description": prod["description"],
             "start_time": prod["start_time"],
             "end_time": prod["end_time"],
@@ -511,7 +688,11 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
             "display_min": legend.get("display_min"),
             "display_max": legend.get("display_max"),
             "coverage_percentage": float(geo.get("coverage_percentage") or 0.0),
+            "grid_id": prod["grid_id"],
             "alignment_group": prod["alignment_group"],
+            "requires_resampling_for_joint_analysis": bool(
+                prod.get("requires_resampling_for_joint_analysis", True)
+            ),
             "validation_status": prod["validation_status"],
             "validation_warnings_json": json.dumps(
                 prod["validation_warnings"] + prod["validation_errors"]
@@ -527,9 +708,14 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
                     "product_id": row["product_id"],
                     "display_name": row["display_name"],
                     "map_kind": row["map_kind"],
+                    "representation_kind": row["representation_kind"],
+                    "product_version": row["product_version"],
+                    "processing_level": row["processing_level"],
+                    "scientific_role": row["scientific_role"],
                     "element": row["element"],
                     "unit": row["unit"],
                     "numeric_values_available": row["numeric_values_available"],
+                    "grid_id": row["grid_id"],
                     "validation_status": row["validation_status"],
                     "overlay_checksum_sha256": arts[0]["checksum_sha256"] if arts else None,
                 }
@@ -548,6 +734,20 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
         processed_dir / "raster_artifacts.parquet", engine="pyarrow", index=False
     )
 
+    manifest_payload = {
+        "processing_version": PRADAN_PROCESSING_VERSION,
+        "dataset_id": dataset_row["id"],
+        "scanned_directories": inspection.get("scanned_directories", []),
+        "active_layer_count": len(catalog_layers),
+        "total_product_count": len(product_rows),
+        "artifacts_generated": len(artifact_rows),
+        "ml_readiness_report_sha256": ml_report_sha,
+        "layers": catalog_layers,
+    }
+    manifest_sha = _write_deterministic_json(
+        processed_dir / "processing_manifest.json", manifest_payload
+    )
+
     catalog = {
         "processing_version": PRADAN_PROCESSING_VERSION,
         "dataset": dataset_row,
@@ -556,6 +756,7 @@ def process_pradan_maps(raw_dir: Path, processed_dir: Path) -> dict[str, Any]:
         "layers": catalog_layers,
         "ml_readiness": ml_report,
         "ml_readiness_report_sha256": ml_report_sha,
+        "processing_manifest_sha256": manifest_sha,
     }
     _write_deterministic_json(processed_dir / "layers_catalog.json", catalog)
     return catalog
@@ -571,10 +772,10 @@ def main() -> int:
 
     settings = get_settings()
     configure_logging(settings.log_level)
-    raw_dir = args.raw_dir or settings.pradan_raw_maps_dir
+    raw_dirs: Path | Sequence[Path] = args.raw_dir if args.raw_dir else settings.pradan_raw_map_dirs
     processed_dir = args.processed_dir or settings.pradan_processed_maps_dir
 
-    catalog = process_pradan_maps(raw_dir=raw_dir, processed_dir=processed_dir)
+    catalog = process_pradan_maps(raw_dir=raw_dirs, processed_dir=processed_dir)
     print(
         f"Processed {catalog['active_layer_count']}/{catalog['total_product_count']} "
         f"active PRADAN layers into {processed_dir}."

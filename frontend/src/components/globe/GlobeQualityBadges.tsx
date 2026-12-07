@@ -27,10 +27,13 @@ function BadgeIcon({ kind }: { kind: QualityBadgeDefinition['kind'] }) {
 
 export interface GlobeQualityBadgesProps {
   layer?: RasterLayerSummary | null;
-  sample?: Pick<
-    PixelSample,
-    'status' | 'in_coverage' | 'valid' | 'numeric_values_available' | 'auxiliary_band_value'
-  > | null;
+  sample?:
+    | (Pick<
+        PixelSample,
+        'status' | 'in_coverage' | 'valid' | 'numeric_values_available' | 'auxiliary_band_value'
+      > &
+        Partial<Pick<PixelSample, 'map_kind' | 'boundary_warning'>>)
+    | null;
 }
 
 export function GlobeQualityBadges({ layer, sample }: GlobeQualityBadgesProps) {

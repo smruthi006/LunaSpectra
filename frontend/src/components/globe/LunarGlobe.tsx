@@ -345,14 +345,20 @@ export function LunarGlobe({
                         : visualMode === 'surface'
                           ? 'linear-gradient(90deg, #475569 0%, #cbd5e1 100%)'
                           : legend.is_ratio
-                            ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 35%, #cc4778 65%, #f89540 85%, #f0f921 100%)'
-                            : 'linear-gradient(90deg, #440154 0%, #3b528b 33%, #21918c 66%, #fde725 100%)',
+                            ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 25%, #cc4778 50%, #f89540 75%, #f0f921 100%)'
+                            : 'linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%)',
                   }}
                 />
                 {legend.ticks.length > 0 && visualMode === 'data' ? (
                   <div className="flex justify-between font-mono text-[10px] text-lunar-muted">
-                    <span>{legend.ticks[0]}</span>
-                    <span>{legend.ticks[legend.ticks.length - 1]}</span>
+                    <span>
+                      {legend.ticks[0]}
+                      {legend.numeric_values_available && !legend.is_ratio ? ' wt%' : ''}
+                    </span>
+                    <span>
+                      {legend.ticks[legend.ticks.length - 1]}
+                      {legend.numeric_values_available && !legend.is_ratio ? ' wt%' : ''}
+                    </span>
                   </div>
                 ) : (
                   <p className="text-[10px] text-lunar-subtle">

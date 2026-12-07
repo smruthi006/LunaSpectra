@@ -13,6 +13,7 @@ import argparse
 import csv
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,12 +22,12 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.adapters.pradan_maps import PradanMapAdapter, sha256_file  # noqa: E402
+from app.adapters.pradan_maps import PradanMapAdapter  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.logging import configure_logging  # noqa: E402
 
 
-def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[dict[str, Any]]:
+def _build_manifest_entries(inspection: dict[str, Any]) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     for prod in inspection["products"]:
         xml_meta = prod.get("xml_metadata") or {}
@@ -40,6 +41,7 @@ def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[d
                 "file_role": "geotiff",
                 "original_filename": prod["source_filename"],
                 "relative_source_path": prod["source_path_reference"],
+                "source_directory_kind": prod.get("source_directory_kind"),
                 "file_size": prod["file_size"],
                 "sha256_checksum": prod["checksum_sha256"],
                 "md5_checksum": prod["md5_checksum"],
@@ -47,6 +49,8 @@ def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[d
                 "logical_identifier": prod["logical_identifier"],
                 "product_version": prod["product_version"],
                 "processing_level": prod["processing_level"],
+                "representation_kind": prod.get("representation_kind"),
+                "scientific_role": prod.get("scientific_role"),
                 "observation_start": prod["start_time"],
                 "observation_end": prod["end_time"],
                 "element_or_ratio": prod["element"],
@@ -85,6 +89,7 @@ def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[d
                 "valid_pixel_count": geo.get("valid_pixel_count"),
                 "nodata_pixel_count": geo.get("nodata_pixel_count"),
                 "coverage_percentage": geo.get("coverage_percentage"),
+                "grid_id": prod.get("grid_id"),
                 "unit": prod["unit"],
                 "longitude_convention": prod["longitude_convention"],
                 "latitude_convention": prod["latitude_convention"],
@@ -95,23 +100,21 @@ def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[d
         )
 
         # Record matching XML entry
-        xml_path = raw_dir / prod["xml_filename"]
         entries.append(
             {
                 "file_role": "pds4_xml_label",
                 "original_filename": prod["xml_filename"],
                 "relative_source_path": prod["xml_path_reference"],
+                "source_directory_kind": prod.get("source_directory_kind"),
                 "file_size": prod["xml_file_size"],
-                "sha256_checksum": (
-                    prod["checksum_sha256"]
-                    if not xml_path.is_file()
-                    else (prod["xml_checksum_sha256"] or sha256_file(xml_path))
-                ),
+                "sha256_checksum": prod["xml_checksum_sha256"],
                 "md5_checksum": xml_meta.get("xml_md5_checksum"),
                 "product_identifier": prod["product_id"],
                 "logical_identifier": prod["logical_identifier"],
                 "product_version": prod["product_version"],
                 "processing_level": prod["processing_level"],
+                "representation_kind": prod.get("representation_kind"),
+                "scientific_role": prod.get("scientific_role"),
                 "observation_start": prod["start_time"],
                 "observation_end": prod["end_time"],
                 "element_or_ratio": prod["element"],
@@ -150,6 +153,7 @@ def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[d
                 "valid_pixel_count": None,
                 "nodata_pixel_count": None,
                 "coverage_percentage": None,
+                "grid_id": prod.get("grid_id"),
                 "unit": prod["unit"],
                 "longitude_convention": prod["longitude_convention"],
                 "latitude_convention": prod["latitude_convention"],
@@ -161,19 +165,26 @@ def _build_manifest_entries(inspection: dict[str, Any], raw_dir: Path) -> list[d
     return entries
 
 
-def inspect_pradan_maps(raw_dir: Path, interim_dir: Path) -> dict[str, Any]:
+def inspect_pradan_maps(raw_dir: Path | Sequence[Path], interim_dir: Path) -> dict[str, Any]:
     """Run inspection over raw PRADAN GeoTIFF/XML pairs and write manifest/report files."""
     interim_dir.mkdir(parents=True, exist_ok=True)
     adapter = PradanMapAdapter(raw_dir)
     inspection = adapter.inspect_all()
 
-    manifest = _build_manifest_entries(inspection, raw_dir)
+    manifest = _build_manifest_entries(inspection)
 
     (interim_dir / "source_manifest.json").write_text(
         json.dumps(manifest, indent=2), encoding="utf-8"
     )
+    serializable = {
+        **inspection,
+        "products": [
+            {k: v for k, v in prod.items() if k != "resolved_tif_path"}
+            for prod in inspection["products"]
+        ],
+    }
     (interim_dir / "inspection_report.json").write_text(
-        json.dumps(inspection, indent=2), encoding="utf-8"
+        json.dumps(serializable, indent=2), encoding="utf-8"
     )
 
     if manifest:
@@ -198,10 +209,10 @@ def main() -> int:
 
     settings = get_settings()
     configure_logging(settings.log_level)
-    raw_dir = args.raw_dir or settings.pradan_raw_maps_dir
+    raw_dirs: Path | Sequence[Path] = args.raw_dir if args.raw_dir else settings.pradan_raw_map_dirs
     interim_dir = args.interim_dir or settings.pradan_interim_maps_dir
 
-    report = inspect_pradan_maps(raw_dir=raw_dir, interim_dir=interim_dir)
+    report = inspect_pradan_maps(raw_dir=raw_dirs, interim_dir=interim_dir)
     print(
         f"Inspected {report['file_count']} files "
         f"({report['tif_count']} GeoTIFFs, {report['xml_count']} XML labels). "

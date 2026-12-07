@@ -44,13 +44,28 @@ function getCompatibilityNotice(
   if (left.product_id === right.product_id) {
     return 'Both globes show the same product. Choose a second layer on the right to compare across products.';
   }
+  const sameElem =
+    left.element && right.element && left.element.toLowerCase() === right.element.toLowerCase();
   if (left.numeric_values_available !== right.numeric_values_available) {
-    return `Unit & semantic mismatch guard: ${left.display_name} (${left.numeric_values_available ? left.unit : 'display-only RGBA, no scalar wt%'}) and ${right.display_name} (${right.numeric_values_available ? right.unit : 'display-only RGBA, no scalar wt%'}) cannot be subtracted or numerically ratioed together.`;
+    const gridDiff = `${left.start_time?.slice(0, 7) ?? '?'}–${left.end_time?.slice(0, 7) ?? '?'} (${left.resolution.pixel_size_x.toFixed(3)}°) vs ${right.start_time?.slice(0, 7) ?? '?'}–${right.end_time?.slice(0, 7) ?? '?'} (${right.resolution.pixel_size_x.toFixed(3)}°)`;
+    if (sameElem) {
+      const numeric = left.numeric_values_available ? left : right;
+      const visual = left.numeric_values_available ? right : left;
+      return `V1 numeric vs V2 visual comparison for ${left.element}: ${numeric.display_name} supplies derived Float32 wt% values while ${visual.display_name} provides newer higher-resolution RGBA visual coverage across a different grid & epoch (${gridDiff}). Values are never subtracted (V2 has no scalar LUT).`;
+    }
+    return `Unit & semantic mismatch guard (${gridDiff}): ${left.display_name} (${left.numeric_values_available ? left.unit : 'display-only RGBA, no scalar wt%'}) and ${right.display_name} (${right.numeric_values_available ? right.unit : 'display-only RGBA, no scalar wt%'}) cannot be subtracted or numerically ratioed together.`;
   }
   if (!left.numeric_values_available && !right.numeric_values_available) {
-    return 'Visual coverage comparison only: both selected L2 layers are pre-rendered RGBA overlays without recoverable scalar wt% values.';
+    return 'Visual coverage comparison only: both selected L2 V2 layers are pre-rendered RGBA overlays without recoverable scalar wt% values.';
   }
-  return `Independent dimensionless line-intensity ratios (${left.element} vs ${right.element}): interpret each ratio within its own legend scale; do not treat ratios as wt% abundance.`;
+  if (left.map_kind === 'elemental_abundance' && right.map_kind === 'elemental_abundance') {
+    const naWarning =
+      left.element === 'Na' || right.element === 'Na'
+        ? ' Note: Na V1 uses a shifted 1000×2000 grid and shorter 2021-04 to 2022-05 window.'
+        : '';
+    return `Numeric V1 wt% comparison (${left.element} vs ${right.element}): interpret each derived map within its own element range.${naWarning}`;
+  }
+  return `Independent numeric layers (${left.element} vs ${right.element}): interpret each layer within its own legend unit and observation window.`;
 }
 
 export function DualGlobeComparison({
@@ -271,16 +286,18 @@ export function DualGlobeComparison({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lunar-muted">
                   <span>Click either globe to inspect this coordinate.</span>
                   <span className="text-lunar-subtle">
-                    {pane.layer.coverage_percentage.toFixed(2)}% coverage
+                    {pane.layer.coverage_percentage.toFixed(2)}% coverage ·{' '}
+                    {pane.layer.start_time?.slice(0, 7) ?? '—'} to{' '}
+                    {pane.layer.end_time?.slice(0, 7) ?? '—'}
                   </span>
                 </div>
               )}
               {pane.legend ? (
                 <p className="border-t border-lunar-border/60 pt-1.5 text-[11px] text-lunar-muted">
-                  Scale:{' '}
-                  {pane.legend.is_ratio && pane.legend.ticks.length > 0
-                    ? pane.legend.ticks.join(' → ')
-                    : 'Source-product colour scale'}
+                  Scale ({pane.layer.version.toUpperCase()}):{' '}
+                  {pane.legend.numeric_values_available && pane.legend.ticks.length > 0
+                    ? `${pane.legend.ticks.join(' → ')} (${pane.legend.unit})`
+                    : 'Source-product colour scale (V2 visual-only)'}
                 </p>
               ) : null}
             </div>

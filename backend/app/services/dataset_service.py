@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 from app.core.config import get_settings
-from app.core.constants import ELEMENT_NAMES
+from app.core.constants import (
+    ELEMENT_NAMES,
+    REPRESENTATION_NUMERIC_ABUNDANCE,
+    REPRESENTATION_NUMERIC_RATIO,
+    REPRESENTATION_RGBA_DISPLAY,
+)
 from app.repositories.datasets import DatasetRepository
 from app.repositories.maps import MapRepository
 from app.schemas.dataset import (
@@ -190,10 +195,28 @@ class DatasetService:
 
     def get_map_availability(self) -> MapAvailabilityOut:
         coord_count, foot_count = self.repo.get_coordinate_counts()
-        raster_count = MapRepository(self.db).count_active_products()
+        active_rasters = MapRepository(self.db).list_raster_products(active_only=True)
+        raster_count = len(active_rasters)
         raster_avail = raster_count > 0
         obs_pts_avail = coord_count > 0
         obs_fp_avail = foot_count > 0
+
+        numeric_v1 = [
+            r
+            for r in active_rasters
+            if getattr(r, "representation_kind", "") == REPRESENTATION_NUMERIC_ABUNDANCE
+        ]
+        visual_v2 = [
+            r
+            for r in active_rasters
+            if getattr(r, "representation_kind", "") == REPRESENTATION_RGBA_DISPLAY
+        ]
+        ratio_prods = [
+            r
+            for r in active_rasters
+            if getattr(r, "representation_kind", "") == REPRESENTATION_NUMERIC_RATIO
+        ]
+        numeric_elements = sorted({str(r.element) for r in numeric_v1 if r.element})
 
         limitations: list[str] = []
         if not obs_pts_avail:
@@ -202,13 +225,25 @@ class DatasetService:
                 "(latitude/longitude/footprints are null)."
             )
         if raster_avail:
+            if numeric_v1:
+                limitations.append(
+                    f"{len(numeric_v1)} PRADAN L2 V1 numeric elemental layers "
+                    f"({', '.join(numeric_elements)}; 1000x2000 Float32 wt%) provide calibrated "
+                    "wt% coordinate sampling, without per-pixel uncertainty or quality flags."
+                )
+            if visual_v2:
+                limitations.append(
+                    f"{len(visual_v2)} PRADAN L2 V2 layers store 3000x3000 RGBA display overlays "
+                    "without wt% LUT metadata (2021-04 to 2023-05); scalar wt% is withheld on V2."
+                )
+            if ratio_prods:
+                limitations.append(
+                    f"{len(ratio_prods)} L1.5 combined ratio layers (Al/Si, Mg/Al; 1024x2048 "
+                    "Float32) provide dimensionless line-intensity ratios."
+                )
             limitations.append(
-                "PRADAN L2 v2 maps (Al, Fe, Mg, Na, Si) store RGBA display colors without wt% LUT "
-                "metadata; L1.5 combined maps (Al/Si, Mg/Al) provide float32 line intensity ratios."
-            )
-            limitations.append(
-                "No calcium derived raster map exists in this PRADAN download, and L2 vs L1.5 "
-                "products use different grids (3000x3000 vs 1024x2048)."
+                "No calcium derived raster map exists in this PRADAN download; V1 Na occupies a "
+                "shifted 1000x2000 grid and shorter window (2021-04 to 2022-05) vs Al/Fe/Mg/Si."
             )
         else:
             limitations.append("No active validated PRADAN raster layers are seeded in SQLite.")
@@ -240,6 +275,11 @@ class DatasetService:
             observation_points_available=obs_pts_avail,
             observation_footprints_available=obs_fp_avail,
             active_raster_layer_count=raster_count,
+            numeric_abundance_layers_available=len(numeric_v1) > 0,
+            numeric_elements=numeric_elements,
+            numeric_v1_layer_count=len(numeric_v1),
+            visual_v2_layer_count=len(visual_v2),
+            numeric_ratio_layer_count=len(ratio_prods),
             coordinate_system_status=crs_status,
             limitations=limitations,
         )

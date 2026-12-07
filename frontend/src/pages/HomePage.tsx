@@ -71,9 +71,9 @@ export function HomePage() {
             <strong className="text-lunar-text">CLASS_CHANDRAYAAN2</strong> (Mendeley Data v1,{' '}
             <span className="font-mono text-lunar-cyan">2019-11-18</span> &amp;{' '}
             <span className="font-mono text-lunar-cyan">2020-05-29</span> spectra/abundances) and{' '}
-            <strong className="text-lunar-text">7 PRADAN derived GeoTIFF lunar maps</strong> from
-            ISRO/ISSDC (L2 Al, Fe, Mg, Na, Si overlays + L1.5 Al/Si &amp; Mg/Al intensity ratio
-            rasters).
+            <strong className="text-lunar-text">12 PRADAN derived GeoTIFF lunar maps</strong> from
+            ISRO/ISSDC (five numeric V1 wt% maps, five visual-only V2 overlays for Al, Fe, Mg, Na,
+            Si, and L1.5 Al/Si &amp; Mg/Al intensity ratio rasters).
           </p>
           <div className="grid gap-3 pt-1 sm:grid-cols-3">
             <div className="rounded-md border border-lunar-border bg-lunar-panel/60 p-3">
@@ -97,7 +97,7 @@ export function HomePage() {
                 PRADAN Raster Maps
               </p>
               <p className="mt-1 text-sm font-semibold text-lunar-emerald">
-                7 layers (5 elem + 2 ratios)
+                12 layers (5 V1 + 5 V2 + 2 ratios)
               </p>
             </div>
           </div>
@@ -213,7 +213,7 @@ export function HomePage() {
       <Card className="space-y-3">
         <SectionHeader
           title="Feature Availability Matrix"
-          subtitle="Clear distinction between live Phase 1–2 capabilities and future PRADAN / ML phases"
+          subtitle="Current mission-data capabilities and future quantitative analysis"
         />
         <div className="grid gap-4 md:grid-cols-3 text-xs">
           <div className="rounded-md border border-lunar-emerald/35 bg-lunar-emerald/5 p-4 space-y-1.5">
@@ -224,22 +224,23 @@ export function HomePage() {
               charts, modelled line fluxes, and verified abundances with asymmetric uncertainties.
             </p>
           </div>
-          <div className="rounded-md border border-lunar-amber/35 bg-lunar-amber/5 p-4 space-y-1.5">
-            <Badge tone="amber">Waiting for PRADAN Products</Badge>
-            <p className="font-semibold text-lunar-text pt-1">Interactive 2D Lunar Map</p>
+          <div className="rounded-md border border-lunar-emerald/35 bg-lunar-emerald/5 p-4 space-y-1.5">
+            <Badge tone="emerald">Available Now</Badge>
+            <p className="font-semibold text-lunar-text pt-1">Interactive 2D Map &amp; 3D Globe</p>
             <p className="text-lunar-muted">
-              Geospatial footprint and coordinate plotting will unlock once geolocated PDS4 bundles
-              from ISSDC/PRADAN are verified and ingested.
+              Explore 12 validated PRADAN layers, exact numeric V1 wt% samples, a five-element
+              profile, visual V2 coverage, ratios, comparison and attributed exports.
             </p>
           </div>
           <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-4 space-y-1.5">
-            <Badge tone="neutral">Waiting for Larger Dataset</Badge>
+            <Badge tone="neutral">Phase 4 — Not Run</Badge>
             <p className="font-semibold text-lunar-text pt-1">
               Unsupervised Clustering &amp; Anomaly Detection
             </p>
             <p className="text-lunar-muted">
-              K-Means, DBSCAN, and Isolation Forest are intentionally deferred because 2
-              observations cannot support statistically meaningful clustering.
+              Numeric V1 maps provide future quantitative inputs. Spatial alignment, differing
+              observation periods, saturation and missing uncertainties require explicit treatment
+              before clustering or anomaly detection. No ML has been run.
             </p>
           </div>
         </div>

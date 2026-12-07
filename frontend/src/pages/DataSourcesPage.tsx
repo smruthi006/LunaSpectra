@@ -158,6 +158,13 @@ export function DataSourcesPage() {
           />
           <div className="space-y-2 text-xs leading-relaxed text-lunar-muted">
             <p>
+              <strong className="text-lunar-text">L2 Numeric Abundance Maps (V1):</strong> Al, Fe,
+              Mg, Na and Si use single-band Float32 wt% GeoTIFFs (1000 columns by 2000 rows).
+              Al/Fe/Mg/Si span 2021-04-01 to 2022-08-31; Na ends 2022-05-31 and uses a shifted
+              native grid. Nodata 0.0 means unavailable, never zero abundance. Values are derived
+              orbital estimates without per-pixel uncertainties or verified quality flags.
+            </p>
+            <p>
               <strong className="text-lunar-text">
                 L2 Elemental Maps (v2, 2021-04 to 2023-05):
               </strong>{' '}

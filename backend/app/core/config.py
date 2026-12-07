@@ -51,6 +51,22 @@ class Settings(BaseSettings):
         return self._resolve_path(self.data_raw_dir) / "pradan_class" / "derived_maps"
 
     @property
+    def pradan_raw_v1_maps_dir(self) -> Path:
+        return (
+            self._resolve_path(self.data_raw_dir)
+            / "pradan_class"
+            / "derived_maps_v1_numeric_candidate"
+        )
+
+    @property
+    def pradan_raw_root_dir(self) -> Path:
+        return self._resolve_path(self.data_raw_dir) / "pradan_class"
+
+    @property
+    def pradan_raw_map_dirs(self) -> list[Path]:
+        return [self.pradan_raw_maps_dir, self.pradan_raw_v1_maps_dir]
+
+    @property
     def pradan_raw_docs_dir(self) -> Path:
         return self._resolve_path(self.data_raw_dir) / "pradan_class_docs"
 

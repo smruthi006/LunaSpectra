@@ -72,6 +72,11 @@ class MapAvailabilityOut(BaseModel):
     observation_points_available: bool = False
     observation_footprints_available: bool = False
     active_raster_layer_count: int = 0
+    numeric_abundance_layers_available: bool = False
+    numeric_elements: list[str] = Field(default_factory=list)
+    numeric_v1_layer_count: int = 0
+    visual_v2_layer_count: int = 0
+    numeric_ratio_layer_count: int = 0
     coordinate_system_status: str = "no_geospatial_coordinates"
     limitations: list[str] = Field(default_factory=list)
 

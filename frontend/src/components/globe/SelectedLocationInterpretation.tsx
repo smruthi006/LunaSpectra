@@ -16,10 +16,14 @@ export interface SelectedLocationInterpretationProps {
     RasterLayerSummary,
     | 'display_name'
     | 'processing_level'
+    | 'version'
+    | 'start_time'
+    | 'end_time'
     | 'element'
     | 'numerator_element'
     | 'denominator_element'
     | 'map_kind'
+    | 'range_warning'
   > | null;
   isOutsideLayerBounds?: boolean;
   compact?: boolean;
@@ -71,7 +75,30 @@ export function SelectedLocationInterpretation({
         </ul>
       </div>
 
-      {/* 2. Genuine Numeric Ratio Result (shown strictly when genuinely available) */}
+      {/* 2. Genuine Numeric Result (Abundance wt% or X-ray Ratio — shown only when genuine) */}
+      {interp.kind === 'abundance_valid' && interp.formattedAbundanceValue !== null ? (
+        <div className="rounded-md border border-lunar-emerald/40 bg-lunar-emerald/10 px-3 py-2.5 space-y-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span className="text-[11px] text-lunar-muted">Reported map value: </span>
+              <span className="font-mono text-base font-semibold text-lunar-text">
+                {interp.formattedAbundanceValue} wt%
+              </span>
+            </div>
+            <span className="text-[11px] text-emerald-200">{interp.measuredUnit}</span>
+          </div>
+          {interp.wtPercentExplanation ? (
+            <p className="text-[11px] text-lunar-text">{interp.wtPercentExplanation}</p>
+          ) : null}
+          {interp.observationPeriod ? (
+            <p className="text-[11px] text-lunar-muted">
+              Observation period:{' '}
+              <span className="font-mono text-lunar-text">{interp.observationPeriod}</span>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {interp.kind === 'ratio_valid' && interp.formattedRatioValue !== null ? (
         <div className="rounded-md border border-lunar-emerald/35 bg-lunar-emerald/10 px-3 py-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -89,6 +116,15 @@ export function SelectedLocationInterpretation({
         </div>
       ) : null}
 
+      {interp.boundaryWarning ? (
+        <div
+          role="alert"
+          className="rounded-md border border-lunar-amber/50 bg-lunar-amber/15 px-3 py-2 text-[11px] text-amber-100"
+        >
+          <strong>Range boundary notice:</strong> {interp.boundaryWarning}
+        </div>
+      ) : null}
+
       {/* 3. Human-readable Explanation & Deterministic Summary */}
       <div className="space-y-1.5">
         <p className="leading-relaxed text-lunar-text">{interp.explanation}</p>
@@ -97,7 +133,7 @@ export function SelectedLocationInterpretation({
         </p>
       </div>
 
-      {/* 4. What this does not mean + Accessible Glossary Triggers */}
+      {/* 4. Scientific Limitations / What this does not mean + Glossary Triggers */}
       <div className="space-y-1.5 rounded-md border border-lunar-amber/35 bg-lunar-amber/10 px-3 py-2">
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-100">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lunar-amber" aria-hidden="true" />
@@ -105,6 +141,13 @@ export function SelectedLocationInterpretation({
             <strong>What this does not mean:</strong> {interp.limitationOrConclusion}
           </span>
         </p>
+        {interp.kind === 'abundance_valid' ? (
+          <ul className="list-disc space-y-0.5 pl-5 text-[11px] text-amber-100/90">
+            {interp.scientificLimitationsList.map((lim) => (
+              <li key={lim}>{lim}</li>
+            ))}
+          </ul>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <button
@@ -216,6 +259,15 @@ export function SelectedLocationInterpretation({
                 <dt className="text-lunar-muted">Full-Precision Band 1 Value</dt>
                 <dd className="mt-0.5 font-mono text-lunar-text">
                   {sample.value.toFixed(5)} ({sample.unit})
+                </dd>
+              </div>
+            ) : null}
+            {sample.numeric_values_available ? (
+              <div>
+                <dt className="text-lunar-muted">Uncertainty &amp; Quality Flags</dt>
+                <dd className="mt-0.5 font-mono text-lunar-text">
+                  uncertainty_available={String(sample.uncertainty_available)} ·
+                  quality_flags_available={String(sample.quality_flags_available)}
                 </dd>
               </div>
             ) : null}

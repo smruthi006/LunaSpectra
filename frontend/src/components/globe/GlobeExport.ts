@@ -24,6 +24,9 @@ export interface ExportCompositionMetadata {
   valueText: string;
   statusText: string;
   legendText: string;
+  observationPeriod: string;
+  uncertaintyQualityNotice: string;
+  rangeWarningNotice: string | null;
   disclaimer: string;
   isroAttribution: string;
   nasaAttribution: string;
@@ -93,9 +96,17 @@ export function buildExportMetadata(params: {
 
   const humanLegend = describeLegendHuman(params.legend, params.layer);
   const legendText =
-    params.legend && params.legend.is_ratio && params.legend.ticks.length > 0
+    params.legend && params.legend.numeric_values_available && params.legend.ticks.length > 0
       ? `${humanLegend.heading} (p2–p98: ${params.legend.ticks.join(' | ')})`
       : `${humanLegend.heading} — ${humanLegend.supportingText}`;
+
+  const obsStart = (params.sample?.observation_start ?? params.layer.start_time ?? '').slice(0, 10);
+  const obsEnd = (params.sample?.observation_end ?? params.layer.end_time ?? '').slice(0, 10);
+  const observationPeriod = obsStart && obsEnd ? `${obsStart} to ${obsEnd}` : 'Unspecified';
+
+  const uncertaintyQualityNotice =
+    'Per-pixel uncertainty and verified per-pixel quality-flag arrays are unavailable in this PRADAN product.';
+  const rangeWarningNotice = params.sample?.boundary_warning ?? null;
 
   return {
     title: 'LunaSpectra — Educational visualization',
@@ -108,8 +119,11 @@ export function buildExportMetadata(params: {
     valueText,
     statusText,
     legendText,
+    observationPeriod,
+    uncertaintyQualityNotice,
+    rangeWarningNotice,
     disclaimer:
-      'Educational visualization only — not an official mission report. Uncovered/nodata pixels are not zero abundance, and L2 RGBA colors are never converted to numeric wt%.',
+      'Educational visualization only — not an official mission report. Uncovered/nodata pixels are not zero abundance, and L2 V2 RGBA colors are never converted to numeric wt%.',
     isroAttribution: ISRO_EXPORT_ATTRIBUTION,
     nasaAttribution: NASA_EXPORT_ATTRIBUTION,
     generatedAt: now.toISOString(),
@@ -152,7 +166,7 @@ export async function exportGlobeVisualizationPng(options: {
 
   const outWidth = 1280;
   const headerHeight = 68;
-  const footerHeight = 320;
+  const footerHeight = 365;
   const stageWidth = 1240;
   const stageHeight = 600;
   const outHeight = headerHeight + stageHeight + footerHeight + 24;
@@ -244,9 +258,24 @@ export async function exportGlobeVisualizationPng(options: {
   y += 4;
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '13px system-ui, -apple-system, sans-serif';
-  for (const line of wrapLines(ctx, `Sample Result: ${metadata.valueText}`, stageWidth - 36)) {
+  for (const line of wrapLines(
+    ctx,
+    `Sample Result (${metadata.productId} · ${metadata.observationPeriod}): ${metadata.valueText}`,
+    stageWidth - 36,
+  )) {
     ctx.fillText(line, 36, y);
     y += 18;
+  }
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px system-ui, -apple-system, sans-serif';
+  ctx.fillText(metadata.uncertaintyQualityNotice, 36, y);
+  y += 16;
+  if (metadata.rangeWarningNotice) {
+    ctx.fillStyle = '#fbbf24';
+    for (const line of wrapLines(ctx, metadata.rangeWarningNotice, stageWidth - 36)) {
+      ctx.fillText(line, 36, y);
+      y += 15;
+    }
   }
 
   // Legend color bar
@@ -262,14 +291,15 @@ export async function exportGlobeVisualizationPng(options: {
     grad.addColorStop(1, '#cbd5e1');
   } else if (legend?.is_ratio) {
     grad.addColorStop(0, '#0d0887');
-    grad.addColorStop(0.35, '#7e03a8');
-    grad.addColorStop(0.65, '#cc4778');
-    grad.addColorStop(0.85, '#f89540');
+    grad.addColorStop(0.25, '#7e03a8');
+    grad.addColorStop(0.5, '#cc4778');
+    grad.addColorStop(0.75, '#f89540');
     grad.addColorStop(1, '#f0f921');
   } else {
     grad.addColorStop(0, '#440154');
-    grad.addColorStop(0.33, '#3b528b');
-    grad.addColorStop(0.66, '#21918c');
+    grad.addColorStop(0.25, '#3b528b');
+    grad.addColorStop(0.5, '#21918c');
+    grad.addColorStop(0.75, '#5ec962');
     grad.addColorStop(1, '#fde725');
   }
   ctx.fillStyle = grad;

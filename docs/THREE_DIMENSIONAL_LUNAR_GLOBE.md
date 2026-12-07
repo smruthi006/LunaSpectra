@@ -4,7 +4,7 @@
 | --- | --- |
 | **Document** | `docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Implemented — Phase 3C Automated and Live Chrome Checks Complete` |
+| **Status** | `Implemented — Phase 3D numeric integration and live Chrome checks complete` |
 | **Last updated** | `2026-12-07` |
 
 ---
@@ -94,7 +94,7 @@ Exact deterministic centers preserving active layer, opacity, and selection with
 
 ### 5.7 PNG Visualization Export ([`GlobeExport.ts`](../frontend/src/components/globe/GlobeExport.ts))
 - Triggers synchronous `gl.render(scene, camera)` right before composition, avoiding permanent `preserveDrawingBuffer: true` memory/compositor overhead.
-- Composes an opaque PNG titled **"LunaSpectra — Educational visualization"** with layer metadata, processing level, legend bar, coordinate & status (numeric ratio for L1.5, scalar withheld notice for L2, nodata for uncovered pixels), educational disclaimer, and verbatim ISRO/ISSDC + NASA SVS attributions. Catches CORS/security errors and revokes temporary Object URLs cleanly.
+- Composes an opaque PNG titled **"LunaSpectra — Educational visualization"** with layer metadata, processing level, legend bar, coordinate and status (numeric wt% for L2 V1, scalar withheld for L2 V2, numeric ratio for L1.5, unavailable for nodata), observation dates, educational disclaimer, and verbatim ISRO/ISSDC + NASA SVS attributions. Catches CORS/security errors and revokes temporary Object URLs cleanly.
 - Filename format: `lunaspectra_<layer>_<lat>_<lon>_<timestamp>.png`.
 
 ### 5.8 Scientific Data-Quality Badges ([`GlobeQualityBadges.tsx`](../frontend/src/components/globe/GlobeQualityBadges.tsx))
@@ -110,9 +110,10 @@ Derived strictly from backend metadata/sample payloads with accessible `aria-lab
 - Lazy-loaded (`Compare globes`) with two independent layer selectors, shared clicked coordinate sampling, loop-free camera synchronization, semantic/unit compatibility warnings (never subtracting L2 RGBA from L1.5 ratios), responsive grid stacking (`md:grid-cols-2`), and clean GPU disposal upon returning to single-globe view.
 
 ### 5.10 Human-Readable Result Interpretation & Legend Scale ([`sampleInterpretation.ts`](../frontend/src/components/globe/sampleInterpretation.ts), [`SelectedLocationInterpretation.tsx`](../frontend/src/components/globe/SelectedLocationInterpretation.tsx))
-- **Two PRADAN Result Types:**
-  1. **Display-only elemental overlays (`L2 v2`: `Al`, `Fe`, `Mg`, `Na`, `Si`):** Reports plain-language map availability (*"<Element> map data is available at this location"* vs. *"No <element> map value is available at this location"*), clearly states that exact numeric weight percentages cannot be recovered from the file, and labels the legend *"Official <element> map colour scale"* with `"Why no exact number?"` and `wt%` glossary tooltips.
-  2. **Numeric line-intensity ratios (`L1.5 v1`: `Al/Si`, `Mg/Al`):** Reports the genuine measured X-ray intensity ratio, compares whether numerator line intensity is lower than, similar to, or higher than denominator intensity, and warns that X-ray intensity ratios are not elemental weight percentages, mineral classifications, or resource claims.
+- **Three PRADAN Result Types:**
+  1. **Numeric elemental abundance (`L2 v1`: `Al`, `Fe`, `Mg`, `Na`, `Si`):** Reports unchanged source wt%, explains derived orbital estimates before technical metadata, and distinguishes source range from the application p2–p98 display stretch. No per-pixel uncertainty or verified quality flags are supplied. Possible Al/Fe boundary warnings appear only for applicable samples; Na retains its shifted-grid and shorter-epoch warning.
+  2. **Display-only elemental overlays (`L2 v2`: `Al`, `Fe`, `Mg`, `Na`, `Si`):** Reports plain-language map availability (*"<Element> map data is available at this location"* vs. *"No <element> map value is available at this location"*), clearly states that exact numeric weight percentages cannot be recovered from the file, and labels the legend *"Official <element> map colour scale"* with `"Why no exact number?"` and `wt%` glossary tooltips.
+  3. **Numeric line-intensity ratios (`L1.5 v1`: `Al/Si`, `Mg/Al`):** Reports the genuine measured X-ray intensity ratio, compares whether numerator line intensity is lower than, similar to, or higher than denominator intensity, and warns that X-ray intensity ratios are not elemental weight percentages, mineral classifications, or resource claims.
 - **Layered Visual Hierarchy:** Plain-language availability heading & explanation first -> measured ratio (when available) -> deterministic summary sentence -> *"What this does not mean"* limitation & glossary -> coordinates & source -> collapsed-by-default `Technical details` (raw RGBA channels, unlabelled Band 2 notice, Product ID, resolution, pixel indices, and technical quality badges).
 - **Consistency Across Explorer Views:** Reused identically across the standard selection panel, full-screen HUD, location history, synchronized comparison panes, and PNG exports.
 
@@ -133,8 +134,8 @@ Derived strictly from backend metadata/sample payloads with accessible `aria-lab
 
 ## 7. Known Limitations
 - Textured sphere only (no DEM elevation relief).
-- The five integrated L2 **v2 RGBA** overlays withhold scalar `wt%`; numeric L2 V1 rasters are explicitly deferred to a separate integration branch.
-- Native Chrome live validation is complete; automated component tests use mocked WebGL and do not replace GPU/browser checks. Other browsers and physical touch devices have not been certified.
+- In **Phase 3D**, all five L2 **v1 numeric (`wt%`)** maps, all five L2 **v2 RGBA** visual overlays, and both L1.5 Float32 ratio layers are active (`12` total). Numeric `wt%` reporting applies exclusively to **V1** layers; **V2** continues to withhold scalar `wt%`.
+- Native Chrome checks verified Phase 3C WebGL rendering, comparison, fullscreen, and export; **Phase 3D** adds Vitest coverage (`54` tests across `10` suites) plus live backend/rasterio spot-checks, interactive multi-element coordinate profiling (`GET /api/v1/maps/sample-elements`), saturation/uncertainty disclosures, and multi-element CSV/JSON export. Other browsers and physical touch devices remain uncertified.
 
 
 ## 8. Phase 3C Validation Evidence
@@ -161,12 +162,12 @@ Validation completed on 2026-12-06/07 (Asia/Calcutta) on `feature/3d-lunar-globe
 
 Expected test-environment output includes Recharts zero-size warnings in jsdom and the deliberate unavailable-canvas export path. Backend pytest reports a pre-existing Starlette/httpx deprecation warning. These do not represent failing checks. GPU rendering and actual downloads were separately verified in Chrome.
 
-## 9. V1 Preservation and Branch Scope
+## 9. Phase 3D V1 Integration Scope
 
-The approved inspection confirms that the five candidate L2 V1 rasters contain genuine numeric wt% arrays. Their integration is **outside Phase 3C**. This branch retains the five L2 **v2 display-only RGBA** layers and two L1.5 Float32 ratio layers; no catalog, backend, schema, seeding, processing, or ML changes integrate the V1 candidates.
+Following approval on `feature/numeric-v1-abundances`, the five verified L2 `v1` numeric GeoTIFFs (`Al, Fe, Mg, Na, Si`, `1000 x 2000` `float32`, `wt%`) are integrated alongside the existing seven Phase 3B/3C layers:
 
-- Preserve all ten candidate TIFF/XML files in ignored `data/raw/pradan_class/derived_maps_v1_numeric_candidate/`.
-- Preserve all five inspection/checksum/comparison reports in ignored `data/interim/pradan_class/v1_numeric_candidate/`.
-- All fifteen files were checked against saved SHA-256 hashes after the live run; the ten raw files also match the original inspection checksum manifest.
-- Commit only the intended globe frontend, NASA reference texture/attribution, regression tests, Phase 3C documentation, and genuine UI evidence. No raw TIFF/XML, generated backend data, local database, or interim inspection artifacts belong in the commit.
-- Submit `feature/3d-lunar-globe` to `develop` for review; do not merge automatically. V1 ingestion and quantitative abundance/ML work require a separate change.
+- `/explorer` defaults to the numeric L2 `v1` Aluminium layer (`ch2_cla_l2_map_al_v1`) when available, distinguishes `Numeric abundance — V1` from `Latest visual map — V2` and `Line intensity ratio — L1.5` in the layer selector and badges, renders application `p2–p98` Viridis legend ticks/bounds for V1, displays human-readable `wt%` explanations with possible boundary-saturation and missing-uncertainty/quality-flag caveats, and provides the **Multi-element profile (V1)** panel powered by `GET /api/v1/maps/sample-elements` (with native-affine-grid `Na` and non-`100%` bulk-sum disclosures plus CSV/JSON download).
+- Both local `data/raw/pradan_class/derived_maps_v1_numeric_candidate/` and `data/interim/pradan_class/v1_numeric_candidate/` files remain strictly git-ignored and untouched.
+- Dual-globe comparison, session history, URL state, PNG export, and 2D/3D parity support all 12 layers cleanly while blocking subtraction across mixed versions, grids, or units.
+
+Phase 3D pipeline, API, automated and already captured Chrome evidence is recorded in [PHASE3D_VALIDATION.md](PHASE3D_VALIDATION.md). Further live browser checks stopped at the user's request; personal UI review remains with the user.

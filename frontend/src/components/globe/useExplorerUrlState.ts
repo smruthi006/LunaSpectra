@@ -136,6 +136,22 @@ function areExplorerStatesEquivalent(a: ExplorerState, b: ExplorerState): boolea
 }
 
 /**
+ * Pick the default layer (prefer V1 numeric Aluminium abundance, then any V1 numeric abundance).
+ */
+export function pickDefaultExplorerLayerId(layers: RasterLayerSummary[]): string | null {
+  if (layers.length === 0) return null;
+  const preferredAlV1 = layers.find(
+    (l) => l.map_kind === 'elemental_abundance' && l.numeric_values_available && l.element === 'Al',
+  );
+  if (preferredAlV1) return preferredAlV1.product_id;
+  const firstNumericAbundance = layers.find(
+    (l) => l.map_kind === 'elemental_abundance' && l.numeric_values_available,
+  );
+  if (firstNumericAbundance) return firstNumericAbundance.product_id;
+  return layers[0]?.product_id ?? null;
+}
+
+/**
  * Validated, debounced URL search-parameter hook for the Lunar Explorer.
  * Prevents render loops, rejects invalid params safely, validates layer IDs
  * against loaded PRADAN products, and uses `replace` updates to avoid flooding history.
@@ -163,7 +179,7 @@ export function useExplorerUrlState(layers: RasterLayerSummary[]) {
     if (state.layerId && layers.some((layer) => layer.product_id === state.layerId)) {
       return state.layerId;
     }
-    return layers[0]?.product_id ?? null;
+    return pickDefaultExplorerLayerId(layers);
   }, [layers, state.layerId]);
 
   useEffect(() => {

@@ -100,12 +100,26 @@ def seed_pradan_from_processed(processed_dir: Path, engine: Engine | None = None
                     product_version=str(row["product_version"]),
                     processing_level=str(row["processing_level"]),
                     map_kind=str(row["map_kind"]),
+                    representation_kind=str(
+                        _clean(row.get("representation_kind")) or "unknown"
+                    ),
+                    scientific_role=str(
+                        _clean(row.get("scientific_role")) or "Derived raster layer"
+                    ),
                     element=_clean(row.get("element")),
                     numerator_element=_clean(row.get("numerator_element")),
                     denominator_element=_clean(row.get("denominator_element")),
                     display_name=str(row["display_name"]),
                     unit=str(row["unit"]),
                     numeric_values_available=bool(row["numeric_values_available"]),
+                    uncertainty_available=bool(_clean(row.get("uncertainty_available")) or False),
+                    quality_flags_available=bool(
+                        _clean(row.get("quality_flags_available")) or False
+                    ),
+                    range_warning=_clean(row.get("range_warning")),
+                    source_directory_kind=str(
+                        _clean(row.get("source_directory_kind")) or "derived_maps"
+                    ),
                     description=_clean(row.get("description")),
                     start_time=_clean(row.get("start_time")),
                     end_time=_clean(row.get("end_time")),
@@ -135,7 +149,13 @@ def seed_pradan_from_processed(processed_dir: Path, engine: Engine | None = None
                     display_min=float(dmin) if dmin is not None else None,
                     display_max=float(dmax) if dmax is not None else None,
                     coverage_percentage=float(row["coverage_percentage"]),
+                    grid_id=str(_clean(row.get("grid_id")) or row["alignment_group"]),
                     alignment_group=str(row["alignment_group"]),
+                    requires_resampling_for_joint_analysis=bool(
+                        True
+                        if _clean(row.get("requires_resampling_for_joint_analysis")) is None
+                        else row["requires_resampling_for_joint_analysis"]
+                    ),
                     validation_status=str(row["validation_status"]),
                     validation_warnings_json=str(row["validation_warnings_json"]),
                     source_path_reference=str(row["source_path_reference"]),

@@ -12,6 +12,7 @@ import type {
   MapBoundsSchema,
   MapLegendSchema,
   MapsSummarySchema,
+  MultiElementSampleResponseSchema,
   ObservationAbundancesResponseSchema,
   ObservationDetailSchema,
   ObservationLineFluxesResponseSchema,
@@ -53,6 +54,7 @@ export type RasterLayerDetail = z.infer<typeof RasterLayerDetailSchema>;
 export type MapLegend = z.infer<typeof MapLegendSchema>;
 export type PixelSample = z.infer<typeof PixelSampleSchema>;
 export type SampleAllResponse = z.infer<typeof SampleAllResponseSchema>;
+export type MultiElementSampleResponse = z.infer<typeof MultiElementSampleResponseSchema>;
 export type MapsSummary = z.infer<typeof MapsSummarySchema>;
 
 export type ObservationSort =

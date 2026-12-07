@@ -12,7 +12,17 @@ from typing import Any
 import numpy as np
 import rasterio
 from app.core.config import get_settings
-from app.core.constants import PRADAN_ACKNOWLEDGEMENT
+from app.core.constants import (
+    AL_UPPER_CAP_WT_PCT,
+    BOUNDARY_MATCH_EPSILON,
+    FE_LOWER_FLOOR_WT_PCT,
+    FE_UPPER_CAP_WT_PCT,
+    PRADAN_ACKNOWLEDGEMENT,
+    PRADAN_SOURCE_ARCHIVE,
+    REPRESENTATION_NUMERIC_ABUNDANCE,
+    REPRESENTATION_NUMERIC_RATIO,
+    REPRESENTATION_RGBA_DISPLAY,
+)
 from app.db.models import RasterProductModel
 from app.repositories.maps import MapRepository
 from app.schemas.map import (
@@ -20,6 +30,7 @@ from app.schemas.map import (
     MapLegendOut,
     MapResolutionOut,
     MapsSummaryOut,
+    MultiElementSampleOut,
     PixelCoordinateOut,
     PixelSampleOut,
     RasterArtifactOut,
@@ -194,29 +205,50 @@ class MapService:
                 pass
         # Fallback cleanly constructed from persisted DB metadata (still zero fake ticks)
         is_ratio = row.map_kind == "elemental_ratio"
+        obs_period = (
+            f"{row.start_time[:10]} to {row.end_time[:10]}"
+            if row.start_time and row.end_time
+            else None
+        )
+        stretch_label = (
+            "2nd-98th percentile linear display stretch (visual only)"
+            if row.numeric_values_available
+            else "Source RGBA display palette"
+        )
         return MapLegendOut(
             product_id=row.product_id,
+            element=row.element,
             display_name=row.display_name,
             map_kind=row.map_kind,
             is_ratio=is_ratio,
             unit=row.unit,
             numeric_values_available=row.numeric_values_available,
-            colormap="plasma" if is_ratio else "source_rgba",
-            normalization=(
-                "2nd-98th percentile linear display stretch (visual only)"
+            version=row.product_version,
+            observation_period=obs_period,
+            colormap=(
+                "plasma"
                 if is_ratio
-                else "Source RGBA display palette"
+                else ("viridis" if row.numeric_values_available else "source_rgba")
             ),
+            normalization=stretch_label,
+            display_stretch_method=stretch_label,
             display_min=row.display_min,
             display_max=row.display_max,
             valid_min=row.valid_min,
             valid_max=row.valid_max,
             ticks=[],
+            tick_labels=[],
             nodata_label=(
                 f"Transparent (nodata = {row.nodata_value})"
                 if row.nodata_value is not None
                 else "Transparent (Alpha = 0)"
             ),
+            nodata_explanation=(
+                f"Transparent pixels mark nodata ({row.nodata_value}), never 0.0 abundance."
+                if row.nodata_value is not None
+                else "Transparent pixels (Alpha = 0) mark missing coverage, never 0.0 abundance."
+            ),
+            saturation_warning=row.range_warning,
             disclaimer="Visual normalization is for display only; values reflect source pixels.",
         )
 
@@ -234,6 +266,90 @@ class MapService:
             row, tif_path, latitude, longitude, self._acknowledgement()
         )
 
+    def sample_elements(
+        self, latitude: float, longitude: float, version: str = "v1"
+    ) -> MultiElementSampleOut:
+        rows = self.repo.list_raster_products(active_only=True)
+        ack = self._acknowledgement()
+        canonical_order = ["Al", "Fe", "Mg", "Na", "Si"]
+        rank = {el: idx for idx, el in enumerate(canonical_order)}
+        matching = [
+            r
+            for r in rows
+            if r.representation_kind == REPRESENTATION_NUMERIC_ABUNDANCE
+            and r.product_version == version
+        ]
+        matching.sort(key=lambda r: rank.get(r.element or "", 99))
+
+        samples: list[PixelSampleOut] = []
+        available_elements: list[str] = []
+        present_elements = {r.element for r in matching}
+        missing_elements = [el for el in canonical_order if el not in present_elements]
+        collected_warnings: list[str] = []
+
+        for row in matching:
+            elem_label = row.element or row.product_id
+            tif_path = self._source_tif_path(row)
+            if tif_path is None:
+                sample = self._build_sample_out(
+                    row=row,
+                    latitude=latitude,
+                    longitude=longitude,
+                    acknowledgement=ack,
+                    pixel=None,
+                    in_coverage=False,
+                    valid=False,
+                    status="raster_file_unavailable",
+                    warning="Source GeoTIFF file is absent from local data/raw directory.",
+                )
+            else:
+                sample = self._sample_product_window(row, tif_path, latitude, longitude, ack)
+            samples.append(sample)
+            if sample.valid and sample.value is not None:
+                available_elements.append(elem_label)
+            else:
+                missing_elements.append(elem_label)
+            for w in sample.warnings:
+                if w not in collected_warnings:
+                    collected_warnings.append(w)
+
+        comparability_warning = (
+            "Independent native-grid sampling: Al, Fe, Mg, Na and Si V1 products represent "
+            "derived orbital abundance estimates over overlapping but non-identical observation "
+            "periods (they were not acquired simultaneously), omit O, Ca, Ti and minor elements "
+            "(never normalized to 100 wt%), and supply no per-pixel uncertainty or quality flags."
+        )
+        na_warning = (
+            "Na V1 spatial & epoch difference: ch2_cla_l2_map_na_v1 occupies a shifted 1000x2000 "
+            "affine grid and shorter window (2021-04-01 to 2022-05-31) than Al/Fe/Mg/Si "
+            "(2021-04-01 to 2022-08-31); Na is sampled strictly via its own affine transform "
+            "without resampling or index reuse."
+        )
+        if not matching:
+            collected_warnings.append(
+                f"No active numeric elemental abundance products found for version '{version}'."
+            )
+
+        return MultiElementSampleOut(
+            requested_coordinate=RequestedCoordinateOut(
+                latitude=latitude,
+                longitude=longitude,
+                latitude_convention="planetocentric_-90_to_90_deg",
+                longitude_convention="planetocentric_east_positive_-180_to_180_deg",
+            ),
+            version=version,
+            elements=samples,
+            available_elements=available_elements,
+            missing_elements=sorted(missing_elements, key=lambda el: rank.get(el, 99)),
+            all_elements_available=set(available_elements) == set(canonical_order),
+            uncertainty_available=False,
+            quality_flags_available=False,
+            cross_product_comparability_warning=comparability_warning,
+            na_grid_epoch_warning=na_warning,
+            warnings=collected_warnings,
+            acknowledgement=ack,
+        )
+
     def sample_all_layers(self, latitude: float, longitude: float) -> SampleAllResponse:
         rows = self.repo.list_raster_products(active_only=True)
         ack = self._acknowledgement()
@@ -244,35 +360,15 @@ class MapService:
             if tif_path is None:
                 missing_rasters += 1
                 samples.append(
-                    PixelSampleOut(
-                        product_id=row.product_id,
-                        display_name=row.display_name,
-                        map_kind=row.map_kind,
-                        element=row.element,
-                        requested_coordinate=RequestedCoordinateOut(
-                            latitude=latitude,
-                            longitude=longitude,
-                            latitude_convention=row.latitude_convention,
-                            longitude_convention=row.longitude_convention,
-                        ),
+                    self._build_sample_out(
+                        row=row,
+                        latitude=latitude,
+                        longitude=longitude,
+                        acknowledgement=ack,
                         pixel=None,
                         in_coverage=False,
                         valid=False,
                         status="raster_file_unavailable",
-                        value=None,
-                        auxiliary_band_value=None,
-                        auxiliary_band_note=None,
-                        raw_rgba=None,
-                        numeric_values_available=row.numeric_values_available,
-                        unit=row.unit,
-                        resolution=MapResolutionOut(
-                            pixel_size_x=row.pixel_size_x,
-                            pixel_size_y=row.pixel_size_y,
-                        ),
-                        alignment_group=row.alignment_group,
-                        checksum_sha256=row.checksum_sha256,
-                        source_filename=row.source_filename,
-                        acknowledgement=ack,
                         warning="Source GeoTIFF file is absent from local data/raw directory.",
                     )
                 )
@@ -282,9 +378,11 @@ class MapService:
         notes = [
             "Each layer is sampled on its own native affine transform and resolution without "
             "cross-grid interpolation.",
-            "L2 v2 abundance GeoTIFFs (Al, Fe, Mg, Na, Si; 3000x3000) store pre-rendered RGBA "
+            "L2 V1 abundance GeoTIFFs (Al, Fe, Mg, Na, Si; 1000x2000 Float32) return exact Band-1 "
+            "wt% values; Na uses its own shifted affine transform.",
+            "L2 V2 abundance GeoTIFFs (Al, Fe, Mg, Na, Si; 3000x3000) store pre-rendered RGBA "
             "colors without wt% LUT metadata, so valid coverage reports value=null.",
-            "L1.5 combined ratio GeoTIFFs (Al/Si, Mg/Al; 1024x2048) return exact float32 Band-1 "
+            "L1.5 combined ratio GeoTIFFs (Al/Si, Mg/Al; 1024x2048) return exact Float32 Band-1 "
             "line intensity ratios.",
         ]
         if missing_rasters > 0:
@@ -311,9 +409,16 @@ class MapService:
         active = [r for r in all_rows if r.validation_status in ("valid", "valid_with_warnings")]
         rejected = len(all_rows) - len(active)
 
+        numeric_v1 = [
+            r for r in active if r.representation_kind == REPRESENTATION_NUMERIC_ABUNDANCE
+        ]
+        visual_v2 = [r for r in active if r.representation_kind == REPRESENTATION_RGBA_DISPLAY]
+        ratio_prods = [r for r in active if r.representation_kind == REPRESENTATION_NUMERIC_RATIO]
+
         elements = sorted(
             {r.element for r in active if r.map_kind == "elemental_abundance" and r.element}
         )
+        numeric_elements = sorted({r.element for r in numeric_v1 if r.element})
         ratios = sorted(
             {r.element for r in active if r.map_kind == "elemental_ratio" and r.element}
         )
@@ -332,22 +437,52 @@ class MapService:
         for r in active:
             alignment_groups.setdefault(r.alignment_group, []).append(r.product_id)
 
-        ml_ready, ml_reasons = self._read_ml_readiness(active, alignment_groups)
+        version_roles = {
+            "v1_abundance": "Numeric abundance — V1",
+            "v2_abundance": "Latest visual map — V2",
+            "v1_ratio_l1_5": "Numeric line-intensity ratio — V1.5",
+        }
+        period_groups = {
+            "v1_numeric_al_fe_mg_si": [r for r in numeric_v1 if r.element != "Na"],
+            "v1_numeric_na": [r for r in numeric_v1 if r.element == "Na"],
+            "v2_visual_rgba": visual_v2,
+            "v1_5_numeric_ratios": ratio_prods,
+        }
+        date_ranges_by_group = {
+            key: "; ".join(sorted({f"{r.start_time[:10]} to {r.end_time[:10]}" for r in group
+                                   if r.start_time and r.end_time}))
+            for key, group in period_groups.items()
+        }
+
+        ml_ready, ml_executed, ml_reasons, ml_tiers = self._read_ml_readiness(
+            active, alignment_groups
+        )
         return MapsSummaryOut(
             active_layer_count=len(active),
             rejected_layer_count=rejected,
+            numeric_abundance_layers_available=len(numeric_v1) > 0,
+            numeric_elements_available=numeric_elements,
+            numeric_v1_layer_count=len(numeric_v1),
+            visual_v2_layer_count=len(visual_v2),
+            numeric_ratio_layer_count=len(ratio_prods),
             elements_available=elements,
             ratios_available=ratios,
             total_valid_pixels=sum(r.valid_pixel_count for r in active),
             coverage_by_layer=coverage_by_layer,
             versions=versions,
+            version_roles=version_roles,
+            date_ranges_by_group=date_ranges_by_group,
             units=units,
             validation_warnings=warnings,
             alignment_groups=alignment_groups,
             ml_sample_ready=ml_ready,
-            ml_sample_status="ready" if ml_ready else "withheld_scientific_guard",
+            ml_executed=ml_executed,
+            ml_sample_status=(
+                "feasible_tiered_not_executed" if ml_ready else "withheld_scientific_guard"
+            ),
             ml_readiness_reasons=ml_reasons,
-            source_archive=ds.source_archive if ds else None,
+            ml_readiness_tiers=ml_tiers,
+            source_archive=ds.source_archive if ds else PRADAN_SOURCE_ARCHIVE,
             acknowledgement=self._acknowledgement(),
         )
 
@@ -355,33 +490,43 @@ class MapService:
         self,
         active: list[RasterProductModel],
         alignment_groups: dict[str, list[str]],
-    ) -> tuple[bool, list[str]]:
+    ) -> tuple[bool, bool, list[str], dict[str, Any]]:
         report_path = self.settings.pradan_processed_maps_dir / "ml_readiness_report.json"
         if report_path.is_file():
             try:
                 data = json.loads(report_path.read_text(encoding="utf-8"))
-                return bool(data.get("ml_sample_ready", False)), list(data.get("reasons", []))
+                return (
+                    bool(data.get("ml_sample_ready", False)),
+                    bool(data.get("ml_executed", False)),
+                    list(data.get("reasons", [])),
+                    dict(data.get("tiers", {})),
+                )
             except ValueError:
                 pass
+        numeric_v1 = [
+            r for r in active if r.representation_kind == REPRESENTATION_NUMERIC_ABUNDANCE
+        ]
         reasons: list[str] = []
-        if any(not r.numeric_values_available for r in active):
+        if not numeric_v1:
             reasons.append(
                 "Active L2 elemental layers are RGBA display GeoTIFFs lacking scalar wt% values."
             )
         if len(alignment_groups) > 1:
             reasons.append(
-                "Active products occupy multiple distinct raster grids/epochs and cannot be joined."
+                "Active products occupy multiple distinct raster grids and cannot be raw-joined."
             )
-        return len(reasons) == 0 and len(active) > 0, reasons
+        return len(numeric_v1) >= 2, False, reasons, {}
 
     def _source_tif_path(self, row: RasterProductModel) -> Path | None:
-        try:
-            candidate = resolve_safe_under(
-                self.settings.pradan_raw_maps_dir, row.source_path_reference
-            )
-        except PermissionError:
-            return None
-        return candidate if candidate.is_file() else None
+        search_roots = [*self.settings.pradan_raw_map_dirs, self.settings.pradan_raw_root_dir]
+        for root in search_roots:
+            try:
+                candidate = resolve_safe_under(root, row.source_path_reference)
+            except PermissionError:
+                continue
+            if candidate.is_file():
+                return candidate
+        return None
 
     def _sample_product_window(
         self,
@@ -391,14 +536,6 @@ class MapService:
         longitude: float,
         acknowledgement: str,
     ) -> PixelSampleOut:
-        req = RequestedCoordinateOut(
-            latitude=latitude,
-            longitude=longitude,
-            latitude_convention=row.latitude_convention,
-            longitude_convention=row.longitude_convention,
-        )
-        res_out = MapResolutionOut(pixel_size_x=row.pixel_size_x, pixel_size_y=row.pixel_size_y)
-
         # Quick outer bounds rejection before affine inversion
         out_of_bounds = (
             longitude < row.bounds_west
@@ -409,27 +546,15 @@ class MapService:
         if out_of_bounds and not (
             longitude == row.bounds_east or latitude == row.bounds_south
         ):
-            return PixelSampleOut(
-                product_id=row.product_id,
-                display_name=row.display_name,
-                map_kind=row.map_kind,
-                element=row.element,
-                requested_coordinate=req,
+            return self._build_sample_out(
+                row=row,
+                latitude=latitude,
+                longitude=longitude,
+                acknowledgement=acknowledgement,
                 pixel=None,
                 in_coverage=False,
                 valid=False,
                 status="outside_coverage",
-                value=None,
-                auxiliary_band_value=None,
-                auxiliary_band_note=None,
-                raw_rgba=None,
-                numeric_values_available=row.numeric_values_available,
-                unit=row.unit,
-                resolution=res_out,
-                alignment_group=row.alignment_group,
-                checksum_sha256=row.checksum_sha256,
-                source_filename=row.source_filename,
-                acknowledgement=acknowledgement,
                 warning=(
                     f"Requested coordinate ({latitude:.4f} deg, {longitude:.4f} deg) lies "
                     f"outside layer bounds [{row.bounds_west:.4f}, {row.bounds_east:.4f}] x "
@@ -451,27 +576,15 @@ class MapService:
             px_row = hdr["height"] - 1
 
         if col < 0 or col >= hdr["width"] or px_row < 0 or px_row >= hdr["height"]:
-            return PixelSampleOut(
-                product_id=row.product_id,
-                display_name=row.display_name,
-                map_kind=row.map_kind,
-                element=row.element,
-                requested_coordinate=req,
+            return self._build_sample_out(
+                row=row,
+                latitude=latitude,
+                longitude=longitude,
+                acknowledgement=acknowledgement,
                 pixel=None,
                 in_coverage=False,
                 valid=False,
                 status="outside_coverage",
-                value=None,
-                auxiliary_band_value=None,
-                auxiliary_band_note=None,
-                raw_rgba=None,
-                numeric_values_available=row.numeric_values_available,
-                unit=row.unit,
-                resolution=res_out,
-                alignment_group=row.alignment_group,
-                checksum_sha256=row.checksum_sha256,
-                source_filename=row.source_filename,
-                acknowledgement=acknowledgement,
                 warning="Requested coordinate maps outside raster dimensions.",
             )
 
@@ -483,50 +596,28 @@ class MapService:
                 rgba_vals = [int(src.read(b, window=win)[0, 0]) for b in range(1, 5)]
                 alpha = rgba_vals[3]
                 if alpha == 0:
-                    return PixelSampleOut(
-                        product_id=row.product_id,
-                        display_name=row.display_name,
-                        map_kind=row.map_kind,
-                        element=row.element,
-                        requested_coordinate=req,
+                    return self._build_sample_out(
+                        row=row,
+                        latitude=latitude,
+                        longitude=longitude,
+                        acknowledgement=acknowledgement,
                         pixel=pixel_coord,
                         in_coverage=True,
                         valid=False,
                         status="nodata",
-                        value=None,
-                        auxiliary_band_value=None,
-                        auxiliary_band_note=None,
                         raw_rgba=rgba_vals,
-                        numeric_values_available=False,
-                        unit=row.unit,
-                        resolution=res_out,
-                        alignment_group=row.alignment_group,
-                        checksum_sha256=row.checksum_sha256,
-                        source_filename=row.source_filename,
-                        acknowledgement=acknowledgement,
                         warning="No valid derived measurement at this pixel (Alpha = 0).",
                     )
-                return PixelSampleOut(
-                    product_id=row.product_id,
-                    display_name=row.display_name,
-                    map_kind=row.map_kind,
-                    element=row.element,
-                    requested_coordinate=req,
+                return self._build_sample_out(
+                    row=row,
+                    latitude=latitude,
+                    longitude=longitude,
+                    acknowledgement=acknowledgement,
                     pixel=pixel_coord,
                     in_coverage=True,
                     valid=True,
                     status="display_only_rgba",
-                    value=None,
-                    auxiliary_band_value=None,
-                    auxiliary_band_note=None,
                     raw_rgba=rgba_vals,
-                    numeric_values_available=False,
-                    unit=row.unit,
-                    resolution=res_out,
-                    alignment_group=row.alignment_group,
-                    checksum_sha256=row.checksum_sha256,
-                    source_filename=row.source_filename,
-                    acknowledgement=acknowledgement,
                     warning=(
                         "Valid pixel coverage confirmed, but PRADAN v2 GeoTIFF encodes "
                         "pre-rendered RGBA colors without scalar wt% calibration metadata; "
@@ -539,27 +630,15 @@ class MapService:
             raw_val = float(arr1.data[0, 0])
             scaled_val = raw_val * hdr["scale"] + hdr["offset"]
             if is_masked or not math.isfinite(scaled_val):
-                return PixelSampleOut(
-                    product_id=row.product_id,
-                    display_name=row.display_name,
-                    map_kind=row.map_kind,
-                    element=row.element,
-                    requested_coordinate=req,
+                return self._build_sample_out(
+                    row=row,
+                    latitude=latitude,
+                    longitude=longitude,
+                    acknowledgement=acknowledgement,
                     pixel=pixel_coord,
                     in_coverage=True,
                     valid=False,
                     status="nodata",
-                    value=None,
-                    auxiliary_band_value=None,
-                    auxiliary_band_note=None,
-                    raw_rgba=None,
-                    numeric_values_available=True,
-                    unit=row.unit,
-                    resolution=res_out,
-                    alignment_group=row.alignment_group,
-                    checksum_sha256=row.checksum_sha256,
-                    source_filename=row.source_filename,
-                    acknowledgement=acknowledgement,
                     warning=f"No valid derived measurement at pixel (nodata = {row.nodata_value}).",
                 )
 
@@ -576,12 +655,18 @@ class MapService:
                             "(not confirmed as uncertainty in XML)."
                         )
 
-            return PixelSampleOut(
-                product_id=row.product_id,
-                display_name=row.display_name,
-                map_kind=row.map_kind,
-                element=row.element,
-                requested_coordinate=req,
+            boundary_warning = _detect_boundary_warning(row, scaled_val)
+            warnings: list[str] = [boundary_warning] if boundary_warning else []
+            if row.representation_kind == REPRESENTATION_NUMERIC_ABUNDANCE:
+                warnings.append(
+                    "No per-pixel uncertainty or verified quality-flag band supplied in V1 file."
+                )
+
+            return self._build_sample_out(
+                row=row,
+                latitude=latitude,
+                longitude=longitude,
+                acknowledgement=acknowledgement,
                 pixel=pixel_coord,
                 in_coverage=True,
                 valid=True,
@@ -589,16 +674,83 @@ class MapService:
                 value=scaled_val,
                 auxiliary_band_value=aux_val,
                 auxiliary_band_note=aux_note,
-                raw_rgba=None,
-                numeric_values_available=True,
-                unit=row.unit,
-                resolution=res_out,
-                alignment_group=row.alignment_group,
-                checksum_sha256=row.checksum_sha256,
-                source_filename=row.source_filename,
-                acknowledgement=acknowledgement,
-                warning=None,
+                warning=boundary_warning,
+                warnings=warnings,
+                boundary_warning=boundary_warning,
             )
+
+    @staticmethod
+    def _build_sample_out(
+        *,
+        row: RasterProductModel,
+        latitude: float,
+        longitude: float,
+        acknowledgement: str,
+        pixel: PixelCoordinateOut | None,
+        in_coverage: bool,
+        valid: bool,
+        status: str,
+        value: float | None = None,
+        auxiliary_band_value: float | None = None,
+        auxiliary_band_note: str | None = None,
+        raw_rgba: list[int] | None = None,
+        warning: str | None = None,
+        warnings: list[str] | None = None,
+        boundary_warning: str | None = None,
+    ) -> PixelSampleOut:
+        combined_warnings = list(warnings or [])
+        if warning and warning not in combined_warnings:
+            combined_warnings.insert(0, warning)
+        return PixelSampleOut(
+            product_id=row.product_id,
+            display_name=row.display_name,
+            map_kind=row.map_kind,
+            representation_kind=row.representation_kind,
+            element=row.element,
+            processing_level=row.processing_level,
+            version=row.product_version,
+            observation_start=row.start_time,
+            observation_end=row.end_time,
+            requested_coordinate=RequestedCoordinateOut(
+                latitude=latitude,
+                longitude=longitude,
+                latitude_convention=row.latitude_convention,
+                longitude_convention=row.longitude_convention,
+            ),
+            pixel=pixel,
+            in_coverage=in_coverage,
+            valid=valid,
+            status=status,
+            value=value,
+            auxiliary_band_value=auxiliary_band_value,
+            auxiliary_band_note=auxiliary_band_note,
+            raw_rgba=raw_rgba,
+            numeric_values_available=row.numeric_values_available,
+            uncertainty_available=bool(row.uncertainty_available),
+            quality_flags_available=bool(row.quality_flags_available),
+            unit=row.unit,
+            resolution=MapResolutionOut(
+                pixel_size_x=row.pixel_size_x,
+                pixel_size_y=row.pixel_size_y,
+            ),
+            grid_id=row.grid_id,
+            alignment_group=row.alignment_group,
+            checksum_sha256=row.checksum_sha256,
+            source_filename=row.source_filename,
+            acknowledgement=acknowledgement,
+            warning=warning,
+            warnings=combined_warnings,
+            boundary_warning=boundary_warning,
+            provenance={
+                "source_archive": PRADAN_SOURCE_ARCHIVE,
+                "source_path_reference": row.source_path_reference,
+                "source_filename": row.source_filename,
+                "xml_filename": row.xml_filename,
+                "checksum_sha256": row.checksum_sha256,
+                "grid_id": row.grid_id,
+                "scientific_role": row.scientific_role,
+            },
+        )
 
     @staticmethod
     def _to_summary(row: RasterProductModel, acknowledgement: str) -> RasterLayerSummaryOut:
@@ -607,11 +759,17 @@ class MapService:
             product_id=row.product_id,
             display_name=row.display_name,
             map_kind=row.map_kind,
+            representation_kind=row.representation_kind,
+            scientific_role=row.scientific_role,
             element=row.element,
             numerator_element=row.numerator_element,
             denominator_element=row.denominator_element,
             unit=row.unit,
             numeric_values_available=row.numeric_values_available,
+            uncertainty_available=bool(row.uncertainty_available),
+            quality_flags_available=bool(row.quality_flags_available),
+            range_warning=row.range_warning,
+            source_directory_kind=row.source_directory_kind,
             version=row.product_version,
             processing_level=row.processing_level,
             start_time=row.start_time,
@@ -629,10 +787,37 @@ class MapService:
             valid_range=ValueRangeOut(min=row.valid_min, max=row.valid_max),
             display_range=ValueRangeOut(min=row.display_min, max=row.display_max),
             coverage_percentage=row.coverage_percentage,
+            grid_id=row.grid_id,
             alignment_group=row.alignment_group,
+            requires_resampling_for_joint_analysis=bool(
+                row.requires_resampling_for_joint_analysis
+            ),
             validation_status=row.validation_status,
             acknowledgement=acknowledgement,
         )
+
+
+def _detect_boundary_warning(row: RasterProductModel, value: float) -> str | None:
+    if row.representation_kind != REPRESENTATION_NUMERIC_ABUNDANCE:
+        return None
+    elem = (row.element or "").strip()
+    if elem == "Al" and abs(value - AL_UPPER_CAP_WT_PCT) <= BOUNDARY_MATCH_EPSILON:
+        return (
+            "Al upper boundary notice: value reaches 20.0 wt%, the observed upper ceiling of "
+            "the CLASS V1 Al map (possible saturation capping; pixel remains valid)."
+        )
+    if elem == "Fe":
+        if abs(value - FE_LOWER_FLOOR_WT_PCT) <= BOUNDARY_MATCH_EPSILON:
+            return (
+                "Fe lower boundary notice: value reaches 1.0 wt%, the observed lower floor of "
+                "the CLASS V1 Fe map (possible floor clamping; pixel remains valid)."
+            )
+        if abs(value - FE_UPPER_CAP_WT_PCT) <= BOUNDARY_MATCH_EPSILON:
+            return (
+                "Fe upper boundary notice: value reaches 20.0 wt%, the observed upper ceiling of "
+                "the CLASS V1 Fe map (possible saturation capping; pixel remains valid)."
+            )
+    return None
 
 
 def _parse_json_list(raw: str) -> list[str]:

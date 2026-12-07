@@ -11,11 +11,11 @@ export interface QualityBadgeDefinition {
 export function buildLayerQualityBadges(layer: RasterLayerSummary): QualityBadgeDefinition[] {
   const badges: QualityBadgeDefinition[] = [
     {
-      key: `level-${layer.processing_level}`,
-      label: layer.processing_level,
+      key: `level-${layer.processing_level}-${layer.version}`,
+      label: `${layer.processing_level} ${layer.version.toUpperCase()}`,
       tone: 'neutral',
       kind: 'level',
-      description: `Processing level ${layer.processing_level} derived Chandrayaan-2 CLASS product.`,
+      description: `${layer.scientific_role ?? `Processing level ${layer.processing_level}`} (${layer.start_time?.slice(0, 10) ?? '—'} to ${layer.end_time?.slice(0, 10) ?? '—'}).`,
     },
   ];
 
@@ -26,6 +26,15 @@ export function buildLayerQualityBadges(layer: RasterLayerSummary): QualityBadge
       tone: 'cyan',
       kind: 'ratio',
       description: 'Genuine dimensionless Band-1 line-intensity ratio from Float32 raster.',
+    });
+  } else if (layer.numeric_values_available && layer.map_kind === 'elemental_abundance') {
+    badges.push({
+      key: 'numeric-wt-pct',
+      label: 'Numeric wt% (V1)',
+      tone: 'emerald',
+      kind: 'covered',
+      description:
+        'Genuine Band-1 Float32 wt% values extracted from source GeoTIFF (no per-pixel uncertainty/quality band).',
     });
   } else {
     badges.push({
@@ -44,7 +53,8 @@ export function buildSampleQualityBadges(
   sample: Pick<
     PixelSample,
     'status' | 'in_coverage' | 'valid' | 'numeric_values_available' | 'auxiliary_band_value'
-  >,
+  > &
+    Partial<Pick<PixelSample, 'map_kind' | 'boundary_warning'>>,
 ): QualityBadgeDefinition[] {
   const badges: QualityBadgeDefinition[] = [];
 
@@ -56,13 +66,33 @@ export function buildSampleQualityBadges(
       kind: 'covered',
       description: 'Source raster indicates valid measured coverage at this coordinate.',
     });
-    badges.push({
-      key: 'numeric-ratio',
-      label: 'Numeric ratio',
-      tone: 'cyan',
-      kind: 'ratio',
-      description: 'Genuine dimensionless Band-1 line-intensity ratio.',
-    });
+    if (sample.map_kind === 'elemental_abundance') {
+      badges.push({
+        key: 'numeric-wt-pct',
+        label: 'Numeric wt% (V1)',
+        tone: 'emerald',
+        kind: 'ratio',
+        description:
+          'Reported Float32 wt% value from source Band 1; no per-pixel uncertainty or quality flags supplied.',
+      });
+    } else {
+      badges.push({
+        key: 'numeric-ratio',
+        label: 'Numeric ratio',
+        tone: 'cyan',
+        kind: 'ratio',
+        description: 'Genuine dimensionless Band-1 line-intensity ratio.',
+      });
+    }
+    if (sample.boundary_warning) {
+      badges.push({
+        key: 'boundary-warning',
+        label: 'Observed range boundary',
+        tone: 'amber',
+        kind: 'withheld',
+        description: sample.boundary_warning,
+      });
+    }
   } else if (sample.status === 'display_only_rgba') {
     badges.push({
       key: 'covered',
