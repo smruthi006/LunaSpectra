@@ -29,12 +29,15 @@ async def lifespan(_app: FastAPI):
     configure_logging(settings.log_level)
     logger = logging.getLogger("lunaspectra.startup")
     initialize_database()
-    if not settings.pradan_raw_maps_dir.is_dir():
-        logger.info("Optional PRADAN raw raster directory is absent (non-fatal startup).")
+    raw_dirs = [d for d in settings.pradan_raw_map_dirs if d.is_dir()]
+    if not raw_dirs:
+        logger.info("Optional PRADAN raw raster directories are absent (non-fatal startup).")
     else:
-        tif_count = len(list(settings.pradan_raw_maps_dir.glob("*.tif")))
+        tif_count = sum(len(list(d.glob("*.tif"))) for d in raw_dirs)
         logger.info(
-            "Detected %d raw PRADAN GeoTIFF file(s) in configured raw directory.", tif_count
+            "Detected %d raw PRADAN GeoTIFF file(s) across %d configured directory(ies).",
+            tif_count,
+            len(raw_dirs),
         )
     if not settings.pradan_processed_maps_dir.is_dir():
         logger.info("PRADAN processed web-map artifacts directory not yet populated.")

@@ -577,6 +577,31 @@
 
 ---
 
+## Phase 3D: implemented PRADAN raster API
+
+The live API supplies 12 active products: five numeric V1 elemental abundance maps, five display-only V2 RGBA maps and two numeric L1.5 ratios. These mission-derived raster endpoints are separate from the proposed endpoints and illustrative synthetic examples above.
+
+| GET route | Result |
+| --- | --- |
+| `/api/v1/health` | Service and active-dataset health |
+| `/api/v1/maps` | Active layers, numeric capability, version, role, dates, grid, bounds and provenance |
+| `/api/v1/maps/summary` | Counts by product role, coverage, actual observation periods and Phase 4 readiness (no ML executed) |
+| `/api/v1/maps/sample-elements?latitude=29.20853&longitude=-60.48671&version=v1` | Independently sampled Al, Fe, Mg, Na and Si profile |
+| `/api/v1/maps/sample-all?latitude=29.20853&longitude=-60.48671` | Samples across all active layers, retaining incompatible units and V2 withheld values |
+| `/api/v1/maps/{map_id}` | Detailed product metadata, validation and provenance |
+| `/api/v1/maps/{map_id}/image?variant=overlay` | Transparent PNG (`preview` also supported); ETag/304 caching |
+| `/api/v1/maps/{map_id}/legend` | Source range, application display stretch, genuine numeric ticks or V2 visual-only label |
+| `/api/v1/maps/{map_id}/sample?latitude=29.20853&longitude=-60.48671` | Native-grid source-pixel sample |
+| `/api/v1/map/availability` | Geospatial availability without fabricated Mendeley coordinates |
+
+`sample-elements`, `sample-all` and `summary` are registered before `/maps/{map_id}`. Latitude is planetocentric lunar degrees in `[-90, 90]`; longitude is east-positive in `[-180, 180]`. Invalid or missing coordinates return 422. `version` defaults to `v1` and must match `^v[0-9]+$`. A well-formed version without numeric elemental products returns an empty profile with all five canonical elements missing; it never converts V2 RGB colours to wt%. Unknown map IDs return 404.
+
+The multi-element response contains `requested_coordinate`, `version`, `elements`, `available_elements`, `missing_elements`, `all_elements_available`, uncertainty/quality availability, `na_grid_epoch_warning`, `cross_product_comparability_warning`, warnings and acknowledgement. Each element retains its own source filename and SHA-256, native row/column, grid, resolution, version, observation start/end, unit, value, status, coverage, boundary warning and provenance. Missing/inactive products count as missing, not as an apparently complete partial profile.
+
+V1 values are unchanged Band-1 Float32 wt% reads. Nodata 0.0, nonfinite values and outside coverage return `value: null`. Na uses its own shifted affine transform; it never reuses another element's row/column. V2 returns a null scalar value, with `display_only` status where covered. Numeric ratios retain their ratio units and are not abundances. Potential Al/Fe floor/cap warnings are attached only to applicable valid samples. No per-pixel uncertainty or verified quality flags are invented.
+
+At the example coordinate, Al/Fe/Mg/Na/Si return approximately `8.768030`, `19.939150`, `6.508770`, `0.345490`, `17.287560` wt%, respectively. Direct Rasterio reads match the full returned values exactly. See [Phase 3D validation](PHASE3D_VALIDATION.md) for reproducibility, evidence and limitations.
+
 ## 4. Related Documents
 
 - [System Architecture](SYSTEM_ARCHITECTURE.md)

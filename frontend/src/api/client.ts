@@ -34,7 +34,7 @@ export interface ApiFetchOptions {
 
 export async function apiFetch<T>(
   path: string,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   options: ApiFetchOptions = {},
 ): Promise<T> {
   const timeoutMs = options.timeoutMs ?? 12000;

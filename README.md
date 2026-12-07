@@ -28,7 +28,7 @@
 ---
 
 > [!NOTE]
-> **Project Phase Notice (Phases 1, 2, 3B & 3C Implemented):** LunaSpectra is in **Active Development**. The **Phase 1 Mendeley backend** (`DOI: 10.17632/6mmd96j5bg.1`), **Phase 2 React explorer** (`frontend/`), **Phase 3B PRADAN CLASS derived GeoTIFF ingestion**, and **Phase 3C interactive 3D Lunar Globe + 2D Leaflet `CRS.Simple` Lunar Explorer** (`7` active layers: `Al`, `Fe`, `Mg`, `Na`, `Si`, `Al/Si`, `Mg/Al`) are implemented and verified against automated test/lint/typecheck/build suites (`48` frontend tests, `16` backend tests). **Phase 3C live Chrome checks and genuine screenshots are complete; see [validation evidence](docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md#8-phase-3c-validation-evidence).** **Unsupervised ML pipelines** remain **Deferred/Planned** (`ml_sample_ready: false`).
+> **Project Phase Notice (through Phase 3D):** The real-data backend and 2D/3D explorer now integrate **12 PRADAN products**: five numeric V1 elemental-abundance maps (`wt%`), five visual-only V2 overlays, and two numeric X-ray line-intensity ratios. The suites pass **19 backend tests and 54 frontend tests**, with lint, typecheck, build and formatting checks. See [Phase 3D validation](docs/PHASE3D_VALIDATION.md) for pipeline, API and live-browser evidence. Phase 4 input readiness is assessed; **no ML has run**. V1 estimates have no per-pixel uncertainties or verified quality flags, and Na requires explicit alignment for joint analysis.
 
 ---
 
@@ -269,7 +269,7 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 | **Observations (`/observations`)** | **Implemented (Phase 2)** | Filterable/sortable observation registry linked directly to `/api/v1/observations` |
 | **Observation Detail (`/observations/:id`)** | **Implemented (Phase 2)** | Acquisition metadata, XSM solar context, native-axis spectrum explorer, asymmetric abundance uncertainty chart, line-flux table, and SHA-256 provenance |
 | **Compare (`/compare`)** | **Implemented (Phase 2)** | Side-by-side comparison with strict missing-abundance, multi-row source, and incompatible-unit guards |
-| **Lunar Explorer (`/explorer`)** | **Implemented (Phase 3B & 3C)** | Default interactive 3D Lunar Globe (NASA SVS CGI Moon Kit `lroc_color_2k.jpg`) + switchable 2D Leaflet (`CRS.Simple`) mode rendering 7 validated PRADAN CLASS layers (`Al, Fe, Mg, Na, Si` L2 overlays + `Al/Si, Mg/Al` L1.5 Float32 ratios), coordinate search & fly-to, presets, graticule, visualization modes, full-screen exploration, 5-entry session history, shareable URL state, quality badges, PNG export, and synchronized dual-globe comparison |
+| **Lunar Explorer (`/explorer`)** | **Implemented (Phases 3B–3D)** | NASA LROC textured 3D globe and 2D Leaflet (`CRS.Simple`) with 12 products: five numeric V1 wt% maps, five visual V2 overlays and two ratios. Native-grid sampling, five-element profiles, numeric legends, coordinate search, graticule, fullscreen, history, URL state, PNG/CSV/JSON export and guarded dual-globe comparison. |
 | **Methodology (`/methodology`)** | **Implemented (Phase 2 & 3B)** | Mendeley spectral pipeline, PRADAN GeoTIFF/PDS4 ingestion rules, nodata transparency, and deferred ML disclosures |
 | **Data Sources (`/sources`)** | **Implemented (Phase 2 & 3B)** | Required ISRO/ISSDC attribution, CC BY 4.0 vs. MIT license separation, and Mendeley vs. ISSDC/PRADAN archive provenance |
 
@@ -378,6 +378,7 @@ Phase 1 Mendeley observation endpoints and Phase 3B PRADAN raster map endpoints 
 | `GET` | `/api/v1/maps/{map_id}/legend` | **Implemented (Phase 3B)** | Unit, colormap, display/valid bounds, ticks, & nodata label |
 | `GET` | `/api/v1/maps/{map_id}/sample` | **Implemented (Phase 3B)** | Windowed pixel sampling at lunar `(latitude, longitude)` |
 | `GET` | `/api/v1/maps/sample-all` | **Implemented (Phase 3B)** | Sample all active layers cleanly on their native grids |
+| `GET` | `/api/v1/maps/sample-elements` | **Implemented (Phase 3D)** | Independently sample Al/Fe/Mg/Na/Si V1 wt%, with native grids, dates, missing-element and scientific warnings |
 | `GET` | `/api/v1/map/observations` | Proposed (Future tabular points) | GeoJSON `FeatureCollection` if geolocated point tables are added |
 | `GET` | `/api/v1/clusters` | Proposed (Phase 4+) | Cluster assignments & summary stats by `model_run_id` |
 | `GET` | `/api/v1/anomalies` | Proposed (Phase 4+) | Ranked/filtered anomalies by `model_run_id` |
@@ -496,10 +497,10 @@ gitGraph
 
 ## 22. Testing Strategy
 
-Automated test suites verify Phase 1 Mendeley pipelines, Phase 2 React views, and Phase 3B PRADAN raster ingestion/Leaflet mapping, while unsupervised ML suites remain planned:
+Automated suites verify Mendeley pipelines, React views and PRADAN numeric/visual integration through Phase 3D. Unsupervised ML remains planned. The current results are **19 backend tests and 54 frontend tests across 10 frontend suites**, with all required lint, type, build and format gates passing. See [validation evidence](docs/PHASE3D_VALIDATION.md).
 
-- **Backend & Pipeline Tests (`backend/tests/`, Implemented — `16` tests):** Covers Phase 1 FITS/ASCII parsing and observation endpoints plus Phase 3B PRADAN GeoTIFF/XML pairing, checksum/bounds/CRS guards, windowed statistics, deterministic PNG processing & SQLite idempotence, `/maps/*` routes, and path-traversal security (`pytest`, `ruff`, `mypy`).
-- **Frontend UI & Contract Tests (`frontend/src/test/`, Implemented — `48` tests across `9` suites):** `vitest` + React Testing Library + Zod runtime schema validation covering routing, accessibility, offline/validation error handling, spectral switching, asymmetric abundances, comparison guards, unavailable/WebGL fallbacks, spherical Three.js coordinate math & graticule alignment, coordinate search/fly-to, presets, visualization modes, fullscreen CSS/API behavior, session history, URL state, PNG export composition, quality badges, synchronized comparison globes, and human-readable scientific interpretation/glossary (`sampleInterpretation.test.tsx`).
+- **Backend & Pipeline Tests (`backend/tests/`):** FITS/ASCII parsing, GeoTIFF/XML validation, exact sampling, Na transforms, full-precision grid identity, missing products, boundary/nodata handling, deterministic processing, SQLite idempotence, route ordering and path traversal guards (`pytest`, `ruff`, `mypy`).
+- **Frontend UI & Contract Tests (`frontend/src/test/`):** Vitest, React Testing Library and Zod cover routing, schemas, unavailable values, spectra, 2D/3D controls, native-coordinate profiles, legends, exports, interpretation, history, URL state and V1/V2 comparison in both directions.
 - **ML Baselines Tests (Planned):** Deterministic clustering/anomaly runs across fixed seeds once aligned quantitative abundance features are verified.
 
 See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
@@ -514,7 +515,8 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 - [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Merged into `develop`)*
 - [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; live Chrome checks and genuine screenshots complete; submitted for review against develop)*
 - [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Planned)*
-- [ ] **Phase 4 — ML baselines (clustering & quality-aware anomaly detection)** *(Blocked on aligned quantitative `wt%` tables — `ml_sample_ready=false`)*
+- [x] **Phase 3D — Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
+- [ ] **Phase 4 — ML baselines (clustering & quality-aware anomaly detection)** *(Native Al/Fe/Mg/Si inputs feasible; Na needs explicit alignment and epoch handling. No ML executed.)*
 - [ ] **Phase 5 (ML Overlays) — Cluster & anomaly overlays inside Leaflet explorer**
 - [ ] **Phase 6 — Full end-to-end integration sign-off & CI hardening**
 - [ ] **Phase 7 — Documentation, demonstration, and final submission**

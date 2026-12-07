@@ -22,6 +22,7 @@ import {
   useMapLegendQuery,
   useMapsQuery,
   useSampleAllMapsQuery,
+  useSampleElementsQuery,
   useSampleMapQuery,
 } from '../api/queries';
 import { Alert } from '../components/common/Alert';
@@ -50,6 +51,7 @@ import {
 import { GlobeLocationHistoryPanel } from '../components/globe/GlobeLocationHistoryPanel';
 import { GlobeQualityBadges } from '../components/globe/GlobeQualityBadges';
 import { GlobeSearchControls } from '../components/globe/GlobeSearchControls';
+import { MultiElementProfilePanel } from '../components/globe/MultiElementProfilePanel';
 import {
   CAMERA_PRESETS,
   type CameraPresetId,
@@ -62,11 +64,15 @@ import {
 import { SelectedLocationInterpretation } from '../components/globe/SelectedLocationInterpretation';
 import {
   describeLegendHuman,
+  formatReadableAbundanceValue,
   formatReadableRatioValue,
   WHY_NO_EXACT_NUMBER_TOOLTIP,
   WT_PERCENT_GLOSSARY,
 } from '../components/globe/sampleInterpretation';
-import { useExplorerUrlState } from '../components/globe/useExplorerUrlState';
+import {
+  pickDefaultExplorerLayerId,
+  useExplorerUrlState,
+} from '../components/globe/useExplorerUrlState';
 import type { RasterLayerSummary } from '../types/api';
 
 const LunarGlobe = lazy(() =>
@@ -111,6 +117,16 @@ function LayerGroupList({
       <div className="space-y-1.5" role="radiogroup" aria-label={title}>
         {layers.map((layer) => {
           const active = layer.product_id === selectedId;
+          const repLabel =
+            layer.map_kind === 'elemental_ratio'
+              ? 'Numeric ratio'
+              : layer.numeric_values_available
+                ? 'Numeric wt%'
+                : 'Visual-only RGBA';
+          const periodLabel =
+            layer.start_time && layer.end_time
+              ? `${layer.start_time.slice(0, 7)} → ${layer.end_time.slice(0, 7)}`
+              : '—';
           return (
             <button
               key={layer.product_id}
@@ -126,15 +142,23 @@ function LayerGroupList({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold">{layer.display_name}</span>
-                <Badge tone={layer.map_kind === 'elemental_ratio' ? 'cyan' : 'emerald'}>
-                  {layer.processing_level} · {layer.version}
+                <Badge
+                  tone={
+                    layer.map_kind === 'elemental_ratio'
+                      ? 'cyan'
+                      : layer.numeric_values_available
+                        ? 'emerald'
+                        : 'amber'
+                  }
+                >
+                  {layer.processing_level} · {layer.version.toUpperCase()}
                 </Badge>
               </div>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-lunar-subtle">
-                <span>{layer.coverage_percentage.toFixed(2)}% coverage</span>
                 <span>
-                  {layer.numeric_values_available ? 'Numeric ratio' : 'Display-only RGBA'}
+                  {layer.coverage_percentage.toFixed(2)}% coverage · {periodLabel}
                 </span>
+                <span>{repLabel}</span>
               </div>
             </button>
           );
@@ -149,8 +173,15 @@ export function LunarExplorerPage() {
   const mapsQuery = useMapsQuery();
 
   const layers = useMemo(() => mapsQuery.data?.items ?? [], [mapsQuery.data?.items]);
-  const abundanceLayers = useMemo(
-    () => layers.filter((l) => l.map_kind === 'elemental_abundance'),
+  const numericAbundanceLayers = useMemo(
+    () =>
+      layers.filter(
+        (l) => l.map_kind === 'elemental_abundance' && Boolean(l.numeric_values_available),
+      ),
+    [layers],
+  );
+  const visualAbundanceLayers = useMemo(
+    () => layers.filter((l) => l.map_kind === 'elemental_abundance' && !l.numeric_values_available),
     [layers],
   );
   const ratioLayers = useMemo(
@@ -169,10 +200,15 @@ export function LunarExplorerPage() {
     preset: activePreset,
   } = urlState.state;
 
-  const activeLayer = useMemo(
-    () => layers.find((l) => l.product_id === effectiveLayerId) ?? layers[0] ?? null,
-    [layers, effectiveLayerId],
-  );
+  const activeLayer = useMemo(() => {
+    const defaultId = pickDefaultExplorerLayerId(layers);
+    return (
+      layers.find((l) => l.product_id === effectiveLayerId) ??
+      layers.find((l) => l.product_id === defaultId) ??
+      layers[0] ??
+      null
+    );
+  }, [layers, effectiveLayerId]);
 
   const [compareMode, setCompareMode] = useState(false);
   const [showScientificNotes, setShowScientificNotes] = useState(false);
@@ -207,6 +243,11 @@ export function LunarExplorerPage() {
   const legendQuery = useMapLegendQuery(activeLayer?.product_id);
   const sampleQuery = useSampleMapQuery(activeLayer?.product_id, selectedCoord);
   const sampleAllQuery = useSampleAllMapsQuery(selectedCoord, sampleAllEnabled);
+  const sampleElementsQuery = useSampleElementsQuery(
+    selectedCoord,
+    Boolean(selectedCoord && numericAbundanceLayers.length > 0),
+    'v1',
+  );
 
   // Persist genuine sampled observations into bounded session history.
   useEffect(() => {
@@ -413,7 +454,7 @@ export function LunarExplorerPage() {
                 <p className="text-xs font-medium text-lunar-text">
                   Genuine ISRO/ISSDC PRADAN CLASS overlays mapped over NASA LROC visual texture.
                   Transparent or empty regions represent unavailable or invalid data (never zero),
-                  and L2 element overlays withhold scalar wt%.
+                  V1 layers report derived numeric wt%; V2 overlays remain visual-only.
                 </p>
                 <button
                   type="button"
@@ -436,10 +477,10 @@ export function LunarExplorerPage() {
                     independent sampling at every displayed screen pixel.
                   </li>
                   <li>
-                    Visual color normalization (2nd–98th percentile stretch on ratio maps or
-                    pre-rendered RGBA colors on L2 abundance maps) and the NASA SVS CGI Moon Kit
-                    base texture are for visual reference only; scientific sampling always queries
-                    the backend source GeoTIFFs.
+                    Visual color normalization (2nd–98th percentile stretch on V1 numeric and ratio
+                    maps, or pre-rendered RGBA colors on V2 maps) and the NASA SVS CGI Moon Kit base
+                    texture are for visual reference only; scientific sampling always queries the
+                    backend source GeoTIFFs.
                   </li>
                   <li>
                     <strong>Ratio layers (Al/Si, Mg/Al)</strong> represent dimensionless line
@@ -649,16 +690,24 @@ export function LunarExplorerPage() {
                     <GlobeQualityBadges layer={activeLayer} />
 
                     <LayerGroupList
-                      title="Elemental Abundance (L2 v2 Display Overlays)"
-                      subtitle="Al, Fe, Mg, Na, Si · 3000×3000 RGBA (2021-04 to 2023-05)"
-                      layers={abundanceLayers}
+                      title="Numeric elemental abundance — V1"
+                      subtitle="Al, Fe, Mg, Na, Si · 1000×2000 Float32 wt% (Na window ends 2022-05)"
+                      layers={numericAbundanceLayers}
                       selectedId={activeLayer.product_id}
                       onSelect={handleSelectLayer}
                     />
 
                     <LayerGroupList
-                      title="Elemental Line-Intensity Ratios (L1.5 Float32)"
-                      subtitle="Al/Si & Mg/Al · 1024×2048 Float32 (2019-11 to 2024-07)"
+                      title="Latest elemental visualization — V2"
+                      subtitle="Al, Fe, Mg, Na, Si · 3000×3000 RGBA display overlays (2021-04 to 2023-05)"
+                      layers={visualAbundanceLayers}
+                      selectedId={activeLayer.product_id}
+                      onSelect={handleSelectLayer}
+                    />
+
+                    <LayerGroupList
+                      title="Numeric X-ray line-intensity ratios"
+                      subtitle="Al/Si & Mg/Al · 1024×2048 Float32 dimensionless (2019-11 to 2024-07)"
                       layers={ratioLayers}
                       selectedId={activeLayer.product_id}
                       onSelect={handleSelectLayer}
@@ -854,10 +903,20 @@ export function LunarExplorerPage() {
                                   <HelpCircle className="h-3 w-3" aria-hidden="true" />
                                   wt% glossary
                                 </button>
-                                <Badge tone={humanLegend.isRatio ? 'cyan' : 'emerald'}>
+                                <Badge
+                                  tone={
+                                    humanLegend.isRatio
+                                      ? 'cyan'
+                                      : humanLegend.isNumericAbundance
+                                        ? 'emerald'
+                                        : 'amber'
+                                  }
+                                >
                                   {humanLegend.isRatio
                                     ? 'Measured X-Ray Ratio'
-                                    : 'Official Colour Visualization'}
+                                    : humanLegend.isNumericAbundance
+                                      ? 'Numeric V1 (wt%)'
+                                      : 'Official Colour Visualization'}
                                 </Badge>
                               </div>
                             </div>
@@ -870,16 +929,17 @@ export function LunarExplorerPage() {
                               className="h-3 w-full rounded border border-lunar-border"
                               style={{
                                 background: humanLegend.isRatio
-                                  ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 35%, #cc4778 65%, #f89540 85%, #f0f921 100%)'
-                                  : 'linear-gradient(90deg, #440154 0%, #3b528b 33%, #21918c 66%, #fde725 100%)',
+                                  ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 25%, #cc4778 50%, #f89540 75%, #f0f921 100%)'
+                                  : 'linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%)',
                               }}
                             />
 
                             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-lunar-muted">
-                              {humanLegend.isRatio && legendQuery.data.ticks.length > 0 ? (
+                              {legendQuery.data.numeric_values_available &&
+                              legendQuery.data.ticks.length > 0 ? (
                                 legendQuery.data.ticks.map((t, i, arr) => (
                                   <span key={`${t}-${i}`}>
-                                    {t}
+                                    {humanLegend.isNumericAbundance ? `${t.toFixed(2)} wt%` : t}
                                     {i === 0 ? ' (p2)' : i === arr.length - 1 ? ' (p98)' : ''}
                                   </span>
                                 ))
@@ -911,8 +971,8 @@ export function LunarExplorerPage() {
                               {legendQuery.data.valid_min !== null &&
                               legendQuery.data.valid_max !== null ? (
                                 <span className="font-mono">
-                                  Measured range: {legendQuery.data.valid_min.toFixed(2)} –{' '}
-                                  {legendQuery.data.valid_max.toFixed(2)}
+                                  Source observed range: {legendQuery.data.valid_min.toFixed(2)} –{' '}
+                                  {legendQuery.data.valid_max.toFixed(2)} {legendQuery.data.unit}
                                 </span>
                               ) : null}
                             </div>
@@ -984,12 +1044,17 @@ export function LunarExplorerPage() {
                             {sampleAllQuery.data.samples.map((s) => (
                               <tr key={s.product_id}>
                                 <td className="py-2 pr-3 font-medium text-lunar-text">
-                                  {s.element ?? s.product_id}
+                                  {s.element ?? s.product_id}{' '}
+                                  <span className="font-normal text-lunar-subtle">
+                                    ({s.processing_level} {s.version.toUpperCase()})
+                                  </span>
                                 </td>
                                 <td className="py-2 pr-3">
                                   <Badge tone={statusBadgeTone(s.status)}>
                                     {s.status === 'valid'
-                                      ? 'Measured ratio'
+                                      ? s.map_kind === 'elemental_abundance'
+                                        ? 'Reported wt%'
+                                        : 'Measured ratio'
                                       : s.status === 'display_only_rgba'
                                         ? 'Coverage available'
                                         : 'No data'}
@@ -997,14 +1062,18 @@ export function LunarExplorerPage() {
                                 </td>
                                 <td className="py-2 pr-3 font-mono text-lunar-text">
                                   {s.valid && s.value !== null
-                                    ? formatReadableRatioValue(s.value)
+                                    ? s.map_kind === 'elemental_abundance'
+                                      ? `${formatReadableAbundanceValue(s.value)} wt%`
+                                      : formatReadableRatioValue(s.value)
                                     : s.status === 'display_only_rgba'
                                       ? 'Official colour only'
                                       : '—'}
                                 </td>
                                 <td className="py-2 text-lunar-muted">
                                   {s.valid && s.value !== null
-                                    ? 'Dimensionless X-ray ratio'
+                                    ? s.map_kind === 'elemental_abundance'
+                                      ? 'Derived V1 abundance estimate'
+                                      : 'Dimensionless X-ray ratio'
                                     : s.status === 'display_only_rgba'
                                       ? 'Exact percentage unavailable'
                                       : 'Missing data is not zero'}
@@ -1017,6 +1086,16 @@ export function LunarExplorerPage() {
                     </div>
                   ) : null}
                 </Card>
+
+                {/* Multi-Element V1 Composition Profile (Al, Fe, Mg, Na, Si) */}
+                {selectedCoord && numericAbundanceLayers.length > 0 ? (
+                  <MultiElementProfilePanel
+                    data={sampleElementsQuery.data}
+                    isLoading={sampleElementsQuery.isLoading}
+                    error={sampleElementsQuery.error}
+                    onRetry={() => void sampleElementsQuery.refetch()}
+                  />
+                ) : null}
 
                 {/* Session-Only Recent Inspection History (max 5) */}
                 <GlobeLocationHistoryPanel

@@ -66,4 +66,6 @@ export const API_ENDPOINTS = {
     `/maps/${encodeURIComponent(mapId)}/sample?latitude=${encodeURIComponent(String(latitude))}&longitude=${encodeURIComponent(String(longitude))}`,
   mapsSampleAll: (latitude: number, longitude: number) =>
     `/maps/sample-all?latitude=${encodeURIComponent(String(latitude))}&longitude=${encodeURIComponent(String(longitude))}`,
+  mapsSampleElements: (latitude: number, longitude: number, version = 'v1') =>
+    `/maps/sample-elements?latitude=${encodeURIComponent(String(latitude))}&longitude=${encodeURIComponent(String(longitude))}&version=${encodeURIComponent(version)}`,
 } as const;

@@ -194,12 +194,24 @@ class RasterProductModel(Base):
     product_version: Mapped[str] = mapped_column(String(32), nullable=False)
     processing_level: Mapped[str] = mapped_column(String(32), nullable=False)
     map_kind: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    representation_kind: Mapped[str] = mapped_column(
+        String(48), nullable=False, default="unknown"
+    )
+    scientific_role: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="Derived raster layer"
+    )
     element: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     numerator_element: Mapped[str | None] = mapped_column(String(16), nullable=True)
     denominator_element: Mapped[str | None] = mapped_column(String(16), nullable=True)
     display_name: Mapped[str] = mapped_column(String(128), nullable=False)
     unit: Mapped[str] = mapped_column(String(128), nullable=False)
     numeric_values_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    uncertainty_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    quality_flags_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    range_warning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_directory_kind: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="derived_maps"
+    )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_time: Mapped[str | None] = mapped_column(String(64), nullable=True)
     end_time: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -229,7 +241,11 @@ class RasterProductModel(Base):
     display_min: Mapped[float | None] = mapped_column(Float, nullable=True)
     display_max: Mapped[float | None] = mapped_column(Float, nullable=True)
     coverage_percentage: Mapped[float] = mapped_column(Float, nullable=False)
+    grid_id: Mapped[str] = mapped_column(String(96), nullable=False, default="unknown")
     alignment_group: Mapped[str] = mapped_column(String(64), nullable=False)
+    requires_resampling_for_joint_analysis: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )
     validation_status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     validation_warnings_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     source_path_reference: Mapped[str] = mapped_column(String(512), nullable=False)

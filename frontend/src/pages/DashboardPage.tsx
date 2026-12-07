@@ -220,8 +220,9 @@ export function DashboardPage() {
                       PRADAN Derived Lunar Maps ({mapsSummary.data.active_layer_count} active)
                     </p>
                     <Badge tone={mapsSummary.data.ml_sample_ready ? 'emerald' : 'amber'}>
-                      ML Sample:{' '}
-                      {mapsSummary.data.ml_sample_ready ? 'Ready' : 'Withheld (Grid/LUT Guard)'}
+                      {mapsSummary.data.ml_sample_ready
+                        ? 'ML Inputs: Tier A Feasible (Not Run Yet)'
+                        : 'ML Sample: Withheld (Grid/LUT Guard)'}
                     </Badge>
                   </div>
                   <p className="text-lunar-muted">

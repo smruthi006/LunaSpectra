@@ -136,12 +136,12 @@ export function MethodologyPage() {
       <Card className="space-y-4">
         <SectionHeader
           title="5. PRADAN GeoTIFF/XML Ingestion, Coordinates & Mapping Rules"
-          subtitle="Implemented in Phase 3B (inspect_pradan_maps.py & process_pradan_maps.py)"
+          subtitle="Validated source ingestion and numeric V1 integration (Phases 3B–3D)"
         />
         <div className="grid gap-4 text-xs leading-relaxed text-lunar-muted md:grid-cols-2">
           <div className="space-y-2">
             <p>
-              <strong className="text-lunar-text">PDS4 XML &amp; GeoTIFF Pairing:</strong> All 7
+              <strong className="text-lunar-text">PDS4 XML &amp; GeoTIFF Pairing:</strong> All 12
               GeoTIFFs are paired with PDS4 XML labels via <code>defusedxml</code>, verifying byte
               size and MD5/SHA-256 digests. Boilerplate <code>&lt;Array_2D_Image&gt;</code>{' '}
               discrepancies (<code>1000×2000 SignedLSB2</code>) are flagged while verified GeoTIFF
@@ -157,18 +157,18 @@ export function MethodologyPage() {
           </div>
           <div className="space-y-2">
             <p>
-              <strong className="text-lunar-text">Nodata &amp; Display Normalization:</strong> Ratio
-              float32 nodata (<code>9999.0</code>) and L2 RGBA <code>alpha=0</code> are kept
-              transparent (never zero). Ratio color bars use 2nd–98th percentile visual stretches
-              while click-sampling reads single raw pixels via Rasterio windowed reads. Pre-rendered
-              L2 RGBA files withhold scalar <code>wt%</code> until colorbar LUTs exist.
+              <strong className="text-lunar-text">Nodata &amp; Display Normalization:</strong> V1
+              numeric nodata (<code>0.0</code>), ratio nodata (<code>9999.0</code>), and V2 RGBA{' '}
+              <code>alpha=0</code> remain transparent and return unavailable values. Numeric colour
+              bars use 2nd–98th percentile visual stretches; sampling returns unchanged source
+              pixels through each product’s native affine transform. V2 colours never become numeric
+              wt%.
             </p>
             <p>
-              <strong className="text-lunar-text">ML-Readiness Constraints:</strong> Because L2 v2
-              products encode <code>3000×3000</code> RGBA display colors without numeric{' '}
-              <code>wt%</code> LUTs and differ in grid/epoch from <code>1024×2048</code> L1.5
-              float32 ratio grids, joint <code>ml_pixel_sample.parquet</code> generation is withheld
-              and clustering/anomaly ML remains deferred.
+              <strong className="text-lunar-text">Numeric V1 Constraints:</strong> Al, Fe, Mg and Si
+              share a native grid; Na has a shifted grid and a shorter observation period and is
+              sampled independently. Al near 20 wt% and Fe near 1 or 20 wt% receive possible
+              boundary warnings. No per-pixel uncertainty or verified quality flags are supplied.
             </p>
           </div>
         </div>
@@ -177,25 +177,26 @@ export function MethodologyPage() {
       <Card className="space-y-4">
         <SectionHeader
           title="Why Unsupervised ML Remains Deferred"
-          subtitle="Scientific justification for Phase 3B scope boundaries"
+          subtitle="Phase 4 readiness assessment only; no ML has been run"
         />
         <div className="grid gap-4 md:grid-cols-2 text-xs">
           <Alert tone="warning" title="Why Unsupervised ML Is Deferred">
             <span className="inline-flex items-start gap-2">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                The Mendeley dataset contains only 2 observations, and the PRADAN L2 v2 GeoTIFFs
-                carry pre-rendered RGBA colors rather than calibrated scalar <code>wt%</code> arrays
-                on a common grid with L1.5 ratios. Unsupervised ML awaits aligned quantitative
-                inputs.
+                Numeric V1 inputs make future quantitative analysis feasible. Al/Fe/Mg/Si have
+                441,039 jointly valid native pixels; including a separately aligned Na validity mask
+                leaves 102,538. These are readiness counts, not an ML result. Cross-grid and epoch
+                differences, saturation, missing uncertainties and sampling bias still need
+                treatment. No training table, clustering or anomaly model has been generated.
               </span>
             </span>
           </Alert>
           <Alert tone="info" title="What Lunar Mapping Currently Shows">
             <span>
-              Interactive 2D lunar mapping now displays the 7 validated ISRO/ISSDC PRADAN derived
-              GeoTIFF products in <code>CRS.Simple</code>, while the two Mendeley spectral
-              observations remain separately inspected without synthetic coordinates.
+              Interactive 2D and 3D lunar mapping display 12 validated ISRO/ISSDC PRADAN derived
+              GeoTIFF products: five numeric V1, five visual V2 and two ratios. The Mendeley
+              spectral observations remain separately inspected without synthetic coordinates.
             </span>
           </Alert>
         </div>

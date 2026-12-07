@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,7 +15,11 @@ import defusedxml.ElementTree as ET
 import numpy as np
 import rasterio
 from app.core.constants import (
+    AL_UPPER_CAP_WT_PCT,
+    BOUNDARY_MATCH_EPSILON,
     ELEMENT_NAMES,
+    FE_LOWER_FLOOR_WT_PCT,
+    FE_UPPER_CAP_WT_PCT,
     PRADAN_ACKNOWLEDGEMENT,
     PRADAN_INSTRUMENT,
     PRADAN_MISSION,
@@ -21,6 +27,10 @@ from app.core.constants import (
     PRADAN_RASTER_DATASET_NAME,
     PRADAN_SOURCE_ARCHIVE,
     PRADAN_SOURCE_URL,
+    REPRESENTATION_NUMERIC_ABUNDANCE,
+    REPRESENTATION_NUMERIC_RATIO,
+    REPRESENTATION_RGBA_DISPLAY,
+    REPRESENTATION_UNKNOWN,
 )
 from rasterio.enums import ColorInterp
 
@@ -588,6 +598,35 @@ def validate_product_pair(
             "an unlabelled auxiliary float32 array in XML/TIFF, not confirmed as uncertainty."
         )
 
+    if (
+        not tif_info["is_rgba_display"]
+        and semantics.map_kind == "elemental_abundance"
+        and "float" in str(tif_info.get("primary_dtype", "")).lower()
+    ):
+        warnings.append(
+            "NO_PER_PIXEL_UNCERTAINTY_OR_QUALITY_FLAGS: Derived L2 V1 numeric abundance raster "
+            "provides no per-pixel uncertainty or verified quality-flag band."
+        )
+        vmin = tif_info.get("valid_min")
+        vmax = tif_info.get("valid_max")
+        if (
+            semantics.element == "Al"
+            and vmax is not None
+            and abs(float(vmax) - AL_UPPER_CAP_WT_PCT) <= 0.01
+        ):
+            warnings.append(
+                "POSSIBLE_UPPER_SATURATION: Observed Al maximum reaches ~20.0 wt% in V1 product "
+                "(possible upper boundary saturation; not marked invalid)."
+            )
+        if semantics.element == "Fe":
+            hit_floor = vmin is not None and abs(float(vmin) - FE_LOWER_FLOOR_WT_PCT) <= 0.01
+            hit_cap = vmax is not None and abs(float(vmax) - FE_UPPER_CAP_WT_PCT) <= 0.01
+            if hit_floor or hit_cap:
+                warnings.append(
+                    "POSSIBLE_RANGE_CLAMPING: Observed Fe extrema reach ~1.0 wt% floor and/or "
+                    "~20.0 wt% ceiling in V1 product (possible clamping; not marked invalid)."
+                )
+
     if tif_info["nodata_value"] is None and not tif_info["is_rgba_display"]:
         warnings.append(
             "NO_EXPLICIT_NODATA_VALUE: GeoTIFF does not define an explicit nodata scalar."
@@ -597,11 +636,61 @@ def validate_product_pair(
     return status, warnings, errors
 
 
+def _build_grid_id(tif_info: dict[str, Any] | None) -> str:
+    if not tif_info:
+        return "unreadable"
+    b = tif_info["bounds"]
+    # Include the complete transform and CRS: rounded labels alone can merge shifted grids.
+    identity = json.dumps(
+        [tif_info["width"], tif_info["height"], tif_info["affine_transform"], tif_info["crs_wkt"]],
+        separators=(",", ":"),
+    )
+    fingerprint = hashlib.sha256(identity.encode()).hexdigest()[:16]
+    return (
+        f"{tif_info['width']}x{tif_info['height']}_"
+        f"dx{tif_info['pixel_size_x']:.4f}_dy{tif_info['pixel_size_y']:.4f}_"
+        f"x{b['west']:.3f}_y{b['north']:.3f}_{fingerprint}"
+    )
+
+
+def _derive_range_warning(
+    semantics: ProductSemantics,
+    representation_kind: str,
+    tif_info: dict[str, Any] | None,
+) -> str | None:
+    if representation_kind != REPRESENTATION_NUMERIC_ABUNDANCE or not tif_info:
+        return None
+    vmin = tif_info.get("valid_min")
+    vmax = tif_info.get("valid_max")
+    if (
+        semantics.element == "Al"
+        and vmax is not None
+        and vmax >= AL_UPPER_CAP_WT_PCT - BOUNDARY_MATCH_EPSILON
+    ):
+        return (
+            "Observed Al product range reaches 20.0 wt% upper ceiling (possible upper "
+            "saturation; no per-pixel uncertainty raster supplied)."
+        )
+    if semantics.element == "Fe":
+        floor_hit = vmin is not None and vmin <= FE_LOWER_FLOOR_WT_PCT + 0.01
+        cap_hit = vmax is not None and vmax >= FE_UPPER_CAP_WT_PCT - BOUNDARY_MATCH_EPSILON
+        if floor_hit or cap_hit:
+            return (
+                "Observed Fe product range spans 1.0–20.0 wt% floor/ceiling bounds (possible "
+                "lower/upper saturation clamping; no per-pixel uncertainty raster supplied)."
+            )
+    return "No per-pixel uncertainty or quality-flag raster supplied in PRADAN V1 product."
+
+
 class PradanMapAdapter:
     """Inspects and validates genuine PRADAN Chandrayaan-2 CLASS derived map GeoTIFF/XML pairs."""
 
-    def __init__(self, raw_dir: Path) -> None:
-        self.raw_dir = raw_dir
+    def __init__(self, raw_dir: Path | Sequence[Path]) -> None:
+        if isinstance(raw_dir, Path):
+            self.raw_dirs: list[Path] = [raw_dir]
+        else:
+            self.raw_dirs = list(raw_dir)
+        self.raw_dir = self.raw_dirs[0] if self.raw_dirs else Path(".")
 
     def describe_dataset(self) -> dict[str, Any]:
         return {
@@ -616,10 +705,12 @@ class PradanMapAdapter:
         }
 
     def inspect_all(self) -> dict[str, Any]:
-        """Discover, pair, inspect, and validate every GeoTIFF and XML file under raw_dir."""
-        if not self.raw_dir.is_dir():
+        """Discover, pair, inspect, and validate every GeoTIFF/XML pair across raw_dirs."""
+        existing_dirs = [d for d in self.raw_dirs if d.is_dir()]
+        if not existing_dirs:
             return {
                 "raw_dir_exists": False,
+                "scanned_directories": [str(d) for d in self.raw_dirs],
                 "dataset": self.describe_dataset(),
                 "file_count": 0,
                 "tif_count": 0,
@@ -629,16 +720,33 @@ class PradanMapAdapter:
                 "alignment": {"aligned_groups": {}, "all_products_aligned": False},
             }
 
-        tifs = {p.stem: p for p in sorted(self.raw_dir.glob("*.tif"))}
-        xmls = {p.stem: p for p in sorted(self.raw_dir.glob("*.xml"))}
+        # Deterministically collect (stem, tif_path, xml_path, source_directory_kind)
+        tifs: dict[str, tuple[Path, str]] = {}
+        xmls: dict[str, tuple[Path, str]] = {}
+        for directory in existing_dirs:
+            dir_kind = (
+                "v1_numeric_candidate"
+                if "v1_numeric" in directory.name.lower()
+                else directory.name
+            )
+            for p in sorted(directory.glob("*.tif")):
+                tifs.setdefault(p.stem, (p, dir_kind))
+            for p in sorted(directory.glob("*.xml")):
+                xmls.setdefault(p.stem, (p, dir_kind))
+
         all_stems = sorted(set(tifs.keys()) | set(xmls.keys()))
 
         products: list[dict[str, Any]] = []
         unpaired: list[str] = []
 
         for stem in all_stems:
-            tif_path = tifs.get(stem)
-            xml_path = xmls.get(stem)
+            tif_entry = tifs.get(stem)
+            xml_entry = xmls.get(stem)
+            tif_path = tif_entry[0] if tif_entry else None
+            xml_path = xml_entry[0] if xml_entry else None
+            source_dir_kind = (
+                tif_entry[1] if tif_entry else (xml_entry[1] if xml_entry else "unknown")
+            )
             if tif_path is None or xml_path is None:
                 if tif_path is not None:
                     unpaired.append(tif_path.name)
@@ -686,23 +794,63 @@ class PradanMapAdapter:
                 status = "invalid"
 
             is_rgba = bool(tif_info["is_rgba_display"]) if tif_info else False
+            is_numeric_band = bool(
+                tif_info
+                and not is_rgba
+                and ("float" in str(tif_info["primary_dtype"]).lower())
+            )
             if semantics.map_kind == "elemental_abundance":
-                canonical_unit = (
-                    "wt% (RGBA display — numeric LUT absent in file)"
-                    if is_rgba
-                    else semantics.unit_hint_from_xml
+                if is_numeric_band:
+                    representation_kind = REPRESENTATION_NUMERIC_ABUNDANCE
+                    canonical_unit = semantics.unit_hint_from_xml
+                    numeric_avail = True
+                    scientific_role = f"Numeric abundance — {semantics.product_version.upper()}"
+                    elem_label = ELEMENT_NAMES.get(
+                        semantics.element or "", semantics.element or "Element"
+                    )
+                    display_name = (
+                        f"{elem_label} abundance — Numeric {semantics.product_version.upper()}"
+                    )
+                else:
+                    representation_kind = (
+                        REPRESENTATION_RGBA_DISPLAY if is_rgba else REPRESENTATION_UNKNOWN
+                    )
+                    canonical_unit = (
+                        "wt% (RGBA display — numeric LUT absent in file)"
+                        if is_rgba
+                        else semantics.unit_hint_from_xml
+                    )
+                    numeric_avail = False
+                    scientific_role = f"Latest visual map — {semantics.product_version.upper()}"
+                    elem_label = ELEMENT_NAMES.get(
+                        semantics.element or "", semantics.element or "Element"
+                    )
+                    display_name = (
+                        f"{elem_label} map — Visual {semantics.product_version.upper()}"
+                    )
+            elif semantics.map_kind == "elemental_ratio" and tif_info and not is_rgba:
+                representation_kind = REPRESENTATION_NUMERIC_RATIO
+                canonical_unit = semantics.unit_hint_from_xml
+                numeric_avail = True
+                scientific_role = "Numeric line-intensity ratio — V1.5"
+                display_name = (
+                    f"{semantics.element} line-intensity ratio — Numeric V1.5"
                 )
-                numeric_avail = not is_rgba
             else:
+                representation_kind = REPRESENTATION_UNKNOWN
                 canonical_unit = semantics.unit_hint_from_xml
                 numeric_avail = bool(tif_info and not is_rgba)
+                scientific_role = "Unclassified derived raster"
+                display_name = semantics.display_name
 
+            grid_id = _build_grid_id(tif_info)
             alignment_group = (
                 f"{tif_info['width']}x{tif_info['height']}_{tif_info['primary_dtype']}_"
-                f"b{tif_info['band_count']}"
+                f"b{tif_info['band_count']}_{grid_id.rsplit('_', 1)[-1]}"
                 if tif_info
                 else "unreadable"
             )
+            range_warning = _derive_range_warning(semantics, representation_kind, tif_info)
 
             rel_tif = _safe_relative_ref(tif_path) if tif_path else f"missing:{stem}.tif"
             rel_xml = _safe_relative_ref(xml_path) if xml_path else f"missing:{stem}.xml"
@@ -716,6 +864,8 @@ class PradanMapAdapter:
                     "xml_filename": xml_path.name if xml_path else f"{stem}.xml",
                     "source_path_reference": rel_tif,
                     "xml_path_reference": rel_xml,
+                    "resolved_tif_path": str(tif_path) if tif_path else None,
+                    "source_directory_kind": source_dir_kind,
                     "file_size": tif_size,
                     "xml_file_size": xml_size,
                     "checksum_sha256": tif_sha256,
@@ -724,12 +874,17 @@ class PradanMapAdapter:
                     "product_version": semantics.product_version,
                     "processing_level": semantics.processing_level,
                     "map_kind": semantics.map_kind,
+                    "representation_kind": representation_kind,
+                    "scientific_role": scientific_role,
                     "element": semantics.element,
                     "numerator_element": semantics.numerator_element,
                     "denominator_element": semantics.denominator_element,
-                    "display_name": semantics.display_name,
+                    "display_name": display_name,
                     "unit": canonical_unit,
                     "numeric_values_available": numeric_avail,
+                    "uncertainty_available": False,
+                    "quality_flags_available": False,
+                    "range_warning": range_warning,
                     "description": (xml_meta or {}).get("comment"),
                     "start_time": (xml_meta or {}).get("start_time"),
                     "end_time": (xml_meta or {}).get("stop_time"),
@@ -742,19 +897,23 @@ class PradanMapAdapter:
                     ),
                     "xml_metadata": xml_meta,
                     "geotiff_metadata": tif_info,
+                    "grid_id": grid_id,
                     "alignment_group": alignment_group,
+                    "requires_resampling_for_joint_analysis": True,
                     "validation_status": status,
                     "validation_warnings": warnings,
                     "validation_errors": errors,
                 }
             )
 
-        # Prefer higher versions if multiple versions share the same (map_kind, element)
+        # Prefer higher versions only within the same (map_kind, element, representation_kind)
         _flag_superseded_versions(products)
+        _assign_joint_analysis_resampling_flags(products)
 
         alignment = analyze_grid_alignment(products)
         return {
             "raw_dir_exists": True,
+            "scanned_directories": [str(d) for d in existing_dirs],
             "dataset": self.describe_dataset(),
             "file_count": len(tifs) + len(xmls),
             "tif_count": len(tifs),
@@ -765,11 +924,38 @@ class PradanMapAdapter:
         }
 
 
+def _assign_joint_analysis_resampling_flags(products: list[dict[str, Any]]) -> None:
+    """Identify the dominant native numeric abundance grid (Al/Fe/Mg/Si); flag others."""
+    numeric_abundance = [
+        p
+        for p in products
+        if p["representation_kind"] == REPRESENTATION_NUMERIC_ABUNDANCE
+        and p["validation_status"] in ("valid", "valid_with_warnings")
+    ]
+    if not numeric_abundance:
+        for p in products:
+            p["requires_resampling_for_joint_analysis"] = True
+        return
+
+    counts: dict[str, int] = {}
+    for p in numeric_abundance:
+        gid = str(p["grid_id"])
+        counts[gid] = counts.get(gid, 0) + 1
+    dominant_grid = max(counts.items(), key=lambda item: (item[1], item[0]))[0]
+
+    for p in products:
+        is_native_tier_a = (
+            p["representation_kind"] == REPRESENTATION_NUMERIC_ABUNDANCE
+            and str(p["grid_id"]) == dominant_grid
+        )
+        p["requires_resampling_for_joint_analysis"] = not is_native_tier_a
+
+
 def _flag_superseded_versions(products: list[dict[str, Any]]) -> None:
-    grouped: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
+    grouped: dict[tuple[str, str | None, str], list[dict[str, Any]]] = {}
     for prod in products:
         if prod["validation_status"] in ("valid", "valid_with_warnings"):
-            key = (prod["map_kind"], prod["element"])
+            key = (prod["map_kind"], prod["element"], prod["representation_kind"])
             grouped.setdefault(key, []).append(prod)
     for items in grouped.values():
         if len(items) <= 1:
@@ -786,7 +972,8 @@ def _flag_superseded_versions(products: list[dict[str, Any]]) -> None:
         newest = versions[0]["product_version"]
         for older in versions[1:]:
             older["validation_warnings"].append(
-                f"SUPERSEDED_VERSION: Replaced by newer version {newest} for {older['element']}."
+                f"SUPERSEDED_VERSION: Replaced by newer version {newest} for "
+                f"{older['element']} ({older['representation_kind']})."
             )
             older["validation_status"] = "unsupported"
 

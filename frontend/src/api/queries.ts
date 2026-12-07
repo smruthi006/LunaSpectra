@@ -10,6 +10,7 @@ import {
   MapAvailabilitySchema,
   MapLegendSchema,
   MapsSummarySchema,
+  MultiElementSampleResponseSchema,
   ObservationAbundancesResponseSchema,
   ObservationDetailSchema,
   ObservationLineFluxesResponseSchema,
@@ -29,6 +30,7 @@ import type {
   MapAvailability,
   MapLegend,
   MapsSummary,
+  MultiElementSampleResponse,
   ObservationAbundancesResponse,
   ObservationDetail,
   ObservationLineFluxesResponse,
@@ -241,6 +243,24 @@ export function useSampleAllMapsQuery(
       apiFetch(
         API_ENDPOINTS.mapsSampleAll(coords?.latitude ?? 0, coords?.longitude ?? 0),
         SampleAllResponseSchema,
+        { signal },
+      ),
+    enabled: Boolean(enabled && coords !== null),
+    staleTime: 10_000,
+  });
+}
+
+export function useSampleElementsQuery(
+  coords: { latitude: number; longitude: number } | null,
+  enabled: boolean,
+  version = 'v1',
+) {
+  return useQuery<MultiElementSampleResponse, ApiClientError>({
+    queryKey: ['maps-sample-elements', coords?.latitude, coords?.longitude, version],
+    queryFn: ({ signal }) =>
+      apiFetch(
+        API_ENDPOINTS.mapsSampleElements(coords?.latitude ?? 0, coords?.longitude ?? 0, version),
+        MultiElementSampleResponseSchema,
         { signal },
       ),
     enabled: Boolean(enabled && coords !== null),
