@@ -1,5 +1,9 @@
 # System Architecture
 
+## Phase 5 evidence-to-PDF flow
+
+Explorer coordinate/state → lazy report builder → POST report evidence → existing MapService/AnalysisService → validated Pydantic/Zod snapshot → deterministic interpretation/HTML preview → canonical evidence + Web Crypto SHA-256 → local QR + lazy native React PDF renderer → final PDF hash → session-only downloads. The backend holds no report files and never trains on report requests. Native Na sampling and Phase 4 algorithms/results are preserved. Original SVG/vector branding and locally bundled fonts avoid remote asset requirements. Optional local image bytes are excluded from evidence; only their hash/caption is retained. See [report architecture and integrity](REPORT_GENERATION.md).
+
 ## Phase 4 implemented scope (2026-12-07)
 
 The offline analysis service validates source rasters and generates content-addressed artifacts. SQLite is the small run registry. Read-only FastAPI `/api/v1/analysis/*` endpoints resolve/checksum confined artifacts and return bounded summaries or one coordinate; training never runs during requests. The React analysis panel consumes runtime-validated Zod contracts and passes run-specific image URL, native bounds and opacity through the existing 2D Leaflet and 3D globe components. Scientific source sampling remains separately labelled. No external LLM or API key is required.

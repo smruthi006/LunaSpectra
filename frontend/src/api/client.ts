@@ -30,6 +30,8 @@ export class ApiClientError extends Error {
 export interface ApiFetchOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
+  method?: 'GET' | 'POST';
+  body?: unknown;
 }
 
 export async function apiFetch<T>(
@@ -55,11 +57,13 @@ export async function apiFetch<T>(
 
   try {
     response = await fetch(url, {
-      method: 'GET',
+      method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
+        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       signal: controller.signal,
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
   } catch (err) {
     globalThis.clearTimeout(timeoutId);

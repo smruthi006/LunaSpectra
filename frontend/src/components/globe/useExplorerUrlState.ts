@@ -55,8 +55,8 @@ export function parseExplorerSearchParams(
   let selectedCoord: LunarCoordinate | null = null;
   if (latNum !== null && lonNum !== null && latNum >= -90 && latNum <= 90) {
     selectedCoord = {
-      latitude: Number(clampLatitude(latNum).toFixed(4)),
-      longitude: Number(wrapLongitude(lonNum).toFixed(4)),
+      latitude: clampLatitude(latNum),
+      longitude: wrapLongitude(lonNum),
     };
   }
 
@@ -106,8 +106,8 @@ export function serializeExplorerSearchParams(
     next.set('layer', state.layerId);
   }
   if (state.selectedCoord) {
-    next.set('lat', String(Number(state.selectedCoord.latitude.toFixed(4))));
-    next.set('lon', String(Number(state.selectedCoord.longitude.toFixed(4))));
+    next.set('lat', String(state.selectedCoord.latitude));
+    next.set('lon', String(state.selectedCoord.longitude));
   }
   next.set('opacity', String(Number(state.opacity.toFixed(2))));
   next.set('visual', state.visualMode);
@@ -121,8 +121,8 @@ function areExplorerStatesEquivalent(a: ExplorerState, b: ExplorerState): boolea
     (a.selectedCoord === null && b.selectedCoord === null) ||
     (a.selectedCoord !== null &&
       b.selectedCoord !== null &&
-      Math.abs(a.selectedCoord.latitude - b.selectedCoord.latitude) < 1e-4 &&
-      Math.abs(a.selectedCoord.longitude - b.selectedCoord.longitude) < 1e-4);
+      Math.abs(a.selectedCoord.latitude - b.selectedCoord.latitude) < 1e-12 &&
+      Math.abs(a.selectedCoord.longitude - b.selectedCoord.longitude) < 1e-12);
 
   return (
     a.viewMode === b.viewMode &&
@@ -238,8 +238,8 @@ export function useExplorerUrlState(layers: RasterLayerSummary[]) {
       ...prev,
       selectedCoord: selectedCoord
         ? {
-            latitude: Number(clampLatitude(selectedCoord.latitude).toFixed(4)),
-            longitude: Number(wrapLongitude(selectedCoord.longitude).toFixed(4)),
+            latitude: clampLatitude(selectedCoord.latitude),
+            longitude: wrapLongitude(selectedCoord.longitude),
           }
         : null,
     }));

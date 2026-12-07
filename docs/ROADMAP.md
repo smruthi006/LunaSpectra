@@ -1,5 +1,9 @@
 # Project Roadmap
 
+## Phase 5 implemented scope (2026-12-07)
+
+Location report evidence endpoint, Summary/Technical native PDFs, original vector identity, charts/tables, deterministic scientific interpretation, provenance, QR/deep links, canonical JSON and final-file checksums are implemented on `feature/location-report-generator`. The builder supports selected locations from 2D/3D/fullscreen and analysis, accessible preview and local optional visualization. ZIP packaging is deferred. Phase 4 algorithms and verified results are unchanged. [Phase 5 validation](PHASE5_VALIDATION.md) records automated checks and the remaining user-led visual review. Historical plans below do not override this implemented scope.
+
 ## Phase 4 implemented scope (2026-12-07)
 
 Phase 4 Tier A implementation is complete on `feature/elemental-ml-analysis`: deterministic features, spatially responsible PCA/K-Means selection, cross-seed stability, MAD/Isolation Forest ranking, registry, APIs, dashboard/explorer integration, exports and automated verification. Tier B is optional and deferred pending explicit Na alignment and epoch sensitivity. DBSCAN, LOF and alternative scaler comparisons remain optional future work. Manual UI and visual WebGL review is deferred by request; earlier Phase 3 browser/screenshot evidence below is historical.

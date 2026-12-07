@@ -8,6 +8,11 @@ export default defineConfig({
     host: 'localhost',
   },
   build: {
+    assetsInlineLimit(file) {
+      if (file.replaceAll('\\', '/').includes('/src/assets/fonts/') && file.endsWith('.ttf'))
+        return true;
+      return undefined;
+    },
     chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {

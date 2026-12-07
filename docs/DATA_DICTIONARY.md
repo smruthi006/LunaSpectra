@@ -1,5 +1,23 @@
 # Data Dictionary
 
+## Phase 5 report evidence
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` / `report_data_version` | Contract 1.0.0 / report software-data 5.0.0 |
+| `report_id` / `generated_at_utc` | UTC/coordinate/fingerprint identifier and ISO generation instant |
+| `data_availability` | Counts of valid V1 estimates and ratios; coordinate-analysis availability |
+| `abundance_profile` | Native V1 wt% samples with null missing values, pixel/grid/period/hash/range/median and boundary metadata |
+| `ratio_profile` | Dimensionless X-ray line-intensity ratios; secondary band is not verified uncertainty |
+| `visual_product_coverage` | V2 RGBA coverage and provenance; scalar values always null |
+| `analysis_result` / `pca_summary` | Recorded run assignment/ranking and PCA evidence; no inferred geological labels |
+| `product_provenance` / `model_provenance` | Small whitelisted source/model records; no local paths, raw arrays or serialized models |
+| `evidence_manifest.factual_payload_sha256` | Stable factual response fingerprint excluding ID/time/manifest |
+| Companion `evidence_hash.value` | Canonical wrapper payload fingerprint excluding itself |
+| Evidence JSON SHA-256 / final PDF SHA-256 | Full downloaded-file digests; JSON digest in PDF, final PDF digest only outside PDF |
+
+See [report generation](REPORT_GENERATION.md) for all fields, units, canonicalization and missing-data semantics. JSON preserves validated source precision; display rounds values independently.
+
 ## Phase 4 implemented scope (2026-12-07)
 
 Tier A columns: `pixel_id` (row-major native linear index), `row`, `column`, center `latitude`/`longitude`, Al/Fe/Mg/Si `*_wt_pct`, per-element product IDs and observation start/end, `grid_id`, `data_tier`, `valid`, `al_boundary`, `fe_boundary`, `product_boundary`. Assignments add `block_id`, unordered `cluster_id` (1-based; raster 0 means nodata), `anomaly_score` (negative Isolation Forest score_samples), `anomaly_percentile` (average tied rank, 0–100), `anomaly_rank` (descending minimum tied rank), `robust_score`, per-feature robust scores and `flagged`. Anomaly raster uses -9999 nodata. Scores/ranks are algorithmic descriptors, not uncertainty or geological labels.

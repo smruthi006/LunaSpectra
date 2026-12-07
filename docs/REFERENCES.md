@@ -1,5 +1,13 @@
 # Authoritative References
 
+## Phase 5 implementation references
+
+- [React PDF documentation](https://react-pdf.org/) — native React document/text/SVG rendering; installed renderer version 4.9.2 is recorded in the lockfile.
+- [node-qrcode project](https://github.com/soldair/node-qrcode) — local QR encoding, installed version 1.5.4.
+- [Web Crypto digest](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) — browser SHA-256, secure-context requirement.
+- [NASA SVS CGI Moon Kit](https://svs.gsfc.nasa.gov/cgi-bin/details.cgi?aid=4720) and [ISSDC PRADAN](https://pradan.issdc.gov.in/pradan/) — existing imagery/data attribution retained in reports, without endorsement.
+- [Report implementation/integrity](REPORT_GENERATION.md), [Phase 5 automated validation](PHASE5_VALIDATION.md), [original logo licence notes](../frontend/src/assets/BRANDING.md). No official agency logo is embedded.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/REFERENCES.md` |

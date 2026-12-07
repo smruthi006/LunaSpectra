@@ -1,5 +1,11 @@
 # Frontend Specification
 
+## Phase 5 report builder
+
+The 2D/3D selected-location panel, fullscreen globe and analysis result expose Generate Location Report; no coordinate disables the action with an explanation. A lazy modal receives selection/run/state, offers Summary/Technical, bounded plain title, section/QR/evidence/image options, availability, structured preview and refresh/generate controls. Rendering announces collection/charts/PDF/checksums/ready or actionable failure. Download actions appear only after generation, showing full file hashes. Labels, tables, named status, focus trapping/restoration, Escape and textual warnings support keyboard use. No motion or external report service is introduced; PDF/UA is not claimed.
+
+Composition uses native vector bars and accessible data tables; ML uses recorded cluster/dataset-median comparison tables. Optional images are capped local PNG/JPEG and have a coordinate-card fallback. The 2D image is captioned as a raster overview; 3D reuses framebuffer capture. Full-precision coordinate URL handling fixes rounding during report-link restoration. The link restores source explorer state; the model run remains identified in evidence and can be selected separately. See [report guide](REPORT_GENERATION.md) and [validation](PHASE5_VALIDATION.md).
+
 ## Analysis UI hotfix (2026-12-07)
 
 The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.

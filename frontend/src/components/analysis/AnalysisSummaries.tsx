@@ -96,6 +96,7 @@ export function SelectedCoordinateAnalysis({
   run,
   onRetry,
   onExport,
+  onGenerateReport,
 }: {
   coordinate: { latitude: number; longitude: number } | null;
   data: AnalysisSample | undefined;
@@ -104,6 +105,7 @@ export function SelectedCoordinateAnalysis({
   run: AnalysisRun;
   onRetry: () => void;
   onExport: (format: 'json' | 'csv') => void;
+  onGenerateReport?: () => void;
 }) {
   let message = 'Coordinate analysis unavailable.';
   if (isApiClientError(error) && error.status === 404)
@@ -127,6 +129,11 @@ export function SelectedCoordinateAnalysis({
         </div>
         {data && coordinate && !isLoading && !error && (
           <div className="flex flex-wrap gap-2">
+            {onGenerateReport && (
+              <Button size="sm" onClick={onGenerateReport}>
+                Generate Location Report
+              </Button>
+            )}
             <Button
               size="sm"
               variant="secondary"

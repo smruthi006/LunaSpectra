@@ -33,6 +33,7 @@ import {
   TEST_SUMMARY,
 } from './fixtures';
 import { renderWithProviders } from './renderWithProviders';
+import { syntheticReport } from './reportFixtures';
 
 const textureMockState = {
   baseLoading: false,
@@ -219,6 +220,31 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     expect(MapAvailabilitySchema.parse(TEST_MAP_AVAILABLE_PRADAN).raster_maps_available).toBe(true);
     expect(RasterLayersResponseSchema.parse(TEST_RASTER_LAYERS).total_items).toBe(2);
     expect(PixelSampleSchema.parse(TEST_SAMPLE_VALID_AL_SI).value).toBeCloseTo(1.48);
+  });
+
+  it('requires a coordinate and opens the report builder from the selected globe location', async () => {
+    installDefaultPradanMocks();
+    const original = globalThis.fetch;
+    globalThis.fetch = (input, init) =>
+      (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).includes(
+        '/reports/location-data',
+      )
+        ? Promise.resolve(new Response(JSON.stringify(syntheticReport()), { status: 200 }))
+        : original(input, init);
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    expect(screen.getByRole('button', { name: 'Generate Location Report' })).toBeDisabled();
+    expect(
+      screen.getByText(/Select a lunar location before generating a report\./),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    const action = screen.getByRole('button', { name: 'Generate Location Report' });
+    expect(action).toBeEnabled();
+    await userEvent.click(action);
+    expect(
+      await screen.findByRole('dialog', { name: 'Location report builder' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Return to explorer' })).toBeInTheDocument();
   });
 
   it('defaults to 3D Globe, handles hover, click sampling, layer switch, opacity, and 2D switch', async () => {

@@ -1,5 +1,11 @@
 # LunaSpectra Backend (Phase 1 & Phase 3D)
 
+## Phase 5 location report evidence
+
+`POST /api/v1/reports/location-data` returns validated report schema 1.0.0 / report-data 5.0.0. It independently samples V1/ratios/V2 coverage and reuses registered Phase 4 results; no algorithms, verified results or model artifacts are changed. Requests reject unsupported types, unsafe titles/paths, unknown fields and invalid coordinates/run IDs. Missing coverage remains null; unavailable coordinate artifacts produce a warning while source evidence stays usable. No PDF generation or permanent report storage occurs on the backend.
+
+See [report request/response and integrity guide](../docs/REPORT_GENERATION.md) and [Phase 5 validation](../docs/PHASE5_VALIDATION.md). Use FastAPI TestClient/Pytest without a live server; on restricted Windows systems use a unique workspace `tmp/` basetemp and cache directory.
+
 FastAPI backend, SQLite database layer, genuine Chandrayaan-2 CLASS Mendeley ingestion pipeline (`DOI: 10.17632/6mmd96j5bg.1`), and genuine PRADAN CLASS derived GeoTIFF/XML raster pipeline (`data/raw/pradan_class/derived_maps/`).
 
 ## Prerequisites

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
+  FileText,
   ChevronDown,
   ChevronUp,
   Columns2,
@@ -76,6 +77,11 @@ import {
   useExplorerUrlState,
 } from '../components/globe/useExplorerUrlState';
 import type { RasterLayerSummary } from '../types/api';
+import type { ReportVisualization } from '../reports/reportModel';
+
+const ReportBuilder = lazy(() =>
+  import('../reports/ReportBuilder').then((module) => ({ default: module.ReportBuilder })),
+);
 
 const LunarGlobe = lazy(() =>
   import('../components/globe/LunarGlobe').then((m) => ({ default: m.LunarGlobe })),
@@ -243,6 +249,46 @@ export function LunarExplorerPage() {
 
   const detailQuery = useMapDetailQuery(activeLayer?.product_id);
   const [analysisOverlay, setAnalysisOverlay] = useState<AnalysisOverlay | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportRunId, setReportRunId] = useState<string | null>(null);
+  async function openLocationReport() {
+    if (!selectedCoord) return;
+    if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    setReportOpen(true);
+  }
+  async function captureReportVisualization(): Promise<ReportVisualization> {
+    if (viewMode === '3d') {
+      const canvas = captureCanvasRef.current?.();
+      if (!canvas) throw new Error('Current visualization is unavailable');
+      return {
+        dataUrl: canvas.toDataURL('image/png'),
+        kind: '3d',
+        caption: `3D current globe visualization: ${analysisOverlay?.mode ?? activeLayer?.display_name ?? 'lunar surface'}. NASA LROC visual context; not the source of numeric values.`,
+      };
+    }
+    if (!activeLayer) throw new Error('No selected layer');
+    const response = await fetch(
+      analysisOverlay?.url ?? API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'preview'),
+    );
+    if (!response.ok) throw new Error('Visualization image unavailable');
+    const blob = await response.blob();
+    if (blob.size > 4 * 1024 * 1024 || !['image/png', 'image/jpeg'].includes(blob.type))
+      throw new Error('Visualization image unsupported');
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        typeof reader.result === 'string'
+          ? resolve(reader.result)
+          : reject(new Error('Visualization could not be read'));
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    return {
+      dataUrl,
+      kind: '2d',
+      caption: `2D ${analysisOverlay?.mode ?? activeLayer.display_name} raster overview, not a capture of the current map viewport.`,
+    };
+  }
   const analysisLayer =
     activeLayer && analysisOverlay
       ? {
@@ -430,6 +476,25 @@ export function LunarExplorerPage() {
           )
         }
       />
+
+      {reportOpen && selectedCoord && (
+        <Suspense fallback={<LoadingSkeleton label="Loading report builder" rows={2} />}>
+          <ReportBuilder
+            coordinate={selectedCoord}
+            analysisRunId={reportRunId}
+            onClose={() => setReportOpen(false)}
+            captureVisualization={captureReportVisualization}
+            explorerState={{
+              view: viewMode,
+              layer: activeLayer?.product_id ?? null,
+              opacity,
+              visual: visualMode,
+              grid: showGrid,
+              preset: activePreset,
+            }}
+          />
+        </Suspense>
+      )}
 
       {isLoading ? (
         <LoadingSkeleton rows={6} label="Checking PRADAN raster map availability" />
@@ -818,6 +883,7 @@ export function LunarExplorerPage() {
                   >
                     {viewMode === '3d' ? (
                       <LunarGlobe
+                        onGenerateReport={() => void openLocationReport()}
                         overlayLabel={
                           analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
                         }
@@ -1012,7 +1078,12 @@ export function LunarExplorerPage() {
                 </Card>
 
                 {/* Coordinate Sample Panel */}
-                <AnalysisPanel coordinate={selectedCoord} onOverlay={setAnalysisOverlay} />
+                <AnalysisPanel
+                  coordinate={selectedCoord}
+                  onOverlay={setAnalysisOverlay}
+                  onRunChange={setReportRunId}
+                  onGenerateReport={() => void openLocationReport()}
+                />
                 <Card className="space-y-4">
                   <SectionHeader
                     title="Selected Location Result"
@@ -1021,14 +1092,32 @@ export function LunarExplorerPage() {
                         ? `Showing stored result for ${sampleQuery.data.display_name} while Lunar surface reference view is active`
                         : 'Human-readable interpretation based on genuine Chandrayaan-2 CLASS data'
                     }
-                    actions={<MapPin className="h-4 w-4 text-lunar-cyan" aria-hidden="true" />}
+                    actions={
+                      <div className="flex flex-wrap items-center gap-2">
+                        <MapPin className="h-4 w-4 text-lunar-cyan" aria-hidden="true" />
+                        <Button
+                          size="sm"
+                          disabled={!selectedCoord}
+                          title={
+                            !selectedCoord
+                              ? 'Select a lunar location before generating a report.'
+                              : undefined
+                          }
+                          onClick={() => void openLocationReport()}
+                        >
+                          <FileText className="h-4 w-4" aria-hidden="true" />
+                          Generate Location Report
+                        </Button>
+                      </div>
+                    }
                   />
 
                   {!selectedCoord ? (
                     <p className="text-xs text-lunar-muted">
-                      Click anywhere on the lunar globe or map above, or use Coordinate Search &amp;
-                      Fly-To in the sidebar to see a plain-language interpretation of Chandrayaan-2
-                      CLASS data at that point.
+                      Select a lunar location before generating a report. Click anywhere on the
+                      lunar globe or map above, or use Coordinate Search &amp; Fly-To in the sidebar
+                      to see a plain-language interpretation of Chandrayaan-2 CLASS data at that
+                      point.
                     </p>
                   ) : sampleQuery.isLoading ? (
                     <LoadingSkeleton

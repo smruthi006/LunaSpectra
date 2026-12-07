@@ -1,5 +1,11 @@
 # API Specification
 
+## Phase 5 report evidence (implemented 2026-12-07)
+
+`POST /api/v1/reports/location-data` accepts finite latitude `[-90,90]`, longitude `[-360,360]` (normalized to `[-180,180)`), optional registered Tier A run ID, summary/technical mode, 1–100-character printable ASCII title, strict boolean section flags and bounded explorer state. Unknown fields/HTML/scripts/paths are rejected (422); an unknown run is 404. Missing raster coverage is successful evidence with null values and explicit availability; missing/corrupt coordinate-analysis artifacts withhold ML results with a warning.
+
+Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretations, availability, numeric V1/ratio/visual coverage profiles, analysis/PCA, source/model provenance, methodology, limitations, acknowledgements, glossary and evidence manifest. It performs no training or backend PDF/report storage. See [request example and hashing contract](REPORT_GENERATION.md#evidence-endpoint-and-schema) and [Pydantic contract](../backend/app/schemas/report.py). Existing map and analysis endpoints remain unchanged.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/API_SPECIFICATION.md` |

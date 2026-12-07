@@ -25,6 +25,8 @@
 
 </div>
 
+> **Phase 5 implemented:** Select a lunar location in 2D/3D and generate a Summary or Technical PDF with original vector branding, native composition charts, exploratory ML interpretation, provenance, sources and scientific limits. Download canonical evidence JSON and SHA-256 checksums; QR/deep links and optional local visualization are supported. Phase 4 algorithms/results are unchanged. See [report guide](docs/REPORT_GENERATION.md) and [Phase 5 validation](docs/PHASE5_VALIDATION.md). Optional ZIP is deferred. Live browser testing remains excluded; the PDF layout correction completed all-page Poppler render inspection. See the Phase 5 validation record.
+
 ---
 
 > [!NOTE]
