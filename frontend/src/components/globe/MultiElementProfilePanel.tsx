@@ -1,3 +1,4 @@
+import { PlainLanguageSummary } from '../explorer/PlainLanguageSummary';
 import { Download, Info } from 'lucide-react';
 import {
   Bar,
@@ -101,13 +102,31 @@ export function MultiElementProfilePanel({
     status: item.status,
   }));
 
+  const available = data.elements.filter(
+    (item) => item.valid && item.value !== null && Number.isFinite(item.value),
+  );
+  const ranked = [...available].sort((a, b) => a.value! - b.value!);
+  const lowest = ranked[0];
+  const highest = ranked[ranked.length - 1];
+  const comparison =
+    !lowest || !highest
+      ? 'No valid V1 estimates are available here; missing data is not zero.'
+      : ranked.length === 1
+        ? `${lowest.element ?? lowest.product_id} is the only available V1 estimate here.`
+        : lowest.value === highest.value
+          ? 'The available V1 estimates have equal source values.'
+          : `Among the ${ranked.length} available V1 estimates, ${highest.element ?? highest.product_id} has the largest value and ${lowest.element ?? lowest.product_id} the smallest.`;
   const coordTag = `${data.requested_coordinate.latitude.toFixed(2)}_${data.requested_coordinate.longitude.toFixed(2)}`;
 
   return (
     <Card className={`space-y-4 ${compact ? '!border-0 !bg-transparent !p-0 !shadow-none' : ''}`}>
       <SectionHeader
         title="Multi-Element V1 Composition Profile (Al, Fe, Mg, Na, Si)"
-        subtitle="Each element is queried on its own native affine transform without cross-grid resampling"
+        subtitle={
+          compact
+            ? undefined
+            : 'Each element is queried on its own native affine transform without cross-grid resampling'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -144,10 +163,25 @@ export function MultiElementProfilePanel({
         }
       />
 
-      <p className="rounded-md border border-lunar-cyan/35 bg-lunar-cyan/10 px-3 py-2 text-xs leading-relaxed text-lunar-text">
-        {summarySentence}
-      </p>
-
+      {compact ? (
+        <PlainLanguageSummary>{comparison}</PlainLanguageSummary>
+      ) : (
+        <p className="rounded-md border border-lunar-cyan/35 bg-lunar-cyan/10 px-3 py-2 text-xs">
+          {summarySentence}
+        </p>
+      )}
+      {compact && (
+        <div className="grid grid-cols-2 gap-2" aria-label="Five-element estimates">
+          {data.elements.map((item) => (
+            <div key={item.product_id} className="rounded border border-lunar-border p-2">
+              <h4 className="text-xs text-lunar-muted">{item.element ?? item.product_id}</h4>
+              <p className="font-mono text-sm tabular-nums">
+                {item.valid && item.value !== null ? `${item.value.toFixed(4)} wt%` : 'No data'}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
       {/* Bar Chart (only positive available values have bars; unavailable stay empty) */}
       <div className="h-56 w-full rounded-md border border-lunar-border bg-lunar-panel/40 p-2">
         <ResponsiveContainer width="100%" height="100%">
@@ -185,66 +219,68 @@ export function MultiElementProfilePanel({
         </ResponsiveContainer>
       </div>
 
-      {/* Accessible Data Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-lunar-border text-[11px] uppercase text-lunar-subtle">
-            <tr>
-              <th className="py-2 pr-3">Element</th>
-              <th className="py-2 pr-3">Reported Value</th>
-              <th className="py-2 pr-3">Native Pixel (col, row)</th>
-              <th className="py-2 pr-3">Observation Window</th>
-              <th className="py-2">Notes &amp; Warnings</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-lunar-border/60">
-            {data.elements.map((item) => {
-              const hasVal = item.valid && item.value !== null;
-              return (
-                <tr key={item.product_id}>
-                  <td className="py-2 pr-3 font-semibold text-lunar-text">
-                    {item.element ?? item.product_id}{' '}
-                    <span className="font-normal text-lunar-muted">
-                      ({item.version.toUpperCase()})
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-lunar-text">
-                    {hasVal && item.value !== null ? (
-                      <span>
-                        {formatReadableAbundanceValue(item.value)} wt%{' '}
-                        <span className="text-[11px] text-lunar-subtle">
-                          ({item.value.toFixed(4)})
-                        </span>
+      <details className="scientific-explanation" open={!compact}>
+        <summary>Composition scientific details</summary>
+        <p>Each element is sampled on its own native affine grid without cross-grid resampling.</p>
+        {/* Accessible Data Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-lunar-border text-[11px] uppercase text-lunar-subtle">
+              <tr>
+                <th className="py-2 pr-3">Element</th>
+                <th className="py-2 pr-3">Reported Value</th>
+                <th className="py-2 pr-3">Native Pixel (col, row)</th>
+                <th className="py-2 pr-3">Observation Window</th>
+                <th className="py-2">Notes &amp; Warnings</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-lunar-border/60">
+              {data.elements.map((item) => {
+                const hasVal = item.valid && item.value !== null;
+                return (
+                  <tr key={item.product_id}>
+                    <td className="py-2 pr-3 font-semibold text-lunar-text">
+                      {item.element ?? item.product_id}{' '}
+                      <span className="font-normal text-lunar-muted">
+                        ({item.version.toUpperCase()})
                       </span>
-                    ) : (
-                      <Badge tone="cyan">No valid coverage</Badge>
-                    )}
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-[11px] text-lunar-muted">
-                    {item.pixel ? `[${item.pixel.col}, ${item.pixel.row}]` : '—'}
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-[11px] text-lunar-muted">
-                    {formatDateRange(item.observation_start, item.observation_end)}
-                  </td>
-                  <td className="py-2 text-[11px] text-lunar-muted">
-                    {item.boundary_warning ??
-                      (hasVal
-                        ? 'No per-pixel uncertainty / quality flags'
-                        : 'Nodata (0.0) — not zero abundance')}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
+                    </td>
+                    <td className="py-2 pr-3 font-mono text-lunar-text">
+                      {hasVal && item.value !== null ? (
+                        <span>
+                          {formatReadableAbundanceValue(item.value)} wt%{' '}
+                          <span className="text-[11px] text-lunar-subtle">
+                            ({item.value.toFixed(4)})
+                          </span>
+                        </span>
+                      ) : (
+                        <Badge tone="cyan">No valid coverage</Badge>
+                      )}
+                    </td>
+                    <td className="py-2 pr-3 font-mono text-[11px] text-lunar-muted">
+                      {item.pixel ? `[${item.pixel.col}, ${item.pixel.row}]` : '—'}
+                    </td>
+                    <td className="py-2 pr-3 font-mono text-[11px] text-lunar-muted">
+                      {formatDateRange(item.observation_start, item.observation_end)}
+                    </td>
+                    <td className="py-2 text-[11px] text-lunar-muted">
+                      {item.boundary_warning ??
+                        (hasVal
+                          ? 'No per-pixel uncertainty / quality flags'
+                          : 'Nodata (0.0) — not zero abundance')}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </details>
       {/* Mandatory Scientific Disclosures */}
       {compact && (
         <p className="text-xs text-lunar-muted">
-          These are derived elemental abundance estimates, not a complete mineral composition. Do
-          not add or normalize the five values to 100%. Na uses its own native grid and observation
-          window; details below.
+          Separate derived maps; these five values are not a complete composition and are not
+          normalized to 100%.
         </p>
       )}
       <details className="scientific-explanation" open={!compact}>

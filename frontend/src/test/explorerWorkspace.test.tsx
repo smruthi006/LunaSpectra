@@ -39,6 +39,9 @@ describe('Coordinate Insights scientific results', () => {
     expect(
       screen.getByRole('heading', { name: 'All Validated PRADAN Layers at This Coordinate (12)' }),
     ).toBeVisible();
+    for (const table of screen.getAllByRole('table')) expect(table).not.toBeVisible();
+    for (const title of screen.getAllByText(/maps —|ratios —/, { selector: 'span' }))
+      fireEvent.click(title.closest('summary')!);
     const tables = screen.getAllByRole('table');
     expect(tables).toHaveLength(3);
     expect(tables.map((table) => within(table).getAllByRole('row').length - 1)).toEqual([5, 5, 2]);
@@ -46,7 +49,7 @@ describe('Coordinate Insights scientific results', () => {
     expect(within(tables[0]!).getByText('0.35 wt%')).toBeVisible();
     expect(within(tables[1]!).getAllByText('Official colour only')).toHaveLength(5);
     expect(tables[1]).not.toHaveTextContent(/\d+\.\d+ wt%/);
-    expect(within(tables[2]!).getAllByText('Dimensionless X-ray ratio')).toHaveLength(2);
+    expect(within(tables[2]!).getAllByText('Dimensionless ratio')).toHaveLength(2);
     fireEvent.click(screen.getByText('How to read layer results'));
     expect(screen.getByText(allLayers.notes[0]!)).toBeVisible();
   });
@@ -65,11 +68,45 @@ describe('Coordinate Insights scientific results', () => {
     renderWithProviders(
       <ValidatedLayersTab data={data} loading={false} error={null} retry={vi.fn()} />,
     );
+    fireEvent.click(
+      screen.getByText(/Numeric abundance maps — V1/, { selector: 'span' }).closest('summary')!,
+    );
     expect(screen.getByText('Missing data is not zero')).toBeVisible();
     expect(screen.getByText('0.00 wt%')).toBeVisible();
-    expect(screen.getByText('nodata')).toBeVisible();
+    expect(screen.getByText('No data at this location')).toBeVisible();
     expect(screen.getByText('19.94 wt%')).toBeVisible();
     expect(screen.queryByRole('button', { name: /Retry/i })).not.toBeInTheDocument();
+  });
+
+  it('counts numeric, visual and unavailable products from the response, with accessible collapsed groups', () => {
+    const data = {
+      ...allLayers,
+      samples: allLayers.samples.map((sample, index) =>
+        index === 3 || index === 6
+          ? { ...sample, valid: false, status: 'nodata', value: null }
+          : sample,
+      ),
+    };
+    renderWithProviders(
+      <ValidatedLayersTab data={data} loading={false} error={null} retry={vi.fn()} />,
+    );
+    const counts = screen.getByLabelText('Product availability summary');
+    expect(
+      within(counts).getByText('Validated products checked').nextElementSibling,
+    ).toHaveTextContent('12');
+    expect(within(counts).getByText('Numeric results').nextElementSibling).toHaveTextContent('6');
+    expect(
+      within(counts).getByText('Visual-coverage results').nextElementSibling,
+    ).toHaveTextContent('4');
+    expect(within(counts).getByText('Unavailable results').nextElementSibling).toHaveTextContent(
+      '2',
+    );
+    const title = screen.getByText('Numeric abundance maps — V1 (5)');
+    const group = title.closest('details')!;
+    expect(group).not.toHaveAttribute('open');
+    fireEvent.click(title.closest('summary')!);
+    expect(group).toHaveAttribute('open');
+    expect(within(group).getByRole('table')).toBeVisible();
   });
 
   it('localizes loading and request failure with retry rather than labelling them nodata', () => {
@@ -101,6 +138,7 @@ describe('Coordinate Insights scientific results', () => {
         onRetry={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByText('Composition scientific details', { selector: 'summary' }));
     const table = screen.getByRole('table');
     for (const sample of TEST_MULTI_ELEMENT_SAMPLE.elements) {
       expect(table).toHaveTextContent(sample.value!.toFixed(4));
@@ -125,6 +163,7 @@ describe('Coordinate Insights scientific results', () => {
         onRetry={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByText('Composition scientific details', { selector: 'summary' }));
     const na = screen.getAllByRole('row').find((row) => within(row).queryByText('Na'))!;
     expect(na).toHaveTextContent(/No data|Nodata|Unavailable/);
     expect(na).not.toHaveTextContent('0.0000');

@@ -20,24 +20,35 @@ export function ValidatedLayersTab({
 }) {
   const groups = [
     {
-      title: 'Numeric elemental abundance — V1',
+      title: 'Numeric abundance maps — V1',
+      explanation: 'Derived weight percentages from numeric source pixels.',
       samples:
         data?.samples.filter(
           (s) => s.map_kind === 'elemental_abundance' && s.numeric_values_available,
         ) ?? [],
     },
     {
-      title: 'Latest visual products — V2',
+      title: 'Visual coverage maps — V2',
+      explanation: 'Official colours show coverage, without exact abundance percentages.',
       samples:
         data?.samples.filter(
           (s) => s.map_kind === 'elemental_abundance' && !s.numeric_values_available,
         ) ?? [],
     },
     {
-      title: 'X-ray line-intensity ratios — L1.5',
+      title: 'X-ray ratios — L1.5',
+      explanation: 'Dimensionless X-ray signal comparisons, not mass percentages.',
       samples: data?.samples.filter((s) => s.map_kind === 'elemental_ratio') ?? [],
     },
   ];
+  const numericCount =
+    data?.samples.filter((s) => s.valid && s.numeric_values_available && s.value !== null).length ??
+    0;
+  const visualCount =
+    data?.samples.filter(
+      (s) => s.valid && s.status === 'display_only_rgba' && !s.numeric_values_available,
+    ).length ?? 0;
+  const missingCount = (data?.samples.length ?? 0) - numericCount - visualCount;
   return (
     <div className="space-y-4">
       <h3 className="text-sm font-semibold">
@@ -53,9 +64,32 @@ export function ValidatedLayersTab({
         <ErrorState error={error} onRetry={retry} />
       ) : data ? (
         <>
+          <dl aria-label="Product availability summary" className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <dt>Validated products checked</dt>
+              <dd className="font-mono text-xl">{data.samples.length}</dd>
+            </div>
+            <div>
+              <dt>Numeric results</dt>
+              <dd className="font-mono text-xl">{numericCount}</dd>
+            </div>
+            <div>
+              <dt>Visual-coverage results</dt>
+              <dd className="font-mono text-xl">{visualCount}</dd>
+            </div>
+            <div>
+              <dt>Unavailable results</dt>
+              <dd className="font-mono text-xl">{missingCount}</dd>
+            </div>
+          </dl>
           {groups.map((group) => (
-            <section key={group.title} className="space-y-2">
-              <h4 className="text-xs font-semibold text-lunar-cyan">{group.title}</h4>
+            <details key={group.title} className="scientific-explanation">
+              <summary>
+                <span className="text-lunar-cyan">
+                  {group.title} ({group.samples.length})
+                </span>
+                <span className="block font-normal text-lunar-muted">{group.explanation}</span>
+              </summary>
               {group.samples.length === 0 ? (
                 <p className="text-xs text-lunar-muted">No products in this group.</p>
               ) : (
@@ -67,7 +101,7 @@ export function ValidatedLayersTab({
                 >
                   <table className="w-full text-left text-xs">
                     <caption className="sr-only">{group.title} at the selected coordinate</caption>
-                    <thead className="sticky top-0 bg-lunar-panel text-lunar-muted">
+                    <thead className="bg-lunar-panel text-lunar-muted">
                       <tr>
                         <th className="p-2">Layer</th>
                         <th className="p-2">Availability</th>
@@ -86,24 +120,24 @@ export function ValidatedLayersTab({
                           <td className="p-2">
                             <Badge
                               tone={
-                                s.valid
-                                  ? 'emerald'
-                                  : s.status === 'display_only_rgba'
-                                    ? 'amber'
+                                s.status === 'display_only_rgba'
+                                  ? 'amber'
+                                  : s.valid
+                                    ? 'emerald'
                                     : 'cyan'
                               }
                             >
                               {s.status === 'display_only_rgba'
-                                ? 'Coverage available'
+                                ? 'Visual coverage only'
                                 : s.valid
-                                  ? 'Valid measurement'
-                                  : s.status.replaceAll('_', ' ')}
+                                  ? 'Numeric value available'
+                                  : 'No data at this location'}
                             </Badge>
                           </td>
                           <td className="p-2 text-right font-mono tabular-nums">
                             {s.status === 'display_only_rgba'
                               ? 'Official colour only'
-                              : s.valid && s.value !== null
+                              : s.numeric_values_available && s.valid && s.value !== null
                                 ? s.map_kind === 'elemental_abundance'
                                   ? `${formatReadableAbundanceValue(s.value)} wt%`
                                   : formatReadableRatioValue(s.value)
@@ -114,7 +148,7 @@ export function ValidatedLayersTab({
                                 : !s.valid || s.value === null
                                   ? 'Missing data is not zero'
                                   : s.map_kind === 'elemental_ratio'
-                                    ? 'Dimensionless X-ray ratio'
+                                    ? 'Dimensionless ratio'
                                     : 'Derived V1 abundance estimate'}
                             </span>
                           </td>
@@ -124,7 +158,7 @@ export function ValidatedLayersTab({
                   </table>
                 </div>
               )}
-            </section>
+            </details>
           ))}
         </>
       ) : (

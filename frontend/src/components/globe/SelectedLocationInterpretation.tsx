@@ -27,6 +27,7 @@ export interface SelectedLocationInterpretationProps {
   > | null;
   isOutsideLayerBounds?: boolean;
   compact?: boolean;
+  detailsOnly?: boolean;
 }
 
 export function SelectedLocationInterpretation({
@@ -34,6 +35,7 @@ export function SelectedLocationInterpretation({
   layer,
   isOutsideLayerBounds = false,
   compact = false,
+  detailsOnly = false,
 }: SelectedLocationInterpretationProps) {
   const [techExpanded, setTechExpanded] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState<'none' | 'wt' | 'why'>('none');
@@ -42,97 +44,112 @@ export function SelectedLocationInterpretation({
   const interp = interpretPixelSample(sample, layer);
   const coordText = `${formatLunarLatitude(sample.requested_coordinate.latitude, compact ? 3 : 4)}, ${formatEastLongitude(sample.requested_coordinate.longitude, compact ? 3 : 4)}`;
 
+  function resultDetails() {
+    return (
+      <div className="space-y-2">
+        {interp.observationPeriod && <p>Observation period: {interp.observationPeriod}</p>}
+        {interp.boundaryWarning && (
+          <p role="alert">Range boundary notice: {interp.boundaryWarning}</p>
+        )}
+        {interp.wtPercentExplanation && <p>{interp.wtPercentExplanation}</p>}
+      </div>
+    );
+  }
   return (
     <div className={compact ? 'space-y-2.5 text-xs' : 'space-y-3 text-xs'}>
-      {/* 1. Subject & Plain-language Availability Heading */}
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-lunar-cyan">
-            {interp.subjectName}
-          </span>
-          <span className="font-mono text-[11px] text-lunar-muted">
-            {coordText}
-            {isOutsideLayerBounds ? ' · Outside map bounds' : ''}
-          </span>
-        </div>
-
-        <h3
-          className={
-            compact
-              ? 'text-xs font-semibold text-lunar-text'
-              : 'text-sm font-semibold text-lunar-text'
-          }
-        >
-          {interp.heading}
-        </h3>
-
-        <ul className="flex flex-wrap gap-1.5" aria-label="Plain-language result status">
-          {interp.plainBadges.map((b) => (
-            <li key={b.label}>
-              <Badge tone={b.tone}>{b.label}</Badge>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* 2. Genuine Numeric Result (Abundance wt% or X-ray Ratio — shown only when genuine) */}
-      {interp.kind === 'abundance_valid' && interp.formattedAbundanceValue !== null ? (
-        <div className="rounded-md border border-lunar-emerald/40 bg-lunar-emerald/10 px-3 py-2.5 space-y-1.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <span className="text-[11px] text-lunar-muted">Reported map value: </span>
-              <span className="font-mono text-base font-semibold text-lunar-text">
-                {interp.formattedAbundanceValue} wt%
+      {!detailsOnly && (
+        <>
+          {/* 1. Subject & Plain-language Availability Heading */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-lunar-cyan">
+                {interp.subjectName}
+              </span>
+              <span className="font-mono text-[11px] text-lunar-muted">
+                {coordText}
+                {isOutsideLayerBounds ? ' · Outside map bounds' : ''}
               </span>
             </div>
-            <span className="text-[11px] text-emerald-200">{interp.measuredUnit}</span>
+
+            <h3
+              className={
+                compact
+                  ? 'text-xs font-semibold text-lunar-text'
+                  : 'text-sm font-semibold text-lunar-text'
+              }
+            >
+              {interp.heading}
+            </h3>
+
+            <ul className="flex flex-wrap gap-1.5" aria-label="Plain-language result status">
+              {interp.plainBadges.map((b) => (
+                <li key={b.label}>
+                  <Badge tone={b.tone}>{b.label}</Badge>
+                </li>
+              ))}
+            </ul>
           </div>
-          {interp.wtPercentExplanation ? (
-            <p className="text-[11px] text-lunar-text">{interp.wtPercentExplanation}</p>
+
+          {/* 2. Genuine Numeric Result (Abundance wt% or X-ray Ratio — shown only when genuine) */}
+          {interp.kind === 'abundance_valid' && interp.formattedAbundanceValue !== null ? (
+            <div className="rounded-md border border-lunar-emerald/40 bg-lunar-emerald/10 px-3 py-2.5 space-y-1.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span className="text-[11px] text-lunar-muted">Reported map value: </span>
+                  <span className="font-mono text-base font-semibold text-lunar-text">
+                    {interp.formattedAbundanceValue} wt%
+                  </span>
+                </div>
+                <span className="text-[11px] text-emerald-200">{interp.measuredUnit}</span>
+              </div>
+              {interp.wtPercentExplanation ? (
+                <p className="text-[11px] text-lunar-text">{interp.wtPercentExplanation}</p>
+              ) : null}
+              {interp.observationPeriod ? (
+                <p className="text-[11px] text-lunar-muted">
+                  Observation period:{' '}
+                  <span className="font-mono text-lunar-text">{interp.observationPeriod}</span>
+                </p>
+              ) : null}
+            </div>
           ) : null}
-          {interp.observationPeriod ? (
-            <p className="text-[11px] text-lunar-muted">
-              Observation period:{' '}
-              <span className="font-mono text-lunar-text">{interp.observationPeriod}</span>
+
+          {interp.kind === 'ratio_valid' && interp.formattedRatioValue !== null ? (
+            <div className="rounded-md border border-lunar-emerald/35 bg-lunar-emerald/10 px-3 py-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span className="text-[11px] text-lunar-muted">Measured X-ray ratio: </span>
+                  <span className="font-mono text-base font-semibold text-lunar-text">
+                    {interp.formattedRatioValue}
+                  </span>
+                </div>
+                <span className="text-[11px] text-emerald-200">{interp.measuredUnit}</span>
+              </div>
+              {interp.comparisonNote ? (
+                <p className="mt-1 text-[11px] text-lunar-text">{interp.comparisonNote}</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {interp.boundaryWarning ? (
+            <div
+              role="alert"
+              className="rounded-md border border-lunar-amber/50 bg-lunar-amber/15 px-3 py-2 text-[11px] text-amber-100"
+            >
+              <strong>Range boundary notice:</strong> {interp.boundaryWarning}
+            </div>
+          ) : null}
+
+          {/* 3. Human-readable Explanation & Deterministic Summary */}
+          <div className="space-y-1.5">
+            <p className="leading-relaxed text-lunar-text">{interp.explanation}</p>
+            <p className="rounded border border-lunar-border/70 bg-lunar-panel/50 px-2.5 py-1.5 text-[11px] text-lunar-muted">
+              <strong className="text-lunar-text">Summary:</strong> {interp.conciseSummary}
             </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {interp.kind === 'ratio_valid' && interp.formattedRatioValue !== null ? (
-        <div className="rounded-md border border-lunar-emerald/35 bg-lunar-emerald/10 px-3 py-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <span className="text-[11px] text-lunar-muted">Measured X-ray ratio: </span>
-              <span className="font-mono text-base font-semibold text-lunar-text">
-                {interp.formattedRatioValue}
-              </span>
-            </div>
-            <span className="text-[11px] text-emerald-200">{interp.measuredUnit}</span>
           </div>
-          {interp.comparisonNote ? (
-            <p className="mt-1 text-[11px] text-lunar-text">{interp.comparisonNote}</p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {interp.boundaryWarning ? (
-        <div
-          role="alert"
-          className="rounded-md border border-lunar-amber/50 bg-lunar-amber/15 px-3 py-2 text-[11px] text-amber-100"
-        >
-          <strong>Range boundary notice:</strong> {interp.boundaryWarning}
-        </div>
-      ) : null}
-
-      {/* 3. Human-readable Explanation & Deterministic Summary */}
-      <div className="space-y-1.5">
-        <p className="leading-relaxed text-lunar-text">{interp.explanation}</p>
-        <p className="rounded border border-lunar-border/70 bg-lunar-panel/50 px-2.5 py-1.5 text-[11px] text-lunar-muted">
-          <strong className="text-lunar-text">Summary:</strong> {interp.conciseSummary}
-        </p>
-      </div>
-
+        </>
+      )}
+      {detailsOnly && resultDetails()}
       {/* 4. Scientific Limitations / What this does not mean + Glossary Triggers */}
       <div className="space-y-1.5 rounded-md border border-lunar-amber/35 bg-lunar-amber/10 px-3 py-2">
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-100">

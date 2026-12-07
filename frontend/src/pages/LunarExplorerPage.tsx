@@ -66,7 +66,7 @@ import {
   type LunarCoordinate,
   VISUALIZATION_MODE_OPTIONS,
 } from '../components/globe/globeCoordinates';
-import { SelectedLocationInterpretation } from '../components/globe/SelectedLocationInterpretation';
+import { SelectedLocationOverview } from '../components/explorer/SelectedLocationOverview';
 import {
   describeLegendHuman,
   WHY_NO_EXACT_NUMBER_TOOLTIP,
@@ -554,9 +554,8 @@ export function LunarExplorerPage() {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-medium text-lunar-text">
-                  Genuine ISRO/ISSDC PRADAN CLASS overlays mapped over NASA LROC visual texture.
-                  Transparent or empty regions represent unavailable or invalid data (never zero),
-                  V1 layers report derived numeric wt%; V2 overlays remain visual-only.
+                  Validated orbital maps: V1 provides derived estimates; V2 provides colours.
+                  Missing data is not zero.
                 </p>
                 <button
                   type="button"
@@ -741,7 +740,7 @@ export function LunarExplorerPage() {
             data-insights={insightsMode}
             data-comparison={viewMode === '3d' && compareMode}
           >
-            <div className="visualization-workspace min-w-0 space-y-4">
+            <div className="visualization-workspace min-w-0">
               <label className="block text-xs text-lunar-muted">
                 Active layer
                 <select
@@ -766,61 +765,29 @@ export function LunarExplorerPage() {
                   ))}
                 </select>
               </label>{' '}
-              <details className="explorer-disclosure">
-                <summary>Coordinates &amp; camera</summary>{' '}
-                <Card className="space-y-4">
-                  <SectionHeader
-                    title="Globe & Layer Controls"
-                    subtitle="Opacity, coordinate fly-to, presets & graticule"
-                  />
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <label htmlFor="raster-opacity" className="text-lunar-muted">
-                        Overlay Opacity
-                      </label>
-                      <span className="font-mono text-lunar-text">
-                        {Math.round(opacity * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      id="raster-opacity"
-                      type="range"
-                      min={0.1}
-                      max={1}
-                      step={0.05}
-                      value={opacity}
-                      onChange={(e) => urlState.setOpacity(Number(e.target.value))}
-                      className="w-full accent-lunar-accent"
-                    />
-                  </div>
-
-                  <div className="rounded-md border border-lunar-border/70 bg-lunar-panel/40 p-2.5 text-[11px] text-lunar-muted">
-                    <p className="font-medium text-lunar-text">Active Layer Summary</p>
-                    <p className="mt-0.5">
-                      {activeLayer.display_name} &bull; {activeLayer.processing_level}{' '}
-                      {activeLayer.version} &bull; {activeLayer.coverage_percentage.toFixed(2)}%
-                      measured coverage &bull;{' '}
-                      {activeLayer.numeric_values_available
-                        ? 'Numeric Float32 sampling'
-                        : 'Visual RGBA overlay only (scalar wt% withheld)'}
-                    </p>
-                  </div>
-
-                  <GlobeSearchControls
-                    viewMode={viewMode}
-                    selectedCoord={selectedCoord}
-                    activePreset={activePreset}
-                    showGrid={showGrid}
-                    onFlyTo={handleFlyTo}
-                    onSelectPreset={handleSelectPreset}
-                    onResetView={handleResetView}
-                    onToggleGrid={urlState.setShowGrid}
-                    onClearSelection={handleClearSelection}
-                  />
-                </Card>
-              </details>
-              <Card className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <a
+                  className="insights-action"
+                  href="#explorer-coordinate-controls"
+                  onClick={() => {
+                    const controls = document.getElementById('explorer-coordinate-controls');
+                    controls?.setAttribute('open', '');
+                    controls?.querySelector<HTMLInputElement>('input')?.focus();
+                  }}
+                >
+                  Coordinates &amp; camera
+                </a>
+                <a
+                  className="insights-action"
+                  href="#explorer-layer-catalogue"
+                  onClick={() =>
+                    document.getElementById('explorer-layer-catalogue')?.setAttribute('open', '')
+                  }
+                >
+                  Browse all {layers.length} validated layers
+                </a>
+              </div>
+              <Card className="explorer-visualization space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-lunar-text">
@@ -843,234 +810,158 @@ export function LunarExplorerPage() {
 
                 {surfaceWarning ? <Alert tone="info">{surfaceWarning}</Alert> : null}
 
-                {viewMode === '3d' && compareMode ? (
-                  <Suspense
-                    fallback={
-                      <LoadingSkeleton rows={6} label="Loading synchronized comparison globes" />
-                    }
-                  >
-                    <DualGlobeComparison
-                      layers={layers}
-                      initialLeftLayerId={activeLayer.product_id}
-                      opacity={opacity}
-                      visualMode={visualMode}
-                      showGrid={showGrid}
-                      selectedCoord={selectedCoord}
-                      resetCounter={resetCounter}
-                      flyTarget={flyTarget}
-                      onSelectCoord={handleSelectOnCanvas}
-                      onHoverCoord={setHoverCoord}
-                      onExitComparison={() => setCompareMode(false)}
-                      onFallbackTo2D={handleSwitchTo2D}
-                    />
-                  </Suspense>
-                ) : (
-                  <Suspense
-                    fallback={
-                      <LoadingSkeleton
-                        rows={6}
-                        label={
-                          viewMode === '3d'
-                            ? 'Loading interactive 3D lunar globe'
-                            : 'Loading 2D planetocentric map'
-                        }
-                      />
-                    }
-                  >
-                    {viewMode === '3d' ? (
-                      <LunarGlobe
-                        onGenerateReport={() => void openLocationReport()}
-                        overlayLabel={
-                          analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
-                        }
-                        layer={analysisLayer ?? activeLayer}
+                <div className="explorer-viewport">
+                  {viewMode === '3d' && compareMode ? (
+                    <Suspense
+                      fallback={
+                        <LoadingSkeleton rows={6} label="Loading synchronized comparison globes" />
+                      }
+                    >
+                      <DualGlobeComparison
                         layers={layers}
-                        imageUrl={
-                          analysisOverlay?.url ??
-                          API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')
-                        }
-                        opacity={analysisOverlay?.opacity ?? opacity}
-                        visualMode={analysisOverlay ? 'data' : visualMode}
+                        initialLeftLayerId={activeLayer.product_id}
+                        opacity={opacity}
+                        visualMode={visualMode}
                         showGrid={showGrid}
-                        hoverCoord={hoverCoord}
-                        selectedCoord={selectedCoord}
-                        sample={analysisOverlay ? null : sampleQuery.data}
-                        sampleLoading={sampleQuery.isLoading}
-                        legend={analysisOverlay ? null : legendQuery.data}
-                        resetCounter={resetCounter}
-                        flyTarget={flyTarget}
-                        captureCanvasRef={captureCanvasRef}
-                        onSelectCoord={handleSelectOnCanvas}
-                        onHoverCoord={setHoverCoord}
-                        onClearSelection={handleClearSelection}
-                        onSelectLayer={handleSelectLayer}
-                        onChangeOpacity={urlState.setOpacity}
-                        onChangeVisualMode={(mode) => {
-                          setSurfaceWarning(null);
-                          urlState.setVisualMode(mode);
-                        }}
-                        onToggleGrid={urlState.setShowGrid}
-                        onResetView={handleResetView}
-                        onSwitchTo2D={handleSwitchTo2D}
-                      />
-                    ) : (
-                      <LunarMapCanvas
-                        overlayLabel={
-                          analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
-                        }
-                        layer={analysisLayer ?? activeLayer}
-                        imageUrl={
-                          analysisOverlay?.url ??
-                          API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')
-                        }
-                        opacity={analysisOverlay?.opacity ?? opacity}
                         selectedCoord={selectedCoord}
                         resetCounter={resetCounter}
                         flyTarget={flyTarget}
                         onSelectCoord={handleSelectOnCanvas}
                         onHoverCoord={setHoverCoord}
+                        onExitComparison={() => setCompareMode(false)}
+                        onFallbackTo2D={handleSwitchTo2D}
                       />
-                    )}
-                  </Suspense>
-                )}
-
-                {/* Scientific Legend Bar */}
-                <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-3 text-xs">
-                  {analysisOverlay ? (
-                    <p>
-                      Tier A {analysisOverlay.mode} overlay. Use the analysis legends above; source
-                      wt% colour scales apply only when analysis overlays are off.
-                    </p>
-                  ) : visualMode === 'coverage' && viewMode === '3d' ? (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-lunar-text">
-                          Coverage Availability Mask ({activeLayer.display_name})
-                        </span>
-                        <Badge tone="cyan">Availability Only</Badge>
-                      </div>
-                      <div className="h-3 w-full rounded border border-lunar-border bg-cyan-400" />
-                      <p className="text-[11px] text-lunar-muted">
-                        Cyan marks valid source pixels (`alpha &gt; 0` / non-nodata). Transparent
-                        regions show bare NASA LROC surface and indicate unavailable coverage — mask
-                        brightness or colour does not indicate elemental concentration.
-                      </p>
-                    </div>
-                  ) : legendQuery.isLoading ? (
-                    <p className="text-lunar-muted">Loading colour scale and product legend...</p>
-                  ) : legendQuery.data ? (
-                    (() => {
-                      const humanLegend = describeLegendHuman(legendQuery.data, activeLayer);
-                      return (
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-lunar-text">
-                              {humanLegend.heading}
-                            </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {humanLegend.showWhyNoExactNumber ? (
-                                <button
-                                  type="button"
-                                  title={WHY_NO_EXACT_NUMBER_TOOLTIP}
-                                  aria-expanded={legendHelp === 'why'}
-                                  onClick={() =>
-                                    setLegendHelp((prev) => (prev === 'why' ? 'none' : 'why'))
-                                  }
-                                  className="inline-flex items-center gap-1 rounded border border-lunar-amber/40 bg-lunar-bg/60 px-2 py-0.5 text-[11px] text-amber-100 hover:bg-lunar-panel"
-                                >
-                                  <HelpCircle className="h-3 w-3" aria-hidden="true" />
-                                  Why no exact number?
-                                </button>
-                              ) : null}
-                              <button
-                                type="button"
-                                title={WT_PERCENT_GLOSSARY}
-                                aria-expanded={legendHelp === 'wt'}
-                                onClick={() =>
-                                  setLegendHelp((prev) => (prev === 'wt' ? 'none' : 'wt'))
-                                }
-                                className="inline-flex items-center gap-1 rounded border border-lunar-border bg-lunar-bg/60 px-2 py-0.5 text-[11px] text-lunar-muted hover:text-lunar-text"
-                              >
-                                <HelpCircle className="h-3 w-3" aria-hidden="true" />
-                                wt% glossary
-                              </button>
-                              <Badge
-                                tone={
-                                  humanLegend.isRatio
-                                    ? 'cyan'
-                                    : humanLegend.isNumericAbundance
-                                      ? 'emerald'
-                                      : 'amber'
-                                }
-                              >
-                                {humanLegend.isRatio
-                                  ? 'Measured X-Ray Ratio'
-                                  : humanLegend.isNumericAbundance
-                                    ? 'Numeric V1 (wt%)'
-                                    : 'Official Colour Visualization'}
-                              </Badge>
-                            </div>
-                          </div>
-
-                          <p className="text-[11px] text-lunar-text">
-                            {humanLegend.supportingText}
-                          </p>
-
-                          <div
-                            className="h-3 w-full rounded border border-lunar-border"
-                            style={{
-                              background: humanLegend.isRatio
-                                ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 25%, #cc4778 50%, #f89540 75%, #f0f921 100%)'
-                                : 'linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%)',
-                            }}
-                          />
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-lunar-muted">
-                            {legendQuery.data.numeric_values_available &&
-                            legendQuery.data.ticks.length > 0 ? (
-                              legendQuery.data.ticks.map((t, i, arr) => (
-                                <span key={`${t}-${i}`}>
-                                  {humanLegend.isNumericAbundance ? `${t.toFixed(2)} wt%` : t}
-                                  {i === 0 ? ' (p2)' : i === arr.length - 1 ? ' (p98)' : ''}
-                                </span>
-                              ))
-                            ) : (
-                              <span>{humanLegend.scaleCaption}</span>
-                            )}
-                          </div>
-
-                          {legendHelp === 'why' ? (
-                            <p
-                              role="note"
-                              className="rounded border border-lunar-amber/40 bg-lunar-bg/80 p-2 text-[11px] text-amber-100"
-                            >
-                              {WHY_NO_EXACT_NUMBER_TOOLTIP}
-                            </p>
-                          ) : legendHelp === 'wt' ? (
-                            <p
-                              role="note"
-                              className="rounded border border-lunar-border bg-lunar-bg/80 p-2 text-[11px] text-lunar-text"
-                            >
-                              {WT_PERCENT_GLOSSARY}
-                            </p>
-                          ) : null}
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lunar-subtle">
-                            <span>
-                              Empty / transparent areas: No data available (never equals zero)
-                            </span>
-                            {legendQuery.data.valid_min !== null &&
-                            legendQuery.data.valid_max !== null ? (
-                              <span className="font-mono">
-                                Source observed range: {legendQuery.data.valid_min.toFixed(2)} –{' '}
-                                {legendQuery.data.valid_max.toFixed(2)} {legendQuery.data.unit}
+                    </Suspense>
+                  ) : (
+                    <Suspense
+                      fallback={
+                        <LoadingSkeleton
+                          rows={6}
+                          label={
+                            viewMode === '3d'
+                              ? 'Loading interactive 3D lunar globe'
+                              : 'Loading 2D planetocentric map'
+                          }
+                        />
+                      }
+                    >
+                      {viewMode === '3d' ? (
+                        <LunarGlobe
+                          onGenerateReport={() => void openLocationReport()}
+                          overlayLabel={
+                            analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
+                          }
+                          layer={analysisLayer ?? activeLayer}
+                          layers={layers}
+                          imageUrl={
+                            analysisOverlay?.url ??
+                            API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')
+                          }
+                          opacity={analysisOverlay?.opacity ?? opacity}
+                          visualMode={analysisOverlay ? 'data' : visualMode}
+                          showGrid={showGrid}
+                          hoverCoord={hoverCoord}
+                          selectedCoord={selectedCoord}
+                          sample={analysisOverlay ? null : sampleQuery.data}
+                          sampleLoading={sampleQuery.isLoading}
+                          legend={analysisOverlay ? null : legendQuery.data}
+                          resetCounter={resetCounter}
+                          flyTarget={flyTarget}
+                          captureCanvasRef={captureCanvasRef}
+                          onSelectCoord={handleSelectOnCanvas}
+                          onHoverCoord={setHoverCoord}
+                          onClearSelection={handleClearSelection}
+                          onSelectLayer={handleSelectLayer}
+                          onChangeOpacity={urlState.setOpacity}
+                          onChangeVisualMode={(mode) => {
+                            setSurfaceWarning(null);
+                            urlState.setVisualMode(mode);
+                          }}
+                          onToggleGrid={urlState.setShowGrid}
+                          onResetView={handleResetView}
+                          onSwitchTo2D={handleSwitchTo2D}
+                        />
+                      ) : (
+                        <LunarMapCanvas
+                          overlayLabel={
+                            analysisOverlay ? `Tier A ${analysisOverlay.mode}` : undefined
+                          }
+                          layer={analysisLayer ?? activeLayer}
+                          imageUrl={
+                            analysisOverlay?.url ??
+                            API_ENDPOINTS.mapImageUrl(activeLayer.product_id, 'overlay')
+                          }
+                          opacity={analysisOverlay?.opacity ?? opacity}
+                          selectedCoord={selectedCoord}
+                          resetCounter={resetCounter}
+                          flyTarget={flyTarget}
+                          onSelectCoord={handleSelectOnCanvas}
+                          onHoverCoord={setHoverCoord}
+                        />
+                      )}
+                    </Suspense>
+                  )}
+                </div>
+                <div
+                  className="explorer-legend space-y-2 text-xs"
+                  aria-label="Active layer colour scale"
+                >
+                  {legendQuery.data &&
+                    !analysisOverlay &&
+                    (viewMode === '2d' || visualMode !== 'surface') && (
+                      <>
+                        <p className="font-medium">
+                          {visualMode === 'coverage' && viewMode === '3d'
+                            ? 'Coverage availability'
+                            : describeLegendHuman(legendQuery.data, activeLayer).heading}
+                        </p>
+                        <div
+                          className="h-3 rounded"
+                          style={{
+                            background:
+                              visualMode === 'coverage' && viewMode === '3d'
+                                ? '#22d3ee'
+                                : activeLayer.map_kind === 'elemental_ratio'
+                                  ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 25%, #cc4778 50%, #f89540 75%, #f0f921 100%)'
+                                  : 'linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%)',
+                          }}
+                        />
+                        <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px]">
+                          {visualMode === 'coverage' && viewMode === '3d' ? (
+                            <span>Cyan: data available</span>
+                          ) : legendQuery.data.numeric_values_available ? (
+                            legendQuery.data.ticks.map((tick, i, ticks) => (
+                              <span key={i}>
+                                {activeLayer.map_kind === 'elemental_abundance'
+                                  ? `${tick.toFixed(2)} wt%`
+                                  : tick}
+                                {i === 0 ? ' (p2)' : i === ticks.length - 1 ? ' (p98)' : ''}
                               </span>
-                            ) : null}
-                          </div>
+                            ))
+                          ) : (
+                            <span>Official colour scale · exact percentages unavailable</span>
+                          )}
                         </div>
-                      );
-                    })()
-                  ) : null}
+                      </>
+                    )}
+                  <p className="text-lunar-muted">
+                    {analysisOverlay
+                      ? `Tier A ${analysisOverlay.mode} overlay; source values remain separate.`
+                      : visualMode === 'surface' && viewMode === '3d'
+                        ? 'NASA lunar surface reference; stored source results retained.'
+                        : visualMode === 'coverage' && viewMode === '3d'
+                          ? 'Availability Only · cyan marks valid coverage.'
+                          : 'Transparent areas: no data, never zero.'}
+                  </p>
+                  <a
+                    className="inline-block text-xs text-lunar-cyan underline"
+                    href="#explorer-legend-details"
+                    onClick={() =>
+                      document.getElementById('explorer-legend-details')?.setAttribute('open', '')
+                    }
+                  >
+                    Legend scientific details
+                  </a>
                 </div>
               </Card>
             </div>
@@ -1094,23 +985,36 @@ export function LunarExplorerPage() {
                       title="Selected Location Result"
                       subtitle={
                         visualMode === 'surface' && viewMode === '3d' && sampleQuery.data
-                          ? `Showing stored result for ${sampleQuery.data.display_name} while Lunar surface reference view is active`
-                          : 'Human-readable interpretation based on genuine Chandrayaan-2 CLASS data'
+                          ? `Showing stored result while Lunar surface reference view is active`
+                          : undefined
                       }
                     />
                     {selectedCoord &&
                       (sampleQuery.isLoading ? (
                         <LoadingSkeleton
                           rows={3}
-                          label="Checking Chandrayaan-2 data at selected coordinate"
+                          label="Reading validated products at this coordinate…"
                         />
                       ) : sampleQuery.error ? (
-                        <ErrorState
-                          error={sampleQuery.error}
-                          onRetry={() => void sampleQuery.refetch()}
-                        />
+                        <div className="space-y-3">
+                          <p role="alert" className="text-sm">
+                            We couldn’t retrieve the coordinate details. The lunar explorer is still
+                            available.
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => void sampleQuery.refetch()}
+                          >
+                            Retry coordinate details
+                          </Button>
+                          <details className="scientific-explanation">
+                            <summary>Request details</summary>
+                            <ErrorState error={sampleQuery.error} />
+                          </details>
+                        </div>
                       ) : sampleQuery.data ? (
-                        <SelectedLocationInterpretation
+                        <SelectedLocationOverview
                           sample={sampleQuery.data}
                           layer={activeLayer}
                           isOutsideLayerBounds={
@@ -1126,12 +1030,11 @@ export function LunarExplorerPage() {
                       coordinateAnalysis.run_id === reportRunId && (
                         <div className="rounded border border-lunar-border p-3 text-xs">
                           <h4 className="font-semibold">Exploratory analysis summary</h4>
-                          <p>{coordinateAnalysis.summary}</p>
                           <p className="text-lunar-muted">
                             {coordinateAnalysis.status === 'valid'
                               ? `Cluster ${coordinateAnalysis.cluster_id ?? 'unavailable'} · ${coordinateAnalysis.flagged ? 'Flagged candidate' : 'Not flagged'}`
                               : 'Analysis unavailable'}
-                            . See Analysis for dataset-relative scores and limitations.
+                            . Exploratory grouping; see Analysis for meaning and limitations.
                           </p>
                         </div>
                       )}
@@ -1171,140 +1074,332 @@ export function LunarExplorerPage() {
                 ),
               }}
             </CoordinateInsightsPanel>
-            <div className="explorer-secondary min-w-0 space-y-3">
-              <details className="explorer-disclosure">
-                <summary>Layers</summary>{' '}
-                <Card className="space-y-4">
-                  <SectionHeader
-                    title="PRADAN Map Layers"
-                    subtitle="Grouped strictly by verified map kind & unit"
-                    actions={<Layers className="h-4 w-4 text-lunar-accent" aria-hidden="true" />}
-                  />
-
-                  <GlobeQualityBadges layer={activeLayer} />
-
-                  <LayerGroupList
-                    title="Numeric elemental abundance — V1"
-                    subtitle="Al, Fe, Mg, Na, Si · 1000×2000 Float32 wt% (Na window ends 2022-05)"
-                    layers={numericAbundanceLayers}
-                    selectedId={activeLayer.product_id}
-                    onSelect={handleSelectLayer}
-                  />
-
-                  <LayerGroupList
-                    title="Latest elemental visualization — V2"
-                    subtitle="Al, Fe, Mg, Na, Si · 3000×3000 RGBA display overlays (2021-04 to 2023-05)"
-                    layers={visualAbundanceLayers}
-                    selectedId={activeLayer.product_id}
-                    onSelect={handleSelectLayer}
-                  />
-
-                  <LayerGroupList
-                    title="Numeric X-ray line-intensity ratios"
-                    subtitle="Al/Si & Mg/Al · 1024×2048 Float32 dimensionless (2019-11 to 2024-07)"
-                    layers={ratioLayers}
-                    selectedId={activeLayer.product_id}
-                    onSelect={handleSelectLayer}
-                  />
-                </Card>
-              </details>
-
-              <details className="explorer-disclosure">
-                <summary>History, provenance &amp; scientific details</summary>{' '}
-                {/* Session-Only Recent Inspection History (max 5) */}
-                <GlobeLocationHistoryPanel
-                  entries={locationHistory}
-                  onSelectEntry={handleSelectHistoryEntry}
-                  onClearHistory={handleClearHistory}
-                />
-                {/* Layer Metadata & Warnings Panel */}
-                {detailQuery.data ? (
-                  <Card className="space-y-3">
-                    <SectionHeader
-                      title="Layer Metadata, Validation & Provenance"
-                      subtitle={detailQuery.data.description ?? detailQuery.data.source_filename}
-                      actions={
-                        <Badge tone={statusBadgeTone(detailQuery.data.validation_status)}>
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                          {detailQuery.data.validation_status}
-                        </Badge>
-                      }
-                    />
-                    <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                      <div>
-                        <dt className="text-lunar-muted">Time Coverage</dt>
-                        <dd className="mt-0.5 font-mono text-lunar-text">
-                          {detailQuery.data.start_time?.slice(0, 10) ?? '—'} →{' '}
-                          {detailQuery.data.end_time?.slice(0, 10) ?? '—'}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-lunar-muted">Grid Dimensions &amp; Type</dt>
-                        <dd className="mt-0.5 font-mono text-lunar-text">
-                          {detailQuery.data.width}×{detailQuery.data.height} ×{' '}
-                          {detailQuery.data.band_count} ({detailQuery.data.data_type})
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-lunar-muted">Valid / Nodata Pixels</dt>
-                        <dd className="mt-0.5 font-mono text-lunar-text">
-                          {detailQuery.data.valid_pixel_count.toLocaleString()} /{' '}
-                          {detailQuery.data.nodata_pixel_count.toLocaleString()} (
-                          {detailQuery.data.coverage_percentage.toFixed(2)}%)
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-lunar-muted">Projection</dt>
-                        <dd className="mt-0.5 text-lunar-text">
-                          {detailQuery.data.projection_name}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-lunar-muted">Nodata Definition</dt>
-                        <dd className="mt-0.5 font-mono text-lunar-text">
-                          {detailQuery.data.nodata_value !== null
-                            ? String(detailQuery.data.nodata_value)
-                            : 'Alpha = 0 mask'}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-lunar-muted">Source SHA-256</dt>
-                        <dd className="mt-0.5 truncate font-mono text-lunar-subtle">
-                          {detailQuery.data.checksum_sha256}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    {detailQuery.data.validation_warnings.length > 0 ? (
-                      <div className="space-y-1.5 border-t border-lunar-border pt-3">
-                        <p className="text-xs font-medium text-lunar-text">
-                          Documented Source Warnings
-                        </p>
-                        <ul className="space-y-1 text-[11px] text-lunar-muted">
-                          {detailQuery.data.validation_warnings.map((w) => (
-                            <li key={w} className="rounded bg-lunar-panel/60 px-2.5 py-1.5">
-                              {w}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-
-                    <Alert tone="info">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        {detailQuery.data.acknowledgement}
-                      </span>
-                    </Alert>
-                  </Card>
-                ) : null}
-              </details>
-              <p className="text-xs text-lunar-muted">
-                Scientific products: ISRO / ISSDC PRADAN · Lunar visual context: NASA LROC. Source
-                values and exploratory model results retain their original limitations.
-              </p>
-            </div>
           </div>
+          <section
+            aria-label="Explorer supporting information"
+            className="explorer-secondary min-w-0 space-y-3"
+          >
+            <details id="explorer-legend-details" className="explorer-disclosure">
+              <summary>Legend scientific details</summary>
+              {/* Scientific Legend Bar */}
+              <div className="rounded-md border border-lunar-border bg-lunar-panel/50 p-3 text-xs">
+                {analysisOverlay ? (
+                  <p>
+                    Tier A {analysisOverlay.mode} overlay. Use the analysis legends above; source
+                    wt% colour scales apply only when analysis overlays are off.
+                  </p>
+                ) : visualMode === 'coverage' && viewMode === '3d' ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-lunar-text">
+                        Coverage Availability Mask ({activeLayer.display_name})
+                      </span>
+                      <Badge tone="cyan">Availability Only</Badge>
+                    </div>
+                    <div className="h-3 w-full rounded border border-lunar-border bg-cyan-400" />
+                    <p className="text-[11px] text-lunar-muted">
+                      Cyan marks valid source pixels (`alpha &gt; 0` / non-nodata). Transparent
+                      regions show bare NASA LROC surface and indicate unavailable coverage — mask
+                      brightness or colour does not indicate elemental concentration.
+                    </p>
+                  </div>
+                ) : legendQuery.isLoading ? (
+                  <p className="text-lunar-muted">Loading colour scale and product legend...</p>
+                ) : legendQuery.data ? (
+                  (() => {
+                    const humanLegend = describeLegendHuman(legendQuery.data, activeLayer);
+                    return (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-lunar-text">
+                            {humanLegend.heading}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {humanLegend.showWhyNoExactNumber ? (
+                              <button
+                                type="button"
+                                title={WHY_NO_EXACT_NUMBER_TOOLTIP}
+                                aria-expanded={legendHelp === 'why'}
+                                onClick={() =>
+                                  setLegendHelp((prev) => (prev === 'why' ? 'none' : 'why'))
+                                }
+                                className="inline-flex items-center gap-1 rounded border border-lunar-amber/40 bg-lunar-bg/60 px-2 py-0.5 text-[11px] text-amber-100 hover:bg-lunar-panel"
+                              >
+                                <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                                Why no exact number?
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              title={WT_PERCENT_GLOSSARY}
+                              aria-expanded={legendHelp === 'wt'}
+                              onClick={() =>
+                                setLegendHelp((prev) => (prev === 'wt' ? 'none' : 'wt'))
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-lunar-border bg-lunar-bg/60 px-2 py-0.5 text-[11px] text-lunar-muted hover:text-lunar-text"
+                            >
+                              <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                              wt% glossary
+                            </button>
+                            <Badge
+                              tone={
+                                humanLegend.isRatio
+                                  ? 'cyan'
+                                  : humanLegend.isNumericAbundance
+                                    ? 'emerald'
+                                    : 'amber'
+                              }
+                            >
+                              {humanLegend.isRatio
+                                ? 'Measured X-Ray Ratio'
+                                : humanLegend.isNumericAbundance
+                                  ? 'Numeric V1 (wt%)'
+                                  : 'Official Colour Visualization'}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-lunar-text">{humanLegend.supportingText}</p>
+
+                        <div
+                          className="h-3 w-full rounded border border-lunar-border"
+                          style={{
+                            background: humanLegend.isRatio
+                              ? 'linear-gradient(90deg, #0d0887 0%, #7e03a8 25%, #cc4778 50%, #f89540 75%, #f0f921 100%)'
+                              : 'linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%)',
+                          }}
+                        />
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-lunar-muted">
+                          {legendQuery.data.numeric_values_available &&
+                          legendQuery.data.ticks.length > 0 ? (
+                            legendQuery.data.ticks.map((t, i, arr) => (
+                              <span key={`${t}-${i}`}>
+                                {humanLegend.isNumericAbundance ? `${t.toFixed(2)} wt%` : t}
+                                {i === 0 ? ' (p2)' : i === arr.length - 1 ? ' (p98)' : ''}
+                              </span>
+                            ))
+                          ) : (
+                            <span>{humanLegend.scaleCaption}</span>
+                          )}
+                        </div>
+
+                        {legendHelp === 'why' ? (
+                          <p
+                            role="note"
+                            className="rounded border border-lunar-amber/40 bg-lunar-bg/80 p-2 text-[11px] text-amber-100"
+                          >
+                            {WHY_NO_EXACT_NUMBER_TOOLTIP}
+                          </p>
+                        ) : legendHelp === 'wt' ? (
+                          <p
+                            role="note"
+                            className="rounded border border-lunar-border bg-lunar-bg/80 p-2 text-[11px] text-lunar-text"
+                          >
+                            {WT_PERCENT_GLOSSARY}
+                          </p>
+                        ) : null}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-lunar-subtle">
+                          <span>
+                            Empty / transparent areas: No data available (never equals zero)
+                          </span>
+                          {legendQuery.data.valid_min !== null &&
+                          legendQuery.data.valid_max !== null ? (
+                            <span className="font-mono">
+                              Source observed range: {legendQuery.data.valid_min.toFixed(2)} –{' '}
+                              {legendQuery.data.valid_max.toFixed(2)} {legendQuery.data.unit}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : null}
+              </div>
+            </details>
+            <details id="explorer-coordinate-controls" className="explorer-disclosure">
+              <summary>Coordinates &amp; camera</summary>{' '}
+              <Card className="space-y-4">
+                <SectionHeader
+                  title="Globe & Layer Controls"
+                  subtitle="Opacity, coordinate fly-to, presets & graticule"
+                />
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor="raster-opacity" className="text-lunar-muted">
+                      Overlay Opacity
+                    </label>
+                    <span className="font-mono text-lunar-text">{Math.round(opacity * 100)}%</span>
+                  </div>
+                  <input
+                    id="raster-opacity"
+                    type="range"
+                    min={0.1}
+                    max={1}
+                    step={0.05}
+                    value={opacity}
+                    onChange={(e) => urlState.setOpacity(Number(e.target.value))}
+                    className="w-full accent-lunar-accent"
+                  />
+                </div>
+
+                <div className="rounded-md border border-lunar-border/70 bg-lunar-panel/40 p-2.5 text-[11px] text-lunar-muted">
+                  <p className="font-medium text-lunar-text">Active Layer Summary</p>
+                  <p className="mt-0.5">
+                    {activeLayer.display_name} &bull; {activeLayer.processing_level}{' '}
+                    {activeLayer.version} &bull; {activeLayer.coverage_percentage.toFixed(2)}%
+                    measured coverage &bull;{' '}
+                    {activeLayer.numeric_values_available
+                      ? 'Numeric Float32 sampling'
+                      : 'Visual RGBA overlay only (scalar wt% withheld)'}
+                  </p>
+                </div>
+
+                <GlobeSearchControls
+                  viewMode={viewMode}
+                  selectedCoord={selectedCoord}
+                  activePreset={activePreset}
+                  showGrid={showGrid}
+                  onFlyTo={handleFlyTo}
+                  onSelectPreset={handleSelectPreset}
+                  onResetView={handleResetView}
+                  onToggleGrid={urlState.setShowGrid}
+                  onClearSelection={handleClearSelection}
+                />
+              </Card>
+            </details>
+            <details id="explorer-layer-catalogue" className="explorer-disclosure">
+              <summary>Browse all {layers.length} validated layers</summary>{' '}
+              <Card className="space-y-4">
+                <SectionHeader
+                  title="PRADAN Map Layers"
+                  subtitle="Grouped strictly by verified map kind & unit"
+                  actions={<Layers className="h-4 w-4 text-lunar-accent" aria-hidden="true" />}
+                />
+
+                <GlobeQualityBadges layer={activeLayer} />
+
+                <LayerGroupList
+                  title="Numeric elemental abundance — V1"
+                  subtitle="Al, Fe, Mg, Na, Si · 1000×2000 Float32 wt% (Na window ends 2022-05)"
+                  layers={numericAbundanceLayers}
+                  selectedId={activeLayer.product_id}
+                  onSelect={handleSelectLayer}
+                />
+
+                <LayerGroupList
+                  title="Latest elemental visualization — V2"
+                  subtitle="Al, Fe, Mg, Na, Si · 3000×3000 RGBA display overlays (2021-04 to 2023-05)"
+                  layers={visualAbundanceLayers}
+                  selectedId={activeLayer.product_id}
+                  onSelect={handleSelectLayer}
+                />
+
+                <LayerGroupList
+                  title="Numeric X-ray line-intensity ratios"
+                  subtitle="Al/Si & Mg/Al · 1024×2048 Float32 dimensionless (2019-11 to 2024-07)"
+                  layers={ratioLayers}
+                  selectedId={activeLayer.product_id}
+                  onSelect={handleSelectLayer}
+                />
+              </Card>
+            </details>
+
+            <details className="explorer-disclosure">
+              <summary>History, provenance &amp; scientific details</summary>{' '}
+              {/* Session-Only Recent Inspection History (max 5) */}
+              <GlobeLocationHistoryPanel
+                entries={locationHistory}
+                onSelectEntry={handleSelectHistoryEntry}
+                onClearHistory={handleClearHistory}
+              />
+              {/* Layer Metadata & Warnings Panel */}
+              {detailQuery.data ? (
+                <Card className="space-y-3">
+                  <SectionHeader
+                    title="Layer Metadata, Validation & Provenance"
+                    subtitle={detailQuery.data.description ?? detailQuery.data.source_filename}
+                    actions={
+                      <Badge tone={statusBadgeTone(detailQuery.data.validation_status)}>
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        {detailQuery.data.validation_status}
+                      </Badge>
+                    }
+                  />
+                  <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <dt className="text-lunar-muted">Time Coverage</dt>
+                      <dd className="mt-0.5 font-mono text-lunar-text">
+                        {detailQuery.data.start_time?.slice(0, 10) ?? '—'} →{' '}
+                        {detailQuery.data.end_time?.slice(0, 10) ?? '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-lunar-muted">Grid Dimensions &amp; Type</dt>
+                      <dd className="mt-0.5 font-mono text-lunar-text">
+                        {detailQuery.data.width}×{detailQuery.data.height} ×{' '}
+                        {detailQuery.data.band_count} ({detailQuery.data.data_type})
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-lunar-muted">Valid / Nodata Pixels</dt>
+                      <dd className="mt-0.5 font-mono text-lunar-text">
+                        {detailQuery.data.valid_pixel_count.toLocaleString()} /{' '}
+                        {detailQuery.data.nodata_pixel_count.toLocaleString()} (
+                        {detailQuery.data.coverage_percentage.toFixed(2)}%)
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-lunar-muted">Projection</dt>
+                      <dd className="mt-0.5 text-lunar-text">{detailQuery.data.projection_name}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-lunar-muted">Nodata Definition</dt>
+                      <dd className="mt-0.5 font-mono text-lunar-text">
+                        {detailQuery.data.nodata_value !== null
+                          ? String(detailQuery.data.nodata_value)
+                          : 'Alpha = 0 mask'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-lunar-muted">Source SHA-256</dt>
+                      <dd className="mt-0.5 truncate font-mono text-lunar-subtle">
+                        {detailQuery.data.checksum_sha256}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {detailQuery.data.validation_warnings.length > 0 ? (
+                    <div className="space-y-1.5 border-t border-lunar-border pt-3">
+                      <p className="text-xs font-medium text-lunar-text">
+                        Documented Source Warnings
+                      </p>
+                      <ul className="space-y-1 text-[11px] text-lunar-muted">
+                        {detailQuery.data.validation_warnings.map((w) => (
+                          <li key={w} className="rounded bg-lunar-panel/60 px-2.5 py-1.5">
+                            {w}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  <Alert tone="info">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {detailQuery.data.acknowledgement}
+                    </span>
+                  </Alert>
+                </Card>
+              ) : null}
+            </details>
+            <p className="text-xs text-lunar-muted">
+              Scientific products: ISRO / ISSDC PRADAN · Lunar visual context: NASA LROC. Source
+              values and exploratory model results retain their original limitations.
+            </p>
+          </section>
         </>
       )}
     </div>

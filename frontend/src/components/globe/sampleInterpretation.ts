@@ -68,7 +68,7 @@ export interface HumanLegendDescription {
   showWhyNoExactNumber: boolean;
 }
 
-function getElementFullName(symbolOrName: string | null | undefined): string {
+export function getElementFullName(symbolOrName: string | null | undefined): string {
   if (!symbolOrName) return 'Element';
   const cleaned = symbolOrName.trim();
   const mapped = ELEMENT_FULL_NAMES[cleaned.toLowerCase()];

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -157,9 +157,12 @@ describe('Phase 3D V1 numeric abundance integration', () => {
     expect(screen.getByText('Numeric X-ray line-intensity ratios')).toBeInTheDocument();
 
     // Numeric V1 legend renders numeric wt% ticks & observed range
-    expect(screen.getByText(/Aluminium abundance scale — Numeric V1 \(wt%\)/i)).toBeInTheDocument();
-    expect(screen.getByText('7.07 wt% (p2)')).toBeInTheDocument();
-    expect(screen.getByText('19.24 wt% (p98)')).toBeInTheDocument();
+    const legend = screen.getByLabelText('Active layer colour scale');
+    expect(
+      within(legend).getByText(/Aluminium abundance scale — Numeric V1 \(wt%\)/i),
+    ).toBeVisible();
+    expect(within(legend).getByText('7.07 wt% (p2)')).toBeVisible();
+    expect(within(legend).getByText('19.24 wt% (p98)')).toBeVisible();
 
     // Wait for lazy LunarGlobe chunk to mount before clicking
     await waitFor(() => {
@@ -172,6 +175,17 @@ describe('Phase 3D V1 numeric abundance integration', () => {
       expect(screen.getByText('Aluminium abundance estimate available')).toBeInTheDocument();
     });
     expect(screen.getAllByText('14.07 wt%').length).toBeGreaterThanOrEqual(1);
+    await user.click(screen.getByRole('button', { name: 'Coverage mask' }));
+    expect(screen.getByLabelText('Active layer colour scale')).not.toHaveTextContent('wt%');
+    expect(
+      within(screen.getByLabelText('Active layer colour scale')).getByText(/Availability Only/),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Data overlay' }));
+    await user.click(
+      screen
+        .getAllByRole('button', { name: 'Scientific details' })
+        .find((button) => button.closest('[role="tabpanel"]'))!,
+    );
     expect(screen.getByText(/Weight percent describes mass fraction/i)).toBeInTheDocument();
     expect(screen.getByText(/No per-pixel uncertainty raster is supplied/i)).toBeInTheDocument();
 

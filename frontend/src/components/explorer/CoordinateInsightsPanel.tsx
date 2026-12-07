@@ -1,5 +1,6 @@
+import { ScientificGlossary } from './ScientificGlossary';
 import { useId, useRef, type ReactNode } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Minus, Maximize2, Minimize2, FileText, X } from 'lucide-react';
 import type { LunarCoordinate } from '../globe/globeCoordinates';
 import { formatEastLongitude, formatLunarLatitude } from '../globe/globeCoordinates';
 import type { PixelSample, RasterLayerSummary } from '../../types/api';
@@ -82,28 +83,37 @@ export function CoordinateInsightsPanel({
         </button>
       </div>
       <div hidden={mode === 'minimized'} className="insights-frame">
-        <header className="space-y-2 border-b border-lunar-border p-4">
+        <header className="insights-header">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Coordinate Insights</h2>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="insights-action"
+                className="insights-icon-action"
+                aria-label="Minimize insights"
+                title="Minimize insights"
                 ref={minimizeRef}
                 onClick={() => {
                   onMode('minimized');
                   requestAnimationFrame(() => openRef.current?.focus());
                 }}
               >
-                Minimize insights
+                <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
               <Button
                 size="sm"
-                variant="secondary"
+                variant="ghost"
+                className="insights-icon-action"
+                aria-label={mode === 'expanded' ? 'Normal panel' : 'Expand insights'}
+                title={mode === 'expanded' ? 'Normal panel' : 'Expand insights'}
                 aria-pressed={mode === 'expanded'}
                 onClick={() => onMode(mode === 'expanded' ? 'normal' : 'expanded')}
               >
-                {mode === 'expanded' ? 'Normal panel' : 'Expand insights'}
+                {mode === 'expanded' ? (
+                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                )}
               </Button>
             </div>
           </div>
@@ -112,7 +122,9 @@ export function CoordinateInsightsPanel({
             {status}
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span>{layer.display_name}</span>
+            <span className="min-w-0 truncate" title={layer.display_name}>
+              {layer.display_name}
+            </span>
             <Badge tone="cyan">
               {layer.processing_level} · {layer.version.toUpperCase()}
             </Badge>
@@ -120,16 +132,25 @@ export function CoordinateInsightsPanel({
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
+              aria-label="Generate Location Report"
               disabled={!coordinate}
               title={
                 !coordinate ? 'Select a lunar location before generating a report.' : undefined
               }
               onClick={onReport}
             >
-              Generate Location Report
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              Report
             </Button>
-            <Button size="sm" variant="secondary" disabled={!coordinate} onClick={onClear}>
-              Clear selection
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Clear selection"
+              disabled={!coordinate}
+              onClick={onClear}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear
             </Button>
           </div>
           {!coordinate && (
@@ -168,7 +189,7 @@ export function CoordinateInsightsPanel({
             </button>
           ))}
         </div>
-        <div className="insights-scroll">
+        <div className="insights-scroll" role="region" aria-label="Insights tab content">
           {tabs.map(([value]) => (
             <div
               key={value}
@@ -184,12 +205,17 @@ export function CoordinateInsightsPanel({
                   <MapPin className="mx-auto h-9 w-9 text-lunar-cyan" aria-hidden="true" />
                   <h3 className="text-base font-semibold">Select a lunar location</h3>
                   <p className="text-sm text-lunar-muted">
-                    Click the globe or map, or use Coordinates &amp; camera near the visualization.
-                    Explore composition, layer availability and exploratory analysis for that point.
+                    See composition, product availability and exploratory analysis for one lunar
+                    location.
                   </p>
+                  <ol className="space-y-2 text-left text-sm text-lunar-muted">
+                    <li>1. Click the globe or map, or use Coordinates &amp; camera.</li>
+                    <li>2. Review the result here.</li>
+                  </ol>
                 </div>
               )}
               <div hidden={!coordinate && value !== 'analysis'}>{children[value]}</div>
+              <ScientificGlossary />
             </div>
           ))}
         </div>

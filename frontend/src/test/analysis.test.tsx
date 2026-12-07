@@ -183,6 +183,20 @@ describe('Phase 4 analysis interfaces', () => {
 
   it('focuses workspace analysis on the coordinate and discloses global diagnostics and scientific safeguards', async () => {
     renderWithProviders(<AnalysisPanel workspace coordinate={coord} onOverlay={vi.fn()} />);
+    await screen.findByText('Not flagged');
+    const finding = screen.getByRole('heading', { name: 'What the model found here' });
+    const settings = screen.getByText('Analysis settings & overlays', { selector: 'summary' });
+    expect(
+      finding.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(settings.parentElement).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Scientific limitations' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    fireEvent.click(
+      screen.getByText('Coordinate analysis scientific details', { selector: 'summary' }),
+    );
     expect(await screen.findByText(sample.summary)).toBeVisible();
     expect(screen.getByText('Not flagged')).toBeVisible();
     expect(screen.getByText(sample.boundary_warnings[0]!)).toBeVisible();
@@ -193,7 +207,7 @@ describe('Phase 4 analysis interfaces', () => {
     expect(screen.queryByRole('img', { name: /PCA sampled projection/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'What this analysis means' }));
     expect(
-      screen.getByText(/Not flagged does not mean scientifically uninteresting/),
+      screen.getAllByText(/Not flagged does not mean scientifically uninteresting/)[0],
     ).toBeVisible();
     expect(
       screen.getByText(/not a verified geological unit, rock type or mineral classification/),
@@ -556,6 +570,9 @@ describe('Phase 4 analysis interfaces', () => {
     });
     renderWithProviders(<LunarExplorerPage />, ['/explorer']);
     fireEvent.click(await screen.findByRole('tab', { name: 'Analysis' }));
+    fireEvent.click(
+      await screen.findByText('Analysis settings & overlays', { selector: 'summary' }),
+    );
     fireEvent.click(await screen.findByLabelText('Cluster overlay'));
     await waitFor(() => expect(overlay.url).toBe(analysisImageUrl(id, 'clusters')));
     expect(await screen.findByTestId('analysis-globe-scene')).toBeInTheDocument();

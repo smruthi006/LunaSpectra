@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -253,6 +253,80 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     expect(screen.getByTestId('mock-r3f-canvas')).toBe(originalCanvas);
   });
 
+  it('keeps the panel inside a bounded workspace before separate supporting sections', async () => {
+    installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    const panel = screen.getByRole('region', { name: 'Coordinate Insights' });
+    const workspace = panel.closest('.explorer-workspace')!;
+    const supporting = screen.getByRole('region', { name: 'Explorer supporting information' });
+    expect(workspace.children).toHaveLength(2);
+    expect(workspace).toContainElement(panel);
+    expect(workspace).not.toContainElement(supporting);
+    expect(
+      workspace.compareDocumentPosition(supporting) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const content = within(panel).getByRole('region', { name: 'Insights tab content' });
+    expect(panel.querySelector('header')).toBeInTheDocument();
+    expect(content).not.toContainElement(panel.querySelector('header'));
+    expect(content).not.toContainElement(within(panel).getByRole('tablist'));
+    expect(supporting).toContainElement(
+      screen.getByText(/Browse all 2 validated layers/, { selector: 'summary' }),
+    );
+    expect(document.getElementById('explorer-layer-catalogue')).not.toHaveAttribute('open');
+    await userEvent.click(screen.getByRole('link', { name: 'Browse all 2 validated layers' }));
+    expect(document.getElementById('explorer-layer-catalogue')).toHaveAttribute('open');
+  });
+
+  it('preserves canvas, selection, tab scroll and sampling through panel scrolling and explanations', async () => {
+    const fetchSpy = installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    const canvas = screen.getByTestId('mock-r3f-canvas');
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    await screen.findByText('Aluminium map data is available at this location');
+    const requests = countSampleRequests(fetchSpy);
+    const content = screen.getByRole('region', { name: 'Insights tab content' });
+    fireEvent.scroll(content, { target: { scrollTop: 120 } });
+    await userEvent.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Scientific details' }),
+    );
+    expect(content.scrollTop).toBe(120);
+    fireEvent.scroll(window, { target: { scrollY: 1000 } });
+    expect(screen.getByTestId('mock-r3f-canvas')).toBe(canvas);
+    expect(screen.getByTestId('mock-globe-scene')).toHaveAttribute('data-selected', '10,20');
+    expect(countSampleRequests(fetchSpy)).toBe(requests);
+  });
+
+  it('keeps coordinate request errors distinct from nodata and retries without blocking the globe', async () => {
+    installDefaultPradanMocks();
+    const original = globalThis.fetch;
+    let failSample = true;
+    globalThis.fetch = (input, init) =>
+      fetchUrl(input).includes('al_v2/sample?') && failSample
+        ? Promise.reject(new Error('Synthetic coordinate service failure'))
+        : original(input, init);
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    const canvas = screen.getByTestId('mock-r3f-canvas');
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    expect(
+      await screen.findByText(
+        'We couldn’t retrieve the coordinate details. The lunar explorer is still available.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByTestId('mock-globe-scene')).toHaveAttribute('data-selected', '10,20');
+    expect(
+      screen.queryByRole('region', { name: 'Primary coordinate result' }),
+    ).not.toBeInTheDocument();
+    failSample = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Retry coordinate details' }));
+    expect(
+      await screen.findByText('Aluminium map data is available at this location'),
+    ).toBeVisible();
+    expect(screen.getByTestId('mock-r3f-canvas')).toBe(canvas);
+  });
+
   it('shows an intentional empty state and never samples before coordinate selection', async () => {
     const fetchSpy = installDefaultPradanMocks();
     renderWithProviders(<LunarExplorerPage />);
@@ -302,7 +376,9 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Minimize insights' })).toHaveFocus(),
     );
-    await userEvent.click(screen.getByRole('button', { name: /Scientific details/i }));
+    await userEvent.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Scientific details' }),
+    );
     expect(screen.getByTestId('mock-r3f-canvas')).toBe(canvas);
     expect(countSampleRequests(fetchSpy)).toBe(samples);
     expect(scene).toHaveAttribute('data-selected', '10,20');
@@ -388,7 +464,7 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     renderWithProviders(<LunarExplorerPage />);
     await screen.findByTestId('mock-globe-scene');
     await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
-    expect(screen.getByText('Checking Chandrayaan-2 data at selected coordinate')).toBeVisible();
+    expect(screen.getByText('Reading validated products at this coordinate…')).toBeVisible();
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Active layer' }),
       'ch2_cla_l1-5_map_al-si_combined_v1',
@@ -452,22 +528,32 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
         screen.getByText('Aluminium map data is available at this location'),
       ).toBeInTheDocument();
     });
-    expect(screen.getAllByText('Map coverage available').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Visual coverage only').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Exact percentage unavailable/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Withheld scalar wt%/i)).not.toBeInTheDocument();
 
     // Expanding Technical details reveals RGBA & technical badges
+    await user.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Scientific details' }),
+    );
     await user.click(screen.getByRole('button', { name: /Technical details/i }));
     expect(screen.getByText(/Withheld scalar wt% · RGBA\(68, 1, 84, 255\)/i)).toBeInTheDocument();
 
     // Switch to Al/Si ratio layer and observe plain-language ratio value + auxiliary band under details
-    await user.click(screen.getByText('Layers', { selector: 'summary' }));
+    await user.click(screen.getByText(/Browse all 2 validated layers/, { selector: 'summary' }));
     await user.click(screen.getByRole('radio', { name: /Al\/Si Line Intensity Ratio Map/i }));
     await waitFor(() => {
       expect(screen.getByText('Aluminium-to-silicon X-ray ratio available')).toBeInTheDocument();
     });
     expect(screen.getAllByText('1.48').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Al\/Si X-ray intensity ratio scale/i)).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText('Active layer colour scale')).getByText(
+        /Al\/Si X-ray intensity ratio scale/i,
+      ),
+    ).toBeVisible();
+    await user.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Scientific details' }),
+    );
     const ratioTechBtn = screen.getByRole('button', { name: /Technical details/i });
     if (ratioTechBtn.getAttribute('aria-expanded') === 'false') {
       await user.click(ratioTechBtn);
@@ -560,7 +646,10 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     // Switch visualization modes: Coverage mask & Lunar surface
     await user.click(screen.getByRole('button', { name: 'Coverage mask' }));
     expect(screen.getByTestId('mock-globe-scene')).toHaveAttribute('data-visual', 'coverage');
-    expect(screen.getByText(/Availability Only/i)).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText('Active layer colour scale')).getByText(/Availability Only/i),
+    ).toBeVisible();
+    expect(screen.getByLabelText('Active layer colour scale')).not.toHaveTextContent('wt%');
 
     await user.click(screen.getByRole('button', { name: 'Lunar surface' }));
     expect(screen.getByTestId('mock-globe-scene')).toHaveAttribute('data-visual', 'surface');

@@ -1,51 +1,59 @@
 # Coordinate Insights workspace
 
-The explorer keeps the lunar visualization and selected-coordinate interpretation together. At viewport widths of 1280px and above, its normal grid allocates approximately 62% of the workspace to the visualization and 38% to Coordinate Insights (subject to a readable panel minimum). The existing application navigation remains separate. At smaller widths, the full-width visualization is followed by the insights panel. Tables can scroll horizontally without widening the page.
+The explorer keeps the lunar visualization and coordinate interpretation together. At viewport widths of 1280px and above, the normal grid gives approximately 62% of the usable width to visualization and 38% to insights, subject to readable minimum widths. Smaller screens stack the visualization and insights in normal document flow. Comparison retains its full-width paired globes and insights below.
 
-The panel header contains readable coordinates, current source availability, active product/version/processing level, the existing Phase 5 report action, and clear/minimize/expand controls. Coordinates retain full precision in state, sampling, share links and exports. Desktop header and tabs stay outside the panel's single vertical content scroller. The panel is sticky beside the visualization; smaller screens use a bounded content region in the stacked layout.
+## Containment and scrolling
 
-## Tabs and explanations
+The workspace contains exactly the visualization column and Coordinate Insights. Supporting sections are siblings after it, rather than another row inside its grid. The previous combination of page-level sticky positioning and a grid parent containing lower-page sections allowed the panel to follow page scrolling over the catalogue. The corrective layout removes panel stickiness entirely.
 
-| Tab | Contents |
-| --- | --- |
-| Overview | Existing Selected Location Result interpretation, source value or availability state, units, V1/V2 and processing identity, uncertainty/quality limitations, and a compact analysis summary only when the returned coordinate and run match the selection. |
-| Composition | Existing five-element V1 chart, exact-value table, deterministic summary and unchanged JSON/CSV exports. A brief warning remains visible; **How to read this** opens native-grid/Na epoch and non-100% disclosures. |
-| All Layers | All 12 validated product results, grouped into five numeric V1 abundances, five visual-only V2 products and two dimensionless L1.5 line-intensity ratios. Loading/error/retry are local to this tab. A disclosure defines product differences and retains response notes. |
-| Analysis | Selected tier/run, coordinate cluster and anomaly results, rank/percentile/score, boundary warnings, existing report and JSON/CSV actions, and overlay controls. **What this analysis means** explains mathematical grouping, dataset-relative anomalies, missing uncertainty/ground truth, and why a non-flagged result is not evidence of scientific unimportance. **Advanced analysis details** contains global cluster summaries, PCA (principal component analysis), selection metrics and full methodology. |
+On desktop the workspace height is `clamp(740px, calc(100dvh - 240px), 960px)`. The offset accommodates the application shell, release notice and explorer actions; the minimum keeps the globe useful on shorter laptop displays while allowing the whole workspace to scroll out of view. Both columns stretch to the same row height. The visualization renderer fills its flexible viewport. Fullscreen and comparison retain their existing specialized behavior.
 
-The compact active-layer selector remains near the globe. **Layers** opens the full catalog with coverage, dates, processing levels and scientific distinctions. **Coordinates & camera**, next to the visualization, exposes existing fly-to, preset, opacity, reset and graticule controls. Session history and complete metadata/provenance remain available under their own disclosure. ISRO/ISSDC PRADAN and NASA LROC attribution remains visible.
+Leaflet observes its container size and invalidates its existing viewport after grid resizing, without fitting bounds, setting zoom or replacing the view. The resize observer disconnects when the map unmounts.
 
-## State and accessibility
+The insights shell has `min-height: 0` and clips its contents. Its header and tabs remain outside the one scrollable tab-content region. Only that region uses vertical `overflow: auto`, with `overscroll-behavior-y: contain`. There is no viewport-level fixed or sticky insights wrapper. Scrolling the page past the workspace takes both columns out of view; supporting content cannot scroll underneath the panel. Tables may scroll horizontally when needed.
 
-Deliberate globe/map selection, fly-to-and-sample, or history replay selects Overview and restores a minimized panel. Changing product, switching 2D/3D, opening explanations and changing tabs retain the coordinate. Clearing returns to **Select a lunar location**. Before a coordinate is deliberately selected (including URL restoration), coordinate sample requests remain disabled. The Analysis tab still exposes model/overlay controls without requiring a source-coordinate selection.
+Below 1280px, the workspace height is automatic and insights use visible overflow and natural page scrolling. There is no bounded nested vertical panel scroller on mobile/tablet. Touch targets remain usable, and tabs can scroll horizontally without clipping their focus rings.
 
-`insight=overview|composition|layers|analysis` is validated URL state; unsupported values fall back to Overview. No result objects are serialized. Source, multi-element, all-layer and analysis requests remain in the existing page/query ownership paths. Tabs consume those results instead of starting duplicate requests. Query keys include product/run and coordinates; previous-coordinate results are not used as placeholders. Overview's optional ML summary also checks returned coordinate and run identity.
+## Essentials first, evidence on demand
 
-Tabs use `tablist`, `tab`, `tabpanel`, paired IDs, `aria-selected`, roving tab stops, and Left/Right/Home/End navigation with wrapping. Panel bodies support keyboard scrolling. Minimize moves focus to **Open insights**; restoring returns focus to the minimize control. Native disclosures and selectors remain keyboard accessible, and catalog radio groups support arrow/Home/End selection. Existing visible focus styles and reduced-motion preferences apply.
+| Tab | Default essentials | Collapsed evidence |
+| --- | --- | --- |
+| Overview | One primary numeric result or availability state, a short deterministic **In simple terms** explanation, one caution, compact provenance, and a cluster/flag summary only when the returned coordinate/run match the selection. | **Scientific details** retains existing interpretation safeguards, observation period, boundaries, uncertainty/quality limitations, and technical source/pixel metadata. |
+| Composition | A comparison computed from available V1 values, five exact-value/missing-state cards, the existing chart, non-100% caution, and unchanged JSON/CSV actions. The comparison handles partial/no data and equal values without universal high/low claims. | **Composition scientific details** contains the original native-pixel/date/notes table. **How to read this** retains Na native-grid/epoch and cross-product caveats. |
+| All Layers | Counts derived from the current response: products checked, numeric values, visual coverage, and unavailable results. | Three expandable groups expose all five V1 numeric, five V2 visual-only and two L1.5 ratio products. Each summary explains its product meaning before expansion. Source notes and detailed definitions remain in **How to read layer results**. |
+| Analysis | **What the model found here**, cluster/flag state, a short model interpretation, report/export actions, and one caution that a non-flagged result is not evidence of scientific unimportance. | Coordinate scores, percentile/rank, source values, cluster pattern, boundary warnings and run ID are in **Coordinate analysis scientific details**. **Analysis settings & overlays** contains run/tier selection and overlay controls after the result. Global diagnostics/PCA remain in **Advanced analysis details**; the full limitation list is separately collapsed. Run selection remains accessible if metadata fails. |
 
-Panel modes change CSS grid sizing, without conditional replacement of the visualization or tab contents:
+`PlainLanguageSummary` provides accessible, reusable one- or two-sentence explanations with optional learning material. Overview wording distinguishes genuine numeric abundance, visual-only colours, dimensionless X-ray signal ratios, and missing measurements. It does not repeat the primary abundance value in another nearby summary. Analysis wording describes mathematical groups and dataset-relative unusualness, not geological classes or discoveries. No external AI service generates these explanations.
 
-- **Normal:** globe-dominant two columns on desktop.
-- **Minimized:** a compact coordinate/status rail with **Open insights**, returning width to the visualization.
-- **Expanded:** wider insights and a narrower visualization, with **Normal panel** to restore.
+The compact header retains readable coordinates, product/processing identity and availability. Icon controls have accessible names; **Report** invokes the existing Phase 5 action and **Clear** is secondary. A collapsed **Glossary** in each tab defines wt%, versions, processing levels, numeric/visual maps, ratios, nodata, clusters, anomalies, percentiles, orbital estimates and PCA without placing those definitions in the default result.
 
-Panel sizing is local to the mounted explorer session. Comparison retains its full-width paired-globe layout with insights below. Fullscreen retains the existing isolated globe and HUD. Tabs, minimize/expand, scientific disclosures and report opening do not remount the single-globe canvas; deliberately switching renderer or entering/leaving comparison retains its existing renderer lifecycle.
+## Layers, controls and scientific provenance
 
-## Unchanged scientific contracts
+The compact active-layer selector and **Browse all N validated layers** shortcut remain near the globe. The complete catalogue is ordinary full-width supporting content below the entire workspace, collapsed by default with the same clear label. Its V1/V2/ratio groups, coverage, dates, metadata and selected-layer indication are retained. The shortcut opens the catalogue; it is not a floating drawer or modal and requires no backdrop or focus trap.
 
-No backend algorithms, schemas, endpoints, source products, model artifacts or report-generation logic change. V1 uses genuine unstretched float32 wt% samples; V2 RGBA colours do not become numeric abundances. Nodata/transparent pixels are not zero. Na retains its native affine grid and observation window. L1.5 values remain dimensionless X-ray line-intensity ratios. Five-element values are not normalized to 100%. Phase 4 remains exploratory and Phase 5 reuses the current coordinate/run through its existing report workflow.
+**Coordinates & camera** opens the supporting control section for fly-to, presets, opacity, reset and graticule. Compact colour legends remain inside the visualization; their source range, stretch and full caveats are accessible in lower-page **Legend scientific details**. Coverage mode keeps a cyan availability legend without numeric concentration ticks. The 2D source legend remains available after switching from 3D surface mode. Session history and full metadata remain under their own disclosure. ISRO/ISSDC PRADAN and NASA LROC attribution stays visible.
 
-## Validation and manual review
+## State, accessibility and scientific invariants
 
-Validation uses component/DOM tests, static responsive CSS inspection, lint, TypeScript, formatting, production build and the backend regression suite. Existing PDF-generation tests remain in the complete frontend suite. No live browser automation or screenshots are used for this change. Automated tests cover tab semantics/focus, panel modes, canvas DOM identity, duplicate-request counts, URL restoration, late-response isolation, 2D/3D selection, product changes, report opening, all 12 results, V2/nodata safeguards and existing exports/comparison/fullscreen behavior. DOM tests do not certify actual GPU rendering, touch behavior or downloaded artifacts.
+Coordinate selection, fly-to and history replay default to Overview and restore minimized insights. Product and 2D/3D changes retain coordinate and tab state; clearing returns to the intentional **Select a lunar location** state with two numbered instructions. Sampling is disabled before deliberate selection, including validated URL restoration. `insight=overview|composition|layers|analysis` retains its validated behavior and safe fallback. Coordinate precision, exports and Phase 5 report inputs remain unchanged.
 
-Automated validation for this change: **143 frontend tests in 17 files**, **60 backend tests**, TypeScript, ESLint, Prettier and the production build pass. The build retains the existing large lazy PDF-renderer chunk warning; backend tests retain a Starlette/httpx deprecation warning. No backend source or scientific artifacts were changed.
+Tab contents and query ownership remain mounted across tab and panel interactions. CSS changes panel sizing without replacing the renderer. Page/panel scrolling, tab changes, explanations, minimize/expand and report opening preserve the single-globe canvas. Existing renderer switches and comparison entry/exit retain their existing lifecycle. Query keys still include coordinates/product/run; previous-coordinate results are not placeholders. Request errors offer retry without blocking the globe and remain distinct from valid nodata responses.
 
-Local manual checklist:
+Tabs retain `tablist`/`tab`/`tabpanel`, paired IDs, `aria-selected`, roving focus and Left/Right/Home/End navigation. Header and tabs remain inside the panel, outside its content scroller. Minimize/restoration transfer focus between their controls. Disclosure buttons expose expanded state and labelled regions; the glossary supports native button keyboard activation. Layer groups use native expandable sections, and catalog radio groups retain arrow/Home/End navigation. Visible focus and reduced-motion preferences remain supported.
 
-- Select coordinates in both 3D and 2D; inspect all four tabs.
-- Minimize, restore, expand and return to normal; check the camera and marker persist.
-- Change layers and use coordinate fly-to; inspect V1, V2, ratio and nodata locations.
-- Generate a Phase 5 location report and check JSON/CSV downloads.
-- Exercise fullscreen and paired-globe comparison.
-- Review laptop, tablet and mobile widths and keyboard tab/disclosure navigation.
+No scientific backend calculation, endpoint, schema, source product, model artifact or report-generation logic changed. V1 values remain genuine unstretched float32 wt% estimates. V2 colours never become exact abundances. Missing/transparent pixels never become zero. Na retains its native transform and epoch. L1.5 ratios remain dimensionless X-ray line-intensity ratios. Five-element values are not normalized to 100%. Phase 4 remains exploratory; Phase 5 uses its existing coordinate/run report workflow.
+
+## Validation and local manual review
+
+Validation uses component/DOM tests, accessibility checks, static responsive stylesheet inspection, formatting, lint, TypeScript, the complete frontend suite (including native PDF smoke tests), production build and backend regression tests. Tests cover bounded workspace/supporting-region structure, internal-scroll semantics, disclosure defaults, all 12 records/counts, deterministic explanations, glossary keyboard activation, unchanged values/exports, request isolation, canvas identity, report opening, fullscreen and comparison. No live browser automation, DevTools attachment or screenshots are used. DOM/static checks do not certify pixel geometry or actual GPU/touch behavior.
+
+Corrective validation: **158 frontend tests across 19 files**, **60 backend tests**, formatting, ESLint, TypeScript and production build pass. The existing PDF-renderer chunk-size warning and backend Starlette/httpx deprecation warning remain; no backend source changes were needed.
+
+Manual checklist:
+
+- Scroll inside each long insights tab, then scroll the page through the catalogue and footer: the whole workspace should leave naturally, without overlap. Return and check selection/tab state.
+- Check aligned desktop column edges, useful globe size, compact header and stable tabs; minimize, restore, expand and normalize without camera resets.
+- Select coordinates in 3D and 2D; change layers, use fly-to, switch all four tabs and reload a shared URL.
+- Inspect V1, V2, ratio and nodata results; expand scientific evidence, all three product groups and the glossary. Check the one-value Overview hierarchy and partial-data counts.
+- Check laptop, tablet and mobile widths: stacked views should use natural page scrolling and unclipped tables.
+- Exercise keyboard tabs/disclosures/catalogue, fullscreen, comparison, Phase 5 reports and JSON/CSV downloads.
