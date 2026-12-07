@@ -127,6 +127,7 @@ describe('URL search parameters contract', () => {
       true,
     );
     expect(valid).toEqual({
+      insight: 'overview',
       viewMode: '2d',
       layerId: 'ch2_cla_l1-5_map_al-si_combined_v1',
       selectedCoord: { latitude: 10.5, longitude: -90 },
@@ -143,6 +144,7 @@ describe('URL search parameters contract', () => {
       true,
     );
     expect(invalid).toEqual({
+      insight: 'overview',
       viewMode: '3d',
       layerId: null,
       selectedCoord: null,

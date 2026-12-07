@@ -9,6 +9,7 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 import type { RasterLayerSummary } from '../../types/api';
+import { LunarMapResizeSync } from './LunarMapResizeSync';
 
 const FULL_MOON_BOUNDS: L.LatLngBoundsExpression = [
   [-90, -180],
@@ -222,6 +223,7 @@ export function LunarMapCanvas({
           />
         ) : null}
 
+        <LunarMapResizeSync />
         <LunarMapEventsAndControls
           resetCounter={resetCounter}
           flyTarget={flyTarget}

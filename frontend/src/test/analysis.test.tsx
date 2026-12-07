@@ -181,6 +181,69 @@ describe('Phase 4 analysis interfaces', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('focuses workspace analysis on the coordinate and discloses global diagnostics and scientific safeguards', async () => {
+    renderWithProviders(<AnalysisPanel workspace coordinate={coord} onOverlay={vi.fn()} />);
+    await screen.findByText('Not flagged');
+    const finding = screen.getByRole('heading', { name: 'What the model found here' });
+    const settings = screen.getByText('Analysis settings & overlays', { selector: 'summary' });
+    expect(
+      finding.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(settings.parentElement).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Scientific limitations' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    fireEvent.click(
+      screen.getByText('Coordinate analysis scientific details', { selector: 'summary' }),
+    );
+    expect(await screen.findByText(sample.summary)).toBeVisible();
+    expect(screen.getByText('Not flagged')).toBeVisible();
+    expect(screen.getByText(sample.boundary_warnings[0]!)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Export coordinate analysis JSON' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Export coordinate analysis CSV' })).toBeVisible();
+    const advanced = screen.getByRole('button', { name: 'Advanced analysis details' });
+    expect(advanced).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('img', { name: /PCA sampled projection/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'What this analysis means' }));
+    expect(
+      screen.getAllByText(/Not flagged does not mean scientifically uninteresting/)[0],
+    ).toBeVisible();
+    expect(
+      screen.getByText(/not a verified geological unit, rock type or mineral classification/),
+    ).toBeVisible();
+    expect(screen.getByText(/not proof of scientific importance or a discovery/)).toBeVisible();
+    expect(
+      screen.getByText(/Measurement uncertainty and geological ground truth are unavailable/),
+    ).toBeVisible();
+    fireEvent.click(advanced);
+    expect(screen.getByRole('img', { name: /PCA sampled projection/ })).toBeVisible();
+  });
+
+  it('labels an unavailable coordinate analysis separately from a non-flagged valid result', () => {
+    renderWithProviders(
+      <SelectedCoordinateAnalysis
+        coordinate={coord}
+        data={AnalysisSampleSchema.parse({
+          ...sample,
+          status: 'unavailable',
+          values: null,
+          cluster_id: null,
+          anomaly_rank: null,
+          anomaly_percentile: null,
+          anomaly_score: null,
+        })}
+        isLoading={false}
+        error={null}
+        run={AnalysisRunSchema.parse(run)}
+        onRetry={vi.fn()}
+        onExport={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Analysis unavailable')).toBeVisible();
+    expect(screen.queryByText('Not flagged')).not.toBeInTheDocument();
+  });
+
   it('selects runs, toggles exclusive overlays, opacity and the deferred tier', async () => {
     const changed = vi.fn();
     renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={changed} />);
@@ -506,6 +569,10 @@ describe('Phase 4 analysis interfaces', () => {
       '/maps/sample-all': TEST_SAMPLE_ALL,
     });
     renderWithProviders(<LunarExplorerPage />, ['/explorer']);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Analysis' }));
+    fireEvent.click(
+      await screen.findByText('Analysis settings & overlays', { selector: 'summary' }),
+    );
     fireEvent.click(await screen.findByLabelText('Cluster overlay'));
     await waitFor(() => expect(overlay.url).toBe(analysisImageUrl(id, 'clusters')));
     expect(await screen.findByTestId('analysis-globe-scene')).toBeInTheDocument();
