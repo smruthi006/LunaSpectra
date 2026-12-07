@@ -82,9 +82,13 @@ export function AnalysisDashboard() {
 export function AnalysisPanel({
   coordinate,
   onOverlay,
+  onRunChange,
+  onGenerateReport,
 }: {
   coordinate: { latitude: number; longitude: number } | null;
   onOverlay: (overlay: AnalysisOverlay | null) => void;
+  onRunChange?: (runId: string | null) => void;
+  onGenerateReport?: () => void;
 }) {
   const summary = useAnalysisSummary();
   const [tier, setTier] = useState('tier_a');
@@ -93,6 +97,9 @@ export function AnalysisPanel({
   const [opacity, setOpacity] = useState(0.8);
   const id = useId();
   const runId = selected || summary.data?.runs[0]?.run_id || '';
+  useEffect(() => {
+    onRunChange?.(runId || null);
+  }, [runId, onRunChange]);
   const run = useAnalysisRun(tier === 'tier_a' ? runId : '');
   const sample = useAnalysisSample(tier === 'tier_a' ? runId : '', coordinate);
   useEffect(() => {
@@ -289,6 +296,7 @@ export function AnalysisPanel({
             run={run.data}
             onRetry={() => void sample.refetch()}
             onExport={download}
+            onGenerateReport={onGenerateReport}
           />
           {run.data.selection_fallback && (
             <Alert tone="warning" title="Selection safeguards require review">

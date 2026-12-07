@@ -46,6 +46,7 @@ export interface LunarGlobeProps {
   onToggleGrid: (visible: boolean) => void;
   onResetView: () => void;
   onSwitchTo2D: () => void;
+  onGenerateReport?: () => void;
 }
 
 export function LunarGlobe({
@@ -73,6 +74,7 @@ export function LunarGlobe({
   onToggleGrid,
   onResetView,
   onSwitchTo2D,
+  onGenerateReport,
 }: LunarGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglSupported, setWebglSupported] = useState<boolean>(() => detectWebGLSupport());
@@ -334,6 +336,18 @@ export function LunarGlobe({
             </div>
 
             {/* Compact Legend */}
+            {onGenerateReport && (
+              <Button
+                size="sm"
+                disabled={!selectedCoord}
+                title={
+                  !selectedCoord ? 'Select a lunar location before generating a report.' : undefined
+                }
+                onClick={onGenerateReport}
+              >
+                Generate Location Report
+              </Button>
+            )}
             {legend ? (
               <div className="space-y-1 border-t border-lunar-border pt-2">
                 <p className="text-[11px] font-medium text-lunar-text">

@@ -1,5 +1,14 @@
 # Decision Log and Unresolved Placeholders
 
+## Phase 5 reporting decisions (2026-12-07)
+
+- Aggregate existing evidence through a versioned POST endpoint; reuse native raster/analysis services without retraining or changing verified Phase 4 results.
+- Render PDF text, vectors, charts and tables locally with `@react-pdf/renderer`; use `qrcode` locally. Lazy-load the heavyweight renderer only at generation. Use built-in fonts and original MIT project vectors, no agency insignia or external reporting/AI service.
+- Keep backend factual fingerprint, canonical evidence payload fingerprint and full evidence-file hash distinct. Embed only the full JSON-file hash in the PDF; hash final PDF bytes afterward in a separate manifest. Defer optional ZIP.
+- Retain full coordinate precision through existing explorer URL parsing/serialization to support report reproduction. Keep V1 numeric, V2 visual-only and ratios separate; missing inputs remain null.
+- Accept only capped app-generated PNG/JPEG. Use a coordinate card without an image; honestly label 2D raster overviews. Preserve structured preview/evidence alternatives without claiming PDF/UA.
+- Honor explicit user request for no browser checks, screenshots or manual visual PDF inspection. Validate with tests, builds and existing PDF CLI tools. See [report guide](REPORT_GENERATION.md) and [validation](PHASE5_VALIDATION.md).
+
 ## Analysis presentation hotfix (2026-12-07)
 
 On `fix/analysis-panel-ui`, reuse the existing LunaSpectra component/token system for Phase 4 presentation rather than introducing a UI framework or modifying global theme values. Move analysis after the map, collapse detailed PCA/metrics/methodology, retain native select/checkbox/range semantics, show deferred Tier B as disabled, and keep full run IDs in provenance while shortening select labels. Separate presentation components and pure formatting/palette helpers; preserve analysis APIs, algorithms, interpretation meaning, results and artifact bytes. Error messages identify the unavailable analysis artifact while leaving source exploration available.

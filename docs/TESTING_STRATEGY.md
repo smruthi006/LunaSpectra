@@ -1,5 +1,13 @@
 # Testing Strategy
 
+## Phase 5 browser-free validation
+
+FastAPI TestClient and direct service tests cover request validation, longitude normalization, empty/full/partial/outside coverage, Na's native grid, ratio/V2 separation, boundary warnings, deterministic fingerprints, source privacy, unchanged analysis results and corrupt-artifact fallback. RTL/Vitest cover builder options, availability, validation, preview, retry/download/progress, image rejection and keyboard/focus cleanup; pure tests verify canonical evidence, hashes, filenames, links and QR. Node renders real React PDF documents for Summary/Technical, partial coverage and a local PNG. Existing suites remain enabled.
+
+Run Ruff, Mypy, backend Pytest, frontend format/lint/types/Vitest/build/format-check and `git diff --check`. Use unique ignored `tmp/` pytest basetemp/cache paths on Windows when system-temp permissions are restricted. Optional existing `pdfinfo`/`pdftotext` inspect metadata, page counts, footer text and headings; no new large system dependency is required. PDFs/evidence/checksums used for smoke checks stay ignored. See [exact Phase 5 results](PHASE5_VALIDATION.md).
+
+Automated backend, frontend, schema, PDF-generation, evidence-integrity, and production-build checks were completed. Live browser and manual visual PDF verification were intentionally deferred at the user’s request.
+
 ## Analysis UI hotfix coverage (2026-12-07)
 
 The frontend suite now passes **72 tests across 11 files**, including **18 analysis tests**. Existing Phase 4 export/schema/overlay behavior and explorer regressions are retained. Added checks cover the application card/header and disclaimer, compact run labels, disabled Tier B, native keyboard tab/space interactions, opacity announcements, cluster counts/fractions, anomaly boundary-withheld counts, nonduplicated disclaimers, collapsed disclosure state, SVG font and accessible PCA description, interpretation table, selected metrics badges, glossary, methodology, selected-coordinate empty state, missing artifact messages, fallback warnings, and local 2D image-error recovery. A DOM-order assertion checks that the globe precedes analysis. A small style contract checks the root card/font/shrink classes; tests primarily assert semantics, values and interaction rather than CSS snapshots.

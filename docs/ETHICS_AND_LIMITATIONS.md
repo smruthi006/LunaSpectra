@@ -1,5 +1,11 @@
 # Ethics, Scientific Honesty, and Limitations
 
+## Phase 5 generated reports
+
+Reports contain deterministic explanations of derived orbital values, never LLM-generated geological claims. Missing values remain null, V2 colours never become abundance, ratios are never wt%, and the subset is never normalized to 100%. Context includes uncertainty/quality-flag absence, Al/Fe boundaries, Na grid/epoch difference, spatial autocorrelation and no geological ground truth. A high rank does not establish scientific importance, mineral identification or resource discovery. Phase 4 science is unchanged.
+
+Reports reproduce the exact ISRO/ISSDC acknowledgement, PRADAN and NASA SVS attribution, student-project context and no endorsement. Mendeley spectra are not used in coordinate reports. Original project branding includes no agency insignia. Evidence checksums establish byte integrity, not scientific certification. Reports are client-generated and session-only; no upload service or sensitive local paths are exposed. HTML preview/evidence supplement an untagged PDF; PDF/UA is not claimed. See [report guide](REPORT_GENERATION.md).
+
 ## Phase 4 implemented scope (2026-12-07)
 
 Phase 4 outputs are mathematical clusters and unusual multivariate composition relative to Tier A, not verified geological classes or resource evidence. No ground-truth labels, per-pixel uncertainty or verified quality flags exist. Internal metrics are not predictive performance. Boundary values remain visible but are excluded from flags; threshold percentiles are ranking choices, not anomaly prevalence. Spatial blocks reduce adjacency dominance but do not remove all autocorrelation, latitude weighting or orbital-selection bias. PCA uses complete scaled data and is descriptive; it is not an independent validation result. Na Tier B and geological interpretation remain deferred.
