@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -203,6 +203,10 @@ function countSampleRequests(fetchSpy: {
   }).length;
 }
 
+function fetchUrl(input: RequestInfo | URL): string {
+  return typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+}
+
 describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -233,6 +237,7 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
         : original(input, init);
     renderWithProviders(<LunarExplorerPage />);
     await screen.findByTestId('mock-globe-scene');
+    const originalCanvas = screen.getByTestId('mock-r3f-canvas');
     expect(screen.getByRole('button', { name: 'Generate Location Report' })).toBeDisabled();
     expect(
       screen.getByText(/Select a lunar location before generating a report\./),
@@ -245,6 +250,161 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
       await screen.findByRole('dialog', { name: 'Location report builder' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Return to explorer' })).toBeInTheDocument();
+    expect(screen.getByTestId('mock-r3f-canvas')).toBe(originalCanvas);
+  });
+
+  it('shows an intentional empty state and never samples before coordinate selection', async () => {
+    const fetchSpy = installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    expect(screen.getByRole('heading', { name: 'Select a lunar location' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
+    for (const name of ['Composition', 'All Layers', 'Analysis', 'Overview']) {
+      await userEvent.click(screen.getByRole('tab', { name }));
+      expect(screen.getByRole('tabpanel')).toHaveAttribute(
+        'id',
+        screen.getByRole('tab', { name }).getAttribute('aria-controls'),
+      );
+    }
+    expect(countSampleRequests(fetchSpy)).toBe(0);
+  });
+
+  it('preserves the canvas and fetched coordinate through every tab, disclosure and panel mode', async () => {
+    const fetchSpy = installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />);
+    const scene = await screen.findByTestId('mock-globe-scene');
+    const canvas = screen.getByTestId('mock-r3f-canvas');
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    await screen.findByText('Aluminium map data is available at this location');
+    const samples = countSampleRequests(fetchSpy);
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    for (const name of ['Composition', 'All Layers', 'Analysis', 'Overview']) {
+      await userEvent.click(screen.getByRole('tab', { name }));
+      const tab = screen.getByRole('tab', { name });
+      const panel = screen.getByRole('tabpanel');
+      expect(tab).toHaveAttribute('aria-selected', 'true');
+      expect(tab.getAttribute('aria-controls')).toBe(panel.id);
+      expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+      expect(screen.getByTestId('mock-r3f-canvas')).toBe(canvas);
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Expand insights' }));
+    expect(screen.getByRole('region', { name: 'Coordinate Insights' })).toHaveAttribute(
+      'data-mode',
+      'expanded',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Normal panel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Minimize insights' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Open insights' })).toHaveFocus(),
+    );
+    expect(scene).toHaveAttribute('data-selected', '10,20');
+    await userEvent.click(screen.getByRole('button', { name: 'Open insights' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Minimize insights' })).toHaveFocus(),
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Scientific details/i }));
+    expect(screen.getByTestId('mock-r3f-canvas')).toBe(canvas);
+    expect(countSampleRequests(fetchSpy)).toBe(samples);
+    expect(scene).toHaveAttribute('data-selected', '10,20');
+  });
+
+  it('supports roving keyboard tabs with Home, End and wrapping arrows', async () => {
+    installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    const overview = screen.getByRole('tab', { name: 'Overview' });
+    overview.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Composition' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Analysis' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(overview).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Analysis' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(overview).toHaveFocus();
+    expect(screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0)).toEqual([overview]);
+  });
+
+  it('restores minimized insights and resets Overview on deliberate reselection, then clears cleanly', async () => {
+    installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />, ['/explorer?lat=10&lon=20&insight=layers']);
+    await screen.findByTestId('mock-globe-scene');
+    expect(screen.getByRole('tab', { name: 'All Layers' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Minimize insights' }));
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.getByRole('heading', { name: 'Select a lunar location' })).toBeVisible();
+    expect(screen.getByTestId('mock-globe-scene')).toHaveAttribute('data-selected', 'none');
+  });
+
+  it('keeps the active tab and coordinate through 2D/3D switches and quick layer changes', async () => {
+    const fetchSpy = installDefaultPradanMocks();
+    renderWithProviders(<LunarExplorerPage />, ['/explorer?lat=10&lon=20&insight=layers']);
+    await screen.findByTestId('mock-globe-scene');
+    await userEvent.click(screen.getByRole('button', { name: '2D Map' }));
+    await screen.findByTestId('mock-leaflet-map');
+    expect(screen.getByRole('tab', { name: 'All Layers' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('button', { name: '3D Globe' }));
+    expect(await screen.findByTestId('mock-globe-scene')).toHaveAttribute('data-selected', '10,20');
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Active layer' }),
+      'ch2_cla_l1-5_map_al-si_combined_v1',
+    );
+    await waitFor(() =>
+      expect(
+        fetchSpy.mock.calls.some(([url]) =>
+          fetchUrl(url).includes('al-si_combined_v1/sample?latitude=10&longitude=20'),
+        ),
+      ).toBe(true),
+    );
+    expect(screen.getByRole('tab', { name: 'All Layers' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(await screen.findByText('Aluminium-to-silicon X-ray ratio available')).toBeVisible();
+  });
+
+  it('hides a previous coordinate result during a new request and ignores its late completion', async () => {
+    installDefaultPradanMocks();
+    const original = globalThis.fetch;
+    let resolveOld!: (response: Response) => void;
+    globalThis.fetch = (input, init) =>
+      fetchUrl(input).includes('al_v2/sample?latitude=10&longitude=20')
+        ? new Promise<Response>((resolve) => {
+            resolveOld = resolve;
+          })
+        : original(input, init);
+    renderWithProviders(<LunarExplorerPage />);
+    await screen.findByTestId('mock-globe-scene');
+    await userEvent.click(screen.getByTestId('mock-globe-click-covered'));
+    expect(screen.getByText('Checking Chandrayaan-2 data at selected coordinate')).toBeVisible();
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Active layer' }),
+      'ch2_cla_l1-5_map_al-si_combined_v1',
+    );
+    await userEvent.click(screen.getByTestId('mock-globe-click-nodata'));
+    expect(
+      await screen.findByText('No Al/Si X-ray ratio is available at this location'),
+    ).toBeVisible();
+    await act(async () => {
+      resolveOld(new Response(JSON.stringify(TEST_SAMPLE_RGBA_AL)));
+      await Promise.resolve();
+    });
+    expect(
+      screen.queryByText('Aluminium map data is available at this location'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('mock-globe-scene')).toHaveAttribute('data-selected', '-85,10');
   });
 
   it('defaults to 3D Globe, handles hover, click sampling, layer switch, opacity, and 2D switch', async () => {
@@ -278,6 +438,8 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     await user.click(screen.getByTestId('mock-globe-hover-leave'));
     expect(screen.getByText(/Hover globe for lat\/lon/i)).toBeInTheDocument();
 
+    await user.click(screen.getByText('Coordinates & camera', { selector: 'summary' }));
+
     // Opacity slider updates 3D scene
     const slider = screen.getByLabelText(/Overlay Opacity/i);
     fireEvent.change(slider, { target: { value: '0.55' } });
@@ -299,6 +461,7 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     expect(screen.getByText(/Withheld scalar wt% · RGBA\(68, 1, 84, 255\)/i)).toBeInTheDocument();
 
     // Switch to Al/Si ratio layer and observe plain-language ratio value + auxiliary band under details
+    await user.click(screen.getByText('Layers', { selector: 'summary' }));
     await user.click(screen.getByRole('radio', { name: /Al\/Si Line Intensity Ratio Map/i }));
     await waitFor(() => {
       expect(screen.getByText('Aluminium-to-silicon X-ray ratio available')).toBeInTheDocument();
@@ -346,6 +509,8 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('mock-globe-scene')).toBeInTheDocument();
     });
+
+    await user.click(screen.getByText('Coordinates & camera', { selector: 'summary' }));
 
     // Camera presets move camera cleanly WITHOUT calling backend /sample
     const callsBeforePresets = countSampleRequests(fetchSpy);
@@ -456,6 +621,9 @@ describe('3D Globe & 2D Leaflet Lunar Explorer integration', () => {
     });
 
     // Clear history button clears recent inspection list
+    await user.click(
+      screen.getByText('History, provenance & scientific details', { selector: 'summary' }),
+    );
     expect(screen.getByRole('button', { name: /Clear history/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Clear history/i }));
     expect(screen.getByText(/No inspected points yet this session/i)).toBeInTheDocument();

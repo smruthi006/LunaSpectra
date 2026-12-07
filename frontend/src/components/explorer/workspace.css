@@ -1,0 +1,121 @@
+.explorer-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.coordinate-insights {
+  min-width: 0;
+  border: 1px solid #29364d;
+  border-radius: 0.75rem;
+  background: #101a2c;
+}
+.insights-frame:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.insights-tabs {
+  display: flex;
+  flex-shrink: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid #29364d;
+}
+.insights-tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0.6rem 0.5rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: #abb9cf;
+  border-bottom: 2px solid transparent;
+}
+.insights-tabs button[aria-selected='true'] {
+  color: #a5b4fc;
+  border-color: #818cf8;
+  background: #6366f11a;
+}
+.insights-content {
+  padding: 1rem;
+  min-width: 0;
+}
+.insights-action {
+  min-height: 36px;
+  border: 1px solid #334155;
+  border-radius: 0.375rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
+}
+.scientific-explanation,
+.explorer-disclosure {
+  border: 1px solid #29364d;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+.scientific-explanation summary,
+.explorer-disclosure > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+}
+.scientific-explanation p {
+  margin-top: 0.5rem;
+  color: #abb9cf;
+}
+.explorer-secondary {
+  grid-column: 1 / -1;
+}
+.insights-scroll {
+  min-height: 0;
+}
+/* With the application sidebar, a 1280px laptop retains a useful ~580px globe. */
+@media (min-width: 1280px) {
+  .explorer-workspace {
+    grid-template-columns: minmax(0, 1.65fr) minmax(22rem, 1fr);
+  }
+  .explorer-workspace[data-insights='minimized'] {
+    grid-template-columns: minmax(0, 1fr) 12rem;
+  }
+  .explorer-workspace[data-insights='expanded'] {
+    grid-template-columns: minmax(0, 1fr) minmax(26rem, 1.35fr);
+  }
+  .coordinate-insights {
+    position: sticky;
+    top: 1rem;
+  }
+  .insights-frame:not([hidden]) {
+    height: clamp(36rem, calc(100vh - 3rem), 58rem);
+  }
+  .insights-scroll {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+@media (max-width: 1279px) {
+  .insights-scroll {
+    max-height: 42rem;
+    overflow-y: auto;
+  }
+}
+.explorer-workspace[data-comparison='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.explorer-workspace[data-comparison='true'] .coordinate-insights {
+  position: static;
+}
+.explorer-workspace[data-comparison='true'] .insights-frame:not([hidden]) {
+  height: auto;
+}
+.explorer-workspace[data-comparison='true'] .insights-scroll {
+  max-height: 42rem;
+  overflow-y: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .coordinate-insights *,
+  .insights-tabs * {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}

@@ -178,7 +178,11 @@ export function SelectedCoordinateAnalysis({
               {data.cluster_id === null ? 'Cluster unavailable' : `Cluster ${data.cluster_id}`}
             </Badge>
             <Badge tone={data.flagged ? 'red' : 'neutral'}>
-              {data.flagged ? 'Flagged candidate' : 'Not flagged'}
+              {data.status !== 'valid'
+                ? 'Analysis unavailable'
+                : data.flagged
+                  ? 'Flagged candidate'
+                  : 'Not flagged'}
             </Badge>
             {data.product_boundary && <Badge tone="amber">Product boundary</Badge>}
           </div>

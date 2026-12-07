@@ -4,6 +4,7 @@ import {
   analysisExport,
   analysisImageUrl,
   type AnalysisOverlay,
+  type AnalysisSample,
   useAnalysisRun,
   useAnalysisSample,
   useAnalysisSummary,
@@ -84,11 +85,15 @@ export function AnalysisPanel({
   onOverlay,
   onRunChange,
   onGenerateReport,
+  workspace = false,
+  onSampleChange,
 }: {
   coordinate: { latitude: number; longitude: number } | null;
   onOverlay: (overlay: AnalysisOverlay | null) => void;
   onRunChange?: (runId: string | null) => void;
   onGenerateReport?: () => void;
+  workspace?: boolean;
+  onSampleChange?: (sample: AnalysisSample | undefined) => void;
 }) {
   const summary = useAnalysisSummary();
   const [tier, setTier] = useState('tier_a');
@@ -102,6 +107,9 @@ export function AnalysisPanel({
   }, [runId, onRunChange]);
   const run = useAnalysisRun(tier === 'tier_a' ? runId : '');
   const sample = useAnalysisSample(tier === 'tier_a' ? runId : '', coordinate);
+  useEffect(() => {
+    onSampleChange?.(sample.isFetching || sample.error ? undefined : sample.data);
+  }, [sample.data, sample.isFetching, sample.error, onSampleChange]);
   useEffect(() => {
     onOverlay(
       tier === 'tier_a' && mode !== 'none' && run.data
@@ -128,16 +136,28 @@ export function AnalysisPanel({
     anchor.click();
     URL.revokeObjectURL(url);
   };
+  const coordinateResult = run.data ? (
+    <SelectedCoordinateAnalysis
+      coordinate={coordinate}
+      data={sample.data}
+      isLoading={sample.isLoading}
+      error={sample.error}
+      run={run.data}
+      onRetry={() => void sample.refetch()}
+      onExport={download}
+      onGenerateReport={onGenerateReport}
+    />
+  ) : null;
   return (
     <Card
       aria-label="Elemental analysis"
-      className="analysis-workspace min-w-0 space-y-4 font-sans"
+      className={`analysis-workspace min-w-0 space-y-4 font-sans ${workspace ? '!border-0 !bg-transparent !p-0 !shadow-none' : ''}`}
     >
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <BarChart3 className="h-5 w-5 text-lunar-accent" aria-hidden="true" />
           <h2 className="text-base font-semibold text-lunar-text">
-            Exploratory Elemental Analysis
+            {workspace ? 'Selected-coordinate analysis' : 'Exploratory Elemental Analysis'}
           </h2>
           <Badge tone="accent">Tier A</Badge>
         </div>
@@ -147,6 +167,7 @@ export function AnalysisPanel({
         </p>
         <Badge tone="amber">Exploratory — not geological classification</Badge>
       </header>
+
       <div className="grid min-w-0 gap-4 rounded-lg border border-lunar-border bg-lunar-panel/40 p-4 md:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <Select
@@ -221,6 +242,7 @@ export function AnalysisPanel({
         />
       ) : run.data ? (
         <>
+          {workspace && coordinateResult}
           <div className="grid min-w-0 gap-4 rounded-lg border border-lunar-border bg-lunar-panel/40 p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <fieldset className="min-w-0">
               <legend className="mb-2 text-xs font-medium text-lunar-muted">
@@ -287,23 +309,28 @@ export function AnalysisPanel({
               Use the coordinate analysis export for model results.
             </p>
           )}
-          <AnalysisSummaryCards run={run.data} />
-          <SelectedCoordinateAnalysis
-            coordinate={coordinate}
-            data={sample.data}
-            isLoading={sample.isLoading}
-            error={sample.error}
-            run={run.data}
-            onRetry={() => void sample.refetch()}
-            onExport={download}
-            onGenerateReport={onGenerateReport}
-          />
+          {!workspace && <AnalysisSummaryCards run={run.data} />}
+          {!workspace && coordinateResult}
+          {workspace && (
+            <AnalysisDisclosure title="What this analysis means">
+              <p className="text-xs leading-relaxed text-lunar-muted">
+                A cluster groups similar derived abundance patterns mathematically; it is not a
+                verified geological unit, rock type or mineral classification. An anomaly is unusual
+                relative to this dataset and threshold, not proof of scientific importance or a
+                discovery. Not flagged does not mean scientifically uninteresting. Measurement
+                uncertainty and geological ground truth are unavailable.
+              </p>
+            </AnalysisDisclosure>
+          )}
           {run.data.selection_fallback && (
             <Alert tone="warning" title="Selection safeguards require review">
               No candidate met all eligibility safeguards; inspect fallback selection before use.
             </Alert>
           )}
-          <AnalysisDisclosure title="PCA, metrics and model details">
+          <AnalysisDisclosure
+            title={workspace ? 'Advanced analysis details' : 'PCA, metrics and model details'}
+          >
+            {workspace && <AnalysisSummaryCards run={run.data} />}
             <PcaProjectionCard run={run.data} />
             <ModelMetricsTable run={run.data} />
             <AnalysisMethodologyDetails run={run.data} />

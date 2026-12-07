@@ -115,6 +115,8 @@ See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact 
 
 ## 4. Related Documents
 
+- [Coordinate Insights workspace](EXPLORER_WORKSPACE.md): current explorer layout, tabs, panel sizing, progressive disclosure, responsive fallback and accessibility. Scientific/API contracts and Phase 4/5 behavior remain unchanged.
+
 - [System Architecture](SYSTEM_ARCHITECTURE.md)
 - [API Specification](API_SPECIFICATION.md)
 - [Testing Strategy](TESTING_STRATEGY.md)

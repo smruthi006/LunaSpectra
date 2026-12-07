@@ -9,7 +9,11 @@ import {
   wrapLongitude,
 } from './globeCoordinates';
 
+export type InsightsTab = 'overview' | 'composition' | 'layers' | 'analysis';
+const VALID_INSIGHTS = new Set<string>(['overview', 'composition', 'layers', 'analysis']);
+
 export interface ExplorerState {
+  insight?: InsightsTab;
   viewMode: '3d' | '2d';
   layerId: string | null;
   selectedCoord: LunarCoordinate | null;
@@ -23,7 +27,17 @@ const VALID_VIEWS = new Set<'3d' | '2d'>(['3d', '2d']);
 const VALID_VISUALS = new Set<VisualizationMode>(['data', 'coverage', 'surface']);
 const VALID_PRESETS = new Set<CameraPresetId>(['near', 'far', 'north', 'south', 'custom']);
 
-const EXPLORER_URL_KEYS = ['view', 'layer', 'lat', 'lon', 'opacity', 'visual', 'grid', 'preset'];
+const EXPLORER_URL_KEYS = [
+  'view',
+  'layer',
+  'lat',
+  'lon',
+  'opacity',
+  'visual',
+  'grid',
+  'preset',
+  'insight',
+];
 
 export function getDefaultGridVisibility(): boolean {
   if (typeof window === 'undefined') {
@@ -82,6 +96,9 @@ export function parseExplorerSearchParams(
       : 'custom';
 
   return {
+    insight: VALID_INSIGHTS.has(params.get('insight') ?? '')
+      ? (params.get('insight') as InsightsTab)
+      : 'overview',
     viewMode,
     layerId: layerRaw,
     selectedCoord,
@@ -101,6 +118,7 @@ export function serializeExplorerSearchParams(
     next.delete(key);
   }
 
+  next.set('insight', state.insight ?? 'overview');
   next.set('view', state.viewMode);
   if (state.layerId) {
     next.set('layer', state.layerId);
@@ -125,6 +143,7 @@ function areExplorerStatesEquivalent(a: ExplorerState, b: ExplorerState): boolea
       Math.abs(a.selectedCoord.longitude - b.selectedCoord.longitude) < 1e-12);
 
   return (
+    (a.insight ?? 'overview') === (b.insight ?? 'overview') &&
     a.viewMode === b.viewMode &&
     a.layerId === b.layerId &&
     sameCoord &&
@@ -225,6 +244,10 @@ export function useExplorerUrlState(layers: RasterLayerSummary[]) {
     return () => window.clearTimeout(handle);
   }, [state, effectiveLayerId, layers.length, searchParamsString, setSearchParams]);
 
+  const setInsight = useCallback((insight: InsightsTab) => {
+    setState((prev) => ({ ...prev, insight }));
+  }, []);
+
   const setViewMode = useCallback((viewMode: '3d' | '2d') => {
     setState((prev) => ({ ...prev, viewMode }));
   }, []);
@@ -236,6 +259,7 @@ export function useExplorerUrlState(layers: RasterLayerSummary[]) {
   const setSelectedCoord = useCallback((selectedCoord: LunarCoordinate | null) => {
     setState((prev) => ({
       ...prev,
+      insight: 'overview',
       selectedCoord: selectedCoord
         ? {
             latitude: clampLatitude(selectedCoord.latitude),
@@ -305,6 +329,7 @@ export function useExplorerUrlState(layers: RasterLayerSummary[]) {
     },
     hadInitialCoordinate: initialParsed.selectedCoord !== null,
     copyFeedback,
+    setInsight,
     setViewMode,
     setLayerId,
     setSelectedCoord,

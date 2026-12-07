@@ -176,6 +176,8 @@ describe('Phase 3D V1 numeric abundance integration', () => {
     expect(screen.getByText(/No per-pixel uncertainty raster is supplied/i)).toBeInTheDocument();
 
     // Multi-element profile renders all 5 elements + deterministic summary + non-100% disclosure
+    await user.click(screen.getByRole('tab', { name: 'Composition' }));
+    await user.click(screen.getByText('How to read this', { selector: 'summary' }));
     await waitFor(() => {
       expect(
         screen.getByText(/Multi-Element V1 Composition Profile \(Al, Fe, Mg, Na, Si\)/i),
@@ -189,6 +191,11 @@ describe('Phase 3D V1 numeric abundance integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('mock-leaflet-map')).toBeInTheDocument();
     });
+    expect(screen.getByRole('tab', { name: 'Composition' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
     expect(screen.getByText('Aluminium abundance estimate available')).toBeInTheDocument();
   });
 

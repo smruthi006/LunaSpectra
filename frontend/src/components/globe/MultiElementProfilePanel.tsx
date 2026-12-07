@@ -29,6 +29,7 @@ export interface MultiElementProfilePanelProps {
   isLoading: boolean;
   error: Error | null;
   onRetry: () => void;
+  compact?: boolean;
 }
 
 const ELEMENT_COLORS: Record<string, string> = {
@@ -62,6 +63,7 @@ export function MultiElementProfilePanel({
   isLoading,
   error,
   onRetry,
+  compact = false,
 }: MultiElementProfilePanelProps) {
   if (isLoading) {
     return (
@@ -102,7 +104,7 @@ export function MultiElementProfilePanel({
   const coordTag = `${data.requested_coordinate.latitude.toFixed(2)}_${data.requested_coordinate.longitude.toFixed(2)}`;
 
   return (
-    <Card className="space-y-4">
+    <Card className={`space-y-4 ${compact ? '!border-0 !bg-transparent !p-0 !shadow-none' : ''}`}>
       <SectionHeader
         title="Multi-Element V1 Composition Profile (Al, Fe, Mg, Na, Si)"
         subtitle="Each element is queried on its own native affine transform without cross-grid resampling"
@@ -238,20 +240,35 @@ export function MultiElementProfilePanel({
       </div>
 
       {/* Mandatory Scientific Disclosures */}
-      <Alert tone="warning" title="Non-100% Mass Balance & Cross-Product Disclosures">
-        <div className="space-y-1.5 text-[11px] leading-relaxed">
-          <p>
-            <strong>Why these five elements do not sum to 100%:</strong> Oxygen, calcium, titanium,
-            and minor elements are not represented in this five-element V1 panel. Do not rescale
-            these values to 100 wt% or infer mineralogy from them.
-          </p>
-          <p>{data.na_grid_epoch_warning}</p>
-          <p className="flex items-start gap-1.5 text-lunar-muted">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{data.cross_product_comparability_warning}</span>
-          </p>
-        </div>
-      </Alert>
+      {compact && (
+        <p className="text-xs text-lunar-muted">
+          These are derived elemental abundance estimates, not a complete mineral composition. Do
+          not add or normalize the five values to 100%. Na uses its own native grid and observation
+          window; details below.
+        </p>
+      )}
+      <details className="scientific-explanation" open={!compact}>
+        <summary>How to read this</summary>
+        <p>
+          V1 (version 1) values are derived elemental abundance estimates in weight percent (wt%),
+          not a complete mineral composition. Nodata means no valid measurement. Each element uses
+          its own native grid.
+        </p>
+        <Alert tone="warning" title="Non-100% Mass Balance & Cross-Product Disclosures">
+          <div className="space-y-1.5 text-[11px] leading-relaxed">
+            <p>
+              <strong>Why these five elements do not sum to 100%:</strong> Oxygen, calcium,
+              titanium, and minor elements are not represented in this five-element V1 panel. Do not
+              rescale these values to 100 wt% or infer mineralogy from them.
+            </p>
+            <p>{data.na_grid_epoch_warning}</p>
+            <p className="flex items-start gap-1.5 text-lunar-muted">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{data.cross_product_comparability_warning}</span>
+            </p>
+          </div>
+        </Alert>
+      </details>
     </Card>
   );
 }
