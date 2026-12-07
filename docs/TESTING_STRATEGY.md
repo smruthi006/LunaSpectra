@@ -1,5 +1,13 @@
 # Testing Strategy
 
+## Analysis UI hotfix coverage (2026-12-07)
+
+The frontend suite now passes **72 tests across 11 files**, including **18 analysis tests**. Existing Phase 4 export/schema/overlay behavior and explorer regressions are retained. Added checks cover the application card/header and disclaimer, compact run labels, disabled Tier B, native keyboard tab/space interactions, opacity announcements, cluster counts/fractions, anomaly boundary-withheld counts, nonduplicated disclaimers, collapsed disclosure state, SVG font and accessible PCA description, interpretation table, selected metrics badges, glossary, methodology, selected-coordinate empty state, missing artifact messages, fallback warnings, and local 2D image-error recovery. A DOM-order assertion checks that the globe precedes analysis. A small style contract checks the root card/font/shrink classes; tests primarily assert semantics, values and interaction rather than CSS snapshots.
+
+The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.
+
+No browser, DevTools, computer-use tool, visual WebGL test or new screenshot was used. Responsive behavior is supported by static CSS inspection, component structure and production CSS generation; it is not claimed as visually certified. Manual review should check desktop/laptop/tablet/mobile layout, keyboard focus, table-local scrolling, PCA labels, coordinate exports and source-layer/analysis overlays in both map views. Scientific backend tests were not rerun for this frontend-only hotfix; backend code and existing run artifact checksums are unchanged.
+
 ## Phase 4 implemented scope (2026-12-07)
 
 Phase 4 uses source-fixture ingestion tests, finite/nodata and native-grid guards, checksum repeatability, disjoint spatial sampling, preprocessing/PCA/cluster/forest determinism, MAD zero handling, selection safeguards, raster alignment/transparency, idempotent registration, TestClient routes/sampling, missing/corrupt artifacts and traversal tests. Real Tier A was processed twice with byte comparisons and direct Rasterio/API checks. React Testing Library verifies run/tier selection, state, legends, PCA, exports and actual explorer wiring through both map architectures with only native rendering dependencies mocked. Existing tests are retained. Required Ruff/mypy/Pytest and ESLint/TypeScript/Vitest/build/format gates apply. No browser was launched and no screenshot was created or modified.

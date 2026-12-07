@@ -6,6 +6,7 @@ interface GlobeLoadingStateProps {
   overlayLoading: boolean;
   baseError: string | null;
   overlayError: string | null;
+  overlayLabel?: string;
   onRetryOverlay: () => void;
   onFallbackTo2D: () => void;
 }
@@ -15,6 +16,7 @@ export function GlobeLoadingState({
   overlayLoading,
   baseError,
   overlayError,
+  overlayLabel,
   onRetryOverlay,
   onFallbackTo2D,
 }: GlobeLoadingStateProps) {
@@ -27,8 +29,14 @@ export function GlobeLoadingState({
         <div className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 text-lunar-red" aria-hidden="true" />
           <span>
-            Overlay texture failed to load ({overlayError}). Check that{' '}
-            <code>process_pradan_maps.py</code> artifacts are available on the backend.
+            {overlayLabel ? (
+              `${overlayLabel} image artifact is unavailable. Retry or turn off the analysis overlay to continue with source layers.`
+            ) : (
+              <>
+                Overlay texture failed to load ({overlayError}). Check that{' '}
+                <code>process_pradan_maps.py</code> artifacts are available on the backend.
+              </>
+            )}
           </span>
         </div>
         <div className="flex items-center gap-2">

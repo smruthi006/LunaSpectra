@@ -1,5 +1,11 @@
 # Decision Log and Unresolved Placeholders
 
+## Analysis presentation hotfix (2026-12-07)
+
+On `fix/analysis-panel-ui`, reuse the existing LunaSpectra component/token system for Phase 4 presentation rather than introducing a UI framework or modifying global theme values. Move analysis after the map, collapse detailed PCA/metrics/methodology, retain native select/checkbox/range semantics, show deferred Tier B as disabled, and keep full run IDs in provenance while shortening select labels. Separate presentation components and pure formatting/palette helpers; preserve analysis APIs, algorithms, interpretation meaning, results and artifact bytes. Error messages identify the unavailable analysis artifact while leaving source exploration available.
+
+The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.
+
 ## Phase 4 implemented scope (2026-12-07)
 
 2026-12-07: Phase 4 uses native Al/Fe/Mg/Si Tier A only; preserves source wt% and boundary indicators; fits RobustScaler/K-Means/Isolation Forest on equal-block samples with disjoint held-out metric blocks; evaluates k=2–8 with seeds 17/29/43 and a fixed composite rule. Boundary pixels retain ranks but are withheld from flags. Artifacts remain ignored and run registration is content-addressed. Optional Na Tier B is deferred. All verification is automated/direct; live browser work and screenshot changes are expressly excluded by user instruction.

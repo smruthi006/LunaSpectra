@@ -76,6 +76,7 @@ function LunarMapEventsAndControls({
 export interface LunarMapCanvasProps {
   layer: RasterLayerSummary;
   imageUrl: string;
+  overlayLabel?: string;
   opacity: number;
   selectedCoord: { latitude: number; longitude: number } | null;
   resetCounter: number;
@@ -87,6 +88,7 @@ export interface LunarMapCanvasProps {
 export function LunarMapCanvas({
   layer,
   imageUrl,
+  overlayLabel,
   opacity,
   selectedCoord,
   resetCounter,
@@ -229,9 +231,18 @@ export function LunarMapCanvas({
       </MapContainer>
 
       {imageError ? (
-        <div className="pointer-events-none absolute inset-x-4 top-4 z-[500] rounded-md border border-lunar-red/50 bg-lunar-bg/95 px-3 py-2 text-xs text-red-200">
-          Processed raster image artifact failed to load from backend endpoint. Verify{' '}
-          <code>process_pradan_maps.py</code> has been run.
+        <div
+          role="alert"
+          className="pointer-events-none absolute inset-x-4 top-4 z-[500] rounded-md border border-lunar-red/50 bg-lunar-bg/95 px-3 py-2 text-xs text-red-200"
+        >
+          {overlayLabel ? (
+            `${overlayLabel} image artifact is unavailable. Turn off the analysis overlay to continue with source layers.`
+          ) : (
+            <>
+              Processed raster image artifact failed to load from backend endpoint. Verify{' '}
+              <code>process_pradan_maps.py</code> has been run.
+            </>
+          )}
         </div>
       ) : null}
     </div>

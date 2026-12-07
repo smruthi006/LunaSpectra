@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import {
@@ -8,6 +9,10 @@ import {
   analysisImageUrl,
 } from '../api/analysis';
 import { AnalysisPanel } from '../components/analysis/AnalysisPanel';
+import { PcaProjectionCard } from '../components/analysis/AnalysisDetails';
+import { SelectedCoordinateAnalysis } from '../components/analysis/AnalysisSummaries';
+import { GlobeLoadingState } from '../components/globe/GlobeLoadingState';
+import { ApiClientError } from '../api/client';
 import { LunarExplorerPage } from '../pages/LunarExplorerPage';
 import * as coordinates from '../components/globe/globeCoordinates';
 import {
@@ -133,10 +138,20 @@ vi.mock('../components/globe/LunarGlobeScene', () => ({
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SVGOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  ImageOverlay: ({ url, opacity, bounds }: { url: string; opacity: number; bounds: unknown }) => {
+  ImageOverlay: ({
+    url,
+    opacity,
+    bounds,
+    eventHandlers,
+  }: {
+    url: string;
+    opacity: number;
+    bounds: unknown;
+    eventHandlers?: { error?: () => void };
+  }) => {
     overlay.opacity = opacity;
     overlay.bounds = JSON.stringify(bounds);
-    return <img alt="Analysis map artifact" src={url} />;
+    return <img alt="Analysis map artifact" src={url} onError={() => eventHandlers?.error?.()} />;
   },
   CircleMarker: () => null,
   useMap: () => ({ fitBounds: vi.fn(), setView: vi.fn(), getZoom: () => 1 }),
@@ -150,6 +165,7 @@ describe('Phase 4 analysis interfaces', () => {
 
   it('renders scientifically qualified metrics, PCA, legends, coordinate values and accessible controls', async () => {
     renderWithProviders(<AnalysisPanel coordinate={coord} onOverlay={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'PCA, metrics and model details' }));
     expect(
       await screen.findByRole('table', { name: 'Candidate clustering metrics' }),
     ).toBeInTheDocument();
@@ -192,8 +208,8 @@ describe('Phase 4 analysis interfaces', () => {
     fireEvent.change(screen.getByLabelText('Model run'), { target: { value: other } });
     await waitFor(() => expect(changed).toHaveBeenLastCalledWith(null));
     expect(screen.getByLabelText('Model run')).toHaveValue(other);
-    fireEvent.change(screen.getByLabelText('Analysis tier'), { target: { value: 'tier_b' } });
-    expect(screen.getByText(/Tier B deferred/)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Tier B/ })).toBeDisabled();
+    expect(screen.getByText(/Tier B is deferred pending Na alignment/)).toBeInTheDocument();
   });
 
   it('exports selected coordinate provenance, parameters and scientific limits in JSON and CSV', async () => {
@@ -227,8 +243,10 @@ describe('Phase 4 analysis interfaces', () => {
       },
     });
     renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={vi.fn()} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading analysis runs');
-    expect(await screen.findByText(/No analysis runs registered/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading analysis run');
+    expect(
+      await screen.findByText('No completed elemental-analysis run is available.'),
+    ).toBeInTheDocument();
   });
 
   it('shows recoverable API errors', async () => {
@@ -253,6 +271,229 @@ describe('Phase 4 analysis interfaces', () => {
     ).toBeNull();
   });
 
+  it('uses the application card and header, with compact labelled controls and a disabled deferred tier', async () => {
+    renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={vi.fn()} />);
+    const root = screen.getByRole('region', { name: 'Elemental analysis' });
+    expect(root).toHaveClass('bg-lunar-surface', 'min-w-0', 'font-sans');
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Exploratory Elemental Analysis' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Exploratory — not geological classification')).toBeInTheDocument();
+    expect(screen.getByLabelText('Analysis tier')).toHaveAccessibleDescription(
+      /shared native grid/,
+    );
+    const selector = await screen.findByRole('combobox', { name: 'Model run' });
+    expect(selector).toHaveAttribute('title', id);
+    const selectedOption = within(selector).getByRole('option', { selected: true });
+    expect(selectedOption).toHaveTextContent('2026-12-07 · k=2');
+    expect(selectedOption.textContent).not.toContain(id);
+    expect(screen.getByRole('option', { name: /Tier B/ })).toBeDisabled();
+    expect(await screen.findByRole('slider', { name: 'Analysis overlay opacity' })).toHaveAttribute(
+      'aria-valuetext',
+      '80 percent',
+    );
+  });
+
+  it('shows cluster counts, fractions and anomaly safeguards without repeating the shared disclaimer', async () => {
+    renderWithProviders(<AnalysisPanel coordinate={coord} onOverlay={vi.fn()} />);
+    const first = await screen.findByRole('region', { name: 'Cluster 1 summary' });
+    expect(first).toHaveTextContent('50 pixels');
+    expect(first).toHaveTextContent('50.00% of valid Tier A pixels');
+    expect(first).toHaveTextContent('Cluster 1 has comparatively higher median Al.');
+    expect(screen.getByRole('region', { name: 'Cluster 2 summary' })).toHaveTextContent(
+      '50 pixels',
+    );
+    const anomaly = screen.getByRole('region', { name: 'Anomaly legend' });
+    expect(anomaly).toHaveTextContent('IsolationForest · percentile ≥99');
+    expect(within(anomaly).getByText('Flagged candidates').nextElementSibling).toHaveTextContent(
+      '1',
+    );
+    expect(within(anomaly).getByText('Boundary-withheld').nextElementSibling).toHaveTextContent(
+      '2',
+    );
+    expect(anomaly).toHaveTextContent('not confirmation of scientific importance');
+    await screen.findByText(sample.summary);
+    expect(screen.getAllByText(limitation)).toHaveLength(1);
+  });
+
+  it('keeps detailed charts and tables collapsed until requested, with accessible disclosure state', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={vi.fn()} />);
+    const disclosure = await screen.findByRole('button', {
+      name: 'PCA, metrics and model details',
+    });
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByRole('table', { name: 'Candidate clustering metrics' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /PCA sampled projection/ })).not.toBeInTheDocument();
+    disclosure.focus();
+    await user.keyboard('{Enter}');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(disclosure.getAttribute('aria-controls')!)).not.toHaveAttribute(
+      'hidden',
+    );
+    expect(screen.getByRole('table', { name: 'PCA interpretation' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('retains native keyboard select and checkbox semantics, and announces opacity as a percentage', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={changed} />);
+    await screen.findByRole('checkbox', { name: 'Cluster overlay' });
+    await user.tab();
+    expect(screen.getByLabelText('Analysis tier')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText('Model run')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('checkbox', { name: 'Cluster overlay' })).toHaveFocus();
+    await user.keyboard(' ');
+    await waitFor(() =>
+      expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ mode: 'clusters' })),
+    );
+    await user.tab();
+    expect(screen.getByRole('checkbox', { name: 'Anomaly overlay' })).toHaveFocus();
+    await user.keyboard(' ');
+    expect(screen.getByRole('checkbox', { name: 'Cluster overlay' })).not.toBeChecked();
+    await user.tab();
+    const slider = screen.getByRole('slider', { name: 'Analysis overlay opacity' });
+    expect(slider).toHaveFocus();
+    fireEvent.change(slider, { target: { value: '0.55' } });
+    expect(slider).toHaveAttribute('aria-valuetext', '55 percent');
+    expect(screen.getByText('55%')).toBeInTheDocument();
+  });
+
+  it('describes PCA accessibly and preserves recorded variance and feature influences in a structured table', () => {
+    renderWithProviders(<PcaProjectionCard run={AnalysisRunSchema.parse(run)} />);
+    const chart = screen.getByRole('img', { name: /PCA sampled projection/ });
+    expect(chart).toHaveAttribute('font-family', 'Inter, ui-sans-serif, system-ui, sans-serif');
+    expect(chart).toHaveAccessibleDescription(/2 sampled points.*60.00%.*40.00%/);
+    const table = screen.getByRole('table', { name: 'PCA interpretation' });
+    expect(within(table).getByText('60.00%')).toBeInTheDocument();
+    expect(within(table).getByText('Fe and Al')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'PCA loadings and cumulative variance' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'PCA loadings and cumulative variance' }));
+    expect(screen.getByText(/"loadings"/)).toHaveTextContent('al_wt_pct');
+  });
+
+  it('styles selected model state semantically and supplies metric glossary, selection and methodology disclosures', async () => {
+    renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'PCA, metrics and model details' }));
+    const table = screen.getByRole('table', { name: 'Candidate clustering metrics' });
+    const selectedRow = within(table).getByRole('row', { selected: true });
+    expect(selectedRow).toHaveTextContent('2');
+    expect(within(selectedRow).getByText('Selected')).toBeInTheDocument();
+    expect(within(selectedRow).getByText('Eligible')).toBeInTheDocument();
+    expect(table).not.toHaveTextContent('true');
+    expect(
+      screen.getByRole('region', { name: 'Candidate metrics table scroll area' }),
+    ).toHaveAttribute('tabindex', '0');
+    fireEvent.click(screen.getByRole('button', { name: 'Metric glossary' }));
+    expect(screen.getByText(/Adjusted Rand index across fixed seeds/)).toBeInTheDocument();
+    expect(screen.queryByText(run.selection_rule)).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'How the model configuration was selected' }),
+    );
+    expect(screen.getByText(run.selection_rule)).toBeInTheDocument();
+    const methodology = screen.getByRole('button', {
+      name: 'Parameters, preprocessing and spatial methodology',
+    });
+    expect(methodology).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(methodology);
+    expect(screen.getByText(/"RobustScaler"/)).toHaveTextContent('"seeds"');
+    expect(screen.getByText(/"RobustScaler"/)).toHaveTextContent('"block_size"');
+  });
+
+  it('shows a useful selected-coordinate empty state and a dedicated result card', async () => {
+    renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={vi.fn()} />);
+    expect(
+      await screen.findByText(
+        'Select a covered lunar location to inspect its cluster and anomaly results.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Selected-coordinate analysis' }),
+    ).toBeInTheDocument();
+  });
+
+  it('explains a missing coordinate artifact and keeps a scoped retry available', () => {
+    const retry = vi.fn();
+    renderWithProviders(
+      <SelectedCoordinateAnalysis
+        coordinate={coord}
+        data={undefined}
+        isLoading={false}
+        error={
+          new ApiClientError({
+            kind: 'http_error',
+            code: 'HTTP_404',
+            status: 404,
+            message: 'missing',
+          })
+        }
+        run={AnalysisRunSchema.parse(run)}
+        onRetry={retry}
+        onExport={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'coordinate-analysis artifact or selected run is unavailable',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Other explorer layers remain available');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry coordinate analysis' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('names unavailable overlay images without misdirecting users to the source-map pipeline', () => {
+    const retry = vi.fn();
+    renderWithProviders(
+      <GlobeLoadingState
+        baseLoading={false}
+        overlayLoading={false}
+        baseError={null}
+        overlayError="404"
+        overlayLabel="Tier A clusters"
+        onRetryOverlay={retry}
+        onFallbackTo2D={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Tier A clusters image artifact is unavailable',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('process_pradan_maps.py');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry Overlay' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('shows a PCA empty state instead of fabricating projection points', () => {
+    renderWithProviders(
+      <PcaProjectionCard
+        run={AnalysisRunSchema.parse({ ...run, pca: { ...run.pca, sample: [] } })}
+      />,
+    );
+    expect(
+      screen.getByText('No sampled PCA projection is available for this run.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /PCA sampled projection/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps fallback-selection warnings visible even when detailed metrics are collapsed', async () => {
+    installFetchMock({
+      ...routes(),
+      [`/analysis/runs/${id}`]: { ...run, selection_fallback: true },
+    });
+    renderWithProviders(<AnalysisPanel coordinate={null} onOverlay={vi.fn()} />);
+    expect(await screen.findByText('Selection safeguards require review')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'PCA, metrics and model details' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
   it('wires analysis URL and native bounds through the actual explorer 3D and 2D components', async () => {
     vi.spyOn(coordinates, 'detectWebGLSupport').mockReturnValue(true);
     installFetchMock({
@@ -268,6 +509,12 @@ describe('Phase 4 analysis interfaces', () => {
     fireEvent.click(await screen.findByLabelText('Cluster overlay'));
     await waitFor(() => expect(overlay.url).toBe(analysisImageUrl(id, 'clusters')));
     expect(await screen.findByTestId('analysis-globe-scene')).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId('analysis-globe-scene')
+        .compareDocumentPosition(screen.getByRole('region', { name: 'Elemental analysis' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '2D Map' }));
     expect(await screen.findByRole('img', { name: 'Analysis map artifact' })).toHaveAttribute(
       'src',
@@ -279,6 +526,10 @@ describe('Phase 4 analysis interfaces', () => {
         [85, 175],
       ]),
     );
+    fireEvent.error(screen.getByRole('img', { name: 'Analysis map artifact' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tier A clusters image artifact is unavailable',
+    );
     fireEvent.click(screen.getByLabelText('Anomaly overlay'));
     await waitFor(() =>
       expect(screen.getByRole('img', { name: 'Analysis map artifact' })).toHaveAttribute(
@@ -286,6 +537,7 @@ describe('Phase 4 analysis interfaces', () => {
         analysisImageUrl(id, 'anomalies'),
       ),
     );
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Analysis overlay opacity'), {
       target: { value: '0.35' },
     });

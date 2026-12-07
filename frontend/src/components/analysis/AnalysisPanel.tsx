@@ -1,99 +1,81 @@
-import { useEffect, useState } from 'react';
+import { Activity, BarChart3, Layers, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 import {
   analysisExport,
   analysisImageUrl,
   type AnalysisOverlay,
-  type AnalysisRun,
   useAnalysisRun,
   useAnalysisSample,
   useAnalysisSummary,
 } from '../../api/analysis';
-
-function PCAChart({ run }: { run: AnalysisRun }) {
-  const points = run.pca.sample;
-  const xs = points.map((p) => p.pc1),
-    ys = points.map((p) => p.pc2);
-  const xmin = Math.min(...xs),
-    ymin = Math.min(...ys);
-  const xrange = Math.max(...xs) - xmin || 1,
-    yrange = Math.max(...ys) - ymin || 1;
-  return (
-    <figure>
-      <figcaption>PCA projection — exploratory scaled feature variation</figcaption>
-      <svg
-        viewBox="0 0 600 240"
-        role="img"
-        aria-label="PCA sampled projection, PC1 horizontal and PC2 vertical"
-        className="w-full max-w-2xl"
-      >
-        {points.map((p) => (
-          <circle
-            key={p.pixel_id}
-            cx={20 + (560 * (p.pc1 - xmin)) / xrange}
-            cy={220 - (200 * (p.pc2 - ymin)) / yrange}
-            r="2"
-            fill={run.clusters.find((c) => c.cluster_id === p.cluster_id)?.color ?? '#38bdf8'}
-          />
-        ))}
-        <text x="280" y="238" fill="currentColor">
-          PC1
-        </text>
-        <text x="0" y="15" fill="currentColor">
-          PC2
-        </text>
-      </svg>
-      <p>
-        Explained variance:{' '}
-        {run.pca.explained_variance_ratio
-          .map((v, i) => `PC${i + 1}: ${(v * 100).toFixed(2)}%`)
-          .join('; ')}
-      </p>
-      {run.pca.summaries.map((s) => (
-        <p key={s}>{s}</p>
-      ))}
-      <details>
-        <summary>PCA loadings and cumulative variance</summary>
-        <pre className="overflow-auto">
-          {JSON.stringify(
-            {
-              features: run.features,
-              loadings: run.pca.loadings,
-              cumulative: run.pca.cumulative_variance,
-            },
-            null,
-            2,
-          )}
-        </pre>
-      </details>
-    </figure>
-  );
-}
+import { Alert } from '../common/Alert';
+import { Badge } from '../common/Badge';
+import { Card } from '../common/Card';
+import { EmptyState } from '../common/EmptyState';
+import { LoadingSkeleton } from '../common/LoadingSkeleton';
+import { Select } from '../common/Select';
+import {
+  AnalysisMethodologyDetails,
+  ModelMetricsTable,
+  PcaProjectionCard,
+} from './AnalysisDetails';
+import { AnalysisDisclosure, AnalysisErrorState } from './AnalysisShared';
+import { runDate, shortRunId } from './analysisPresentation';
+import { AnalysisSummaryCards, SelectedCoordinateAnalysis } from './AnalysisSummaries';
 
 export function AnalysisDashboard() {
   const query = useAnalysisSummary();
   return (
-    <section
-      aria-label="Analysis dashboard"
-      className="rounded-lg border border-lunar-border p-4 text-xs space-y-2"
-    >
-      <h2>Elemental analysis model runs</h2>
+    <Card aria-label="Analysis dashboard" className="min-w-0 space-y-3">
+      <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-lunar-text">
+        <BarChart3 className="h-4 w-4 text-lunar-accent" aria-hidden="true" />
+        Elemental analysis model runs
+      </h2>
       {query.isLoading ? (
-        <p role="status">Loading analysis summary…</p>
+        <LoadingSkeleton rows={2} label="Loading analysis summary…" />
       ) : query.isError ? (
-        <p role="alert">Analysis summary unavailable.</p>
+        <AnalysisErrorState
+          message="Analysis summary unavailable."
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <>
-          <p>{query.data?.run_count ?? 0} available model runs · Primary tier: Tier A</p>
-          {query.data?.runs.map((r) => (
-            <p key={r.run_id}>
-              {r.run_id}: {r.features.length} features · {r.row_count.toLocaleString()} valid pixels
-              · selected k={r.selected_k} · {r.selected_k} clusters · {r.algorithm} · created{' '}
-              {r.created_at}. {r.warnings.join(' ')}
-            </p>
-          ))}
+          <p className="text-xs text-lunar-muted">
+            {query.data?.run_count ?? 0} available model runs · Primary tier: Tier A
+          </p>
+          <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+            {query.data?.runs.map((run) => (
+              <div
+                key={run.run_id}
+                className="min-w-0 space-y-2 rounded-md border border-lunar-border bg-lunar-panel/40 p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span title={run.run_id} className="font-mono text-xs text-lunar-text">
+                    {shortRunId(run.run_id)}
+                  </span>
+                  <Badge tone="accent">k={run.selected_k}</Badge>
+                  <span className="text-xs text-lunar-muted">{runDate(run.created_at)}</span>
+                </div>
+                <p className="text-xs leading-relaxed text-lunar-muted">
+                  {run.features.length} features · {run.row_count.toLocaleString()} valid pixels ·{' '}
+                  {run.selected_k} clusters · {run.algorithm}
+                </p>
+                <AnalysisDisclosure title={`Run details: ${shortRunId(run.run_id)}`}>
+                  <p className="break-all font-mono text-[11px] text-lunar-muted">
+                    {run.run_id} · Created {run.created_at}
+                  </p>
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-lunar-muted">
+                    {run.warnings.map((warning) => (
+                      <li key={warning}>{warning}</li>
+                    ))}
+                  </ul>
+                </AnalysisDisclosure>
+              </div>
+            ))}
+          </div>
         </>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -109,6 +91,7 @@ export function AnalysisPanel({
   const [selected, setSelected] = useState('');
   const [mode, setMode] = useState<'none' | 'clusters' | 'anomalies'>('none');
   const [opacity, setOpacity] = useState(0.8);
+  const id = useId();
   const runId = selected || summary.data?.runs[0]?.run_id || '';
   const run = useAnalysisRun(tier === 'tier_a' ? runId : '');
   const sample = useAnalysisSample(tier === 'tier_a' ? runId : '', coordinate);
@@ -132,239 +115,207 @@ export function AnalysisPanel({
         type: format === 'json' ? 'application/json' : 'text/csv',
       }),
     );
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lunaspectra_analysis_${runId}.${format}`;
-    a.click();
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `lunaspectra_analysis_${runId}.${format}`;
+    anchor.click();
     URL.revokeObjectURL(url);
   };
   return (
-    <section
+    <Card
       aria-label="Elemental analysis"
-      className="space-y-3 rounded-lg border border-lunar-border bg-lunar-panel p-4 text-xs"
+      className="analysis-workspace min-w-0 space-y-4 font-sans"
     >
-      <h2 className="text-base font-semibold">Exploratory elemental analysis</h2>
-      <p>
-        Mathematical clusters and unusual multivariate composition in derived orbital abundance
-        estimates.
-      </p>
-      <label>
-        Analysis tier{' '}
-        <select
-          aria-label="Analysis tier"
-          value={tier}
-          onChange={(e) => {
-            setTier(e.target.value);
-            setMode('none');
-          }}
-        >
-          <option value="tier_a">Tier A — native Al, Fe, Mg, Si (primary)</option>
-          <option value="tier_b">
-            Exploratory five-element analysis with spatially aligned Na — deferred
-          </option>
-        </select>
-      </label>
-      {tier === 'tier_b' ? (
-        <p>
-          {summary.data?.tier_b_status ??
-            'Tier B deferred: Na alignment and epoch sensitivity require a separate study.'}
-        </p>
-      ) : summary.isLoading ? (
-        <p role="status">Loading analysis runs…</p>
-      ) : summary.isError ? (
-        <div role="alert">
-          Analysis API unavailable.{' '}
-          <button onClick={() => void summary.refetch()}>Retry analysis</button>
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-lunar-accent" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-lunar-text">
+            Exploratory Elemental Analysis
+          </h2>
+          <Badge tone="accent">Tier A</Badge>
         </div>
-      ) : !summary.data?.runs.length ? (
-        <p>No analysis runs registered. Generate Tier A locally with run_elemental_analysis.py.</p>
-      ) : (
-        <>
-          <label>
-            Model run{' '}
-            <select
-              aria-label="Model run"
+        <p className="max-w-3xl text-xs leading-relaxed text-lunar-muted">
+          Explore mathematical composition groups and unusual multivariate patterns in the verified
+          V1 abundance dataset.
+        </p>
+        <Badge tone="amber">Exploratory — not geological classification</Badge>
+      </header>
+      <div className="grid min-w-0 gap-4 rounded-lg border border-lunar-border bg-lunar-panel/40 p-4 md:grid-cols-2">
+        <div className="min-w-0 space-y-2">
+          <Select
+            id={`${id}-tier`}
+            label="Analysis tier"
+            value={tier}
+            className="w-full min-w-0 text-xs"
+            aria-describedby={`${id}-tier-help`}
+            onChange={(event) => {
+              setTier(event.target.value);
+              setMode('none');
+            }}
+            options={[
+              { value: 'tier_a', label: 'Tier A — native Al, Fe, Mg, Si (primary)' },
+              {
+                value: 'tier_b',
+                label: 'Tier B — spatially aligned Na (deferred)',
+                disabled: true,
+              },
+            ]}
+          />
+          <p id={`${id}-tier-help`} className="text-[11px] leading-relaxed text-lunar-muted">
+            Tier A samples four elements on their shared native grid without resampling. Tier B is
+            deferred pending Na alignment and epoch analysis.
+          </p>
+        </div>
+        {Boolean(summary.data?.runs.length) && (
+          <div className="min-w-0 space-y-2">
+            <Select
+              id={`${id}-run`}
+              label="Model run"
               value={runId}
-              onChange={(e) => {
-                setSelected(e.target.value);
+              title={runId}
+              className="w-full min-w-0 text-xs"
+              onChange={(event) => {
+                setSelected(event.target.value);
                 setMode('none');
               }}
-            >
-              {summary.data.runs.map((r) => (
-                <option key={r.run_id} value={r.run_id}>
-                  {r.run_id} · {r.created_at}
-                </option>
-              ))}
-            </select>
-          </label>
-          {run.isLoading ? (
-            <p role="status">Loading model metadata…</p>
-          ) : run.isError ? (
-            <div role="alert">
-              Model metadata unavailable.{' '}
-              <button onClick={() => void run.refetch()}>Retry model</button>
+              options={summary.data!.runs.map((item) => ({
+                value: item.run_id,
+                label: `${shortRunId(item.run_id)} · ${runDate(item.created_at)} · k=${item.selected_k}`,
+              }))}
+            />
+            <p className="break-all font-mono text-[11px] text-lunar-subtle">{runId}</p>
+          </div>
+        )}
+      </div>
+      {tier === 'tier_b' ? (
+        <Alert tone="info" title="Tier B deferred">
+          {summary.data?.tier_b_status ??
+            'Na alignment and epoch sensitivity require a separate study.'}
+        </Alert>
+      ) : summary.isLoading ? (
+        <LoadingSkeleton rows={2} label="Loading analysis run…" />
+      ) : summary.isError ? (
+        <AnalysisErrorState
+          message="Analysis API unavailable."
+          onRetry={() => void summary.refetch()}
+        />
+      ) : !summary.data?.runs.length ? (
+        <EmptyState
+          title="No completed elemental-analysis run is available."
+          description="Generate Tier A locally with the Phase 4 pipeline: python backend/scripts/run_elemental_analysis.py. Source lunar layers remain available."
+        />
+      ) : run.isLoading ? (
+        <LoadingSkeleton rows={2} label="Loading analysis run…" />
+      ) : run.isError ? (
+        <AnalysisErrorState
+          message="Model metadata unavailable."
+          onRetry={() => void run.refetch()}
+          retryLabel="Retry model"
+        />
+      ) : run.data ? (
+        <>
+          <div className="grid min-w-0 gap-4 rounded-lg border border-lunar-border bg-lunar-panel/40 p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-xs font-medium text-lunar-muted">
+                Analysis overlays · single-view 2D or 3D
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    { value: 'clusters', label: 'Cluster overlay', icon: Layers },
+                    { value: 'anomalies', label: 'Anomaly overlay', icon: Activity },
+                  ] as const
+                ).map((toggle) => (
+                  <label key={toggle.value} className="min-w-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      aria-label={toggle.label}
+                      className="peer sr-only"
+                      checked={mode === toggle.value}
+                      onChange={(event) => setMode(event.target.checked ? toggle.value : 'none')}
+                    />
+                    <span className="flex min-h-10 items-center justify-center gap-2 rounded-md border border-lunar-border bg-lunar-panel px-3 py-2 text-xs font-medium text-lunar-muted peer-checked:border-lunar-accent peer-checked:bg-lunar-accent/15 peer-checked:text-lunar-text peer-focus-visible:ring-2 peer-focus-visible:ring-lunar-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-lunar-bg hover:border-lunar-subtle">
+                      <toggle.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {toggle.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="min-w-0 space-y-3 self-end">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <label htmlFor={`${id}-opacity`} className="font-medium text-lunar-muted">
+                  Analysis overlay opacity
+                </label>
+                <output
+                  htmlFor={`${id}-opacity`}
+                  className="font-mono tabular-nums text-lunar-text"
+                >
+                  {Math.round(opacity * 100)}%
+                </output>
+              </div>
+              <input
+                id={`${id}-opacity`}
+                aria-valuetext={`${Math.round(opacity * 100)} percent`}
+                className="analysis-opacity block"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={opacity}
+                onChange={(event) => setOpacity(Number(event.target.value))}
+              />
             </div>
-          ) : run.data ? (
-            <>
-              <fieldset>
-                <legend>Analysis overlay (single-view 2D or 3D)</legend>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={mode === 'clusters'}
-                    onChange={(e) => setMode(e.target.checked ? 'clusters' : 'none')}
-                  />
-                  Cluster overlay
-                </label>{' '}
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={mode === 'anomalies'}
-                    onChange={(e) => setMode(e.target.checked ? 'anomalies' : 'none')}
-                  />
-                  Anomaly overlay
-                </label>
-                <label>
-                  Analysis overlay opacity{' '}
-                  <input
-                    aria-label="Analysis overlay opacity"
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={opacity}
-                    onChange={(e) => setOpacity(Number(e.target.value))}
-                  />
-                </label>
-              </fieldset>
-              {mode !== 'none' && (
-                <p role="status">
-                  Displaying {mode} for {runId}; source layer sampling remains separately labelled
-                  below. Comparison keeps source products. Use the coordinate analysis export for
-                  model results.
-                </p>
-              )}
-              <div aria-label="Cluster legend">
-                {run.data.clusters.map((c) => (
-                  <p key={c.cluster_id}>
-                    <span style={{ color: c.color }}>■</span> {c.name} · {c.count.toLocaleString()}{' '}
-                    pixels. {c.summary}
-                  </p>
-                ))}
-              </div>
-              <p aria-label="Anomaly legend">
-                <span style={{ color: '#fb7185' }}>■</span> Compositionally unusual relative to this
-                dataset: percentile ≥{run.data.anomaly.threshold_percentile}; boundary pixels
-                withheld. Flagged: {run.data.anomaly.flagged_count}. Threshold is a ranking choice.
-              </p>
-              <PCAChart run={run.data} />
-              <div className="overflow-auto">
-                <table aria-label="Candidate clustering metrics">
-                  <thead>
-                    <tr>
-                      {[
-                        'k',
-                        'Silhouette',
-                        'Davies–Bouldin',
-                        'Calinski–Harabasz',
-                        'Mean ARI',
-                        'Smallest fraction',
-                        'Selection score',
-                        'Eligible',
-                      ].map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {run.data.candidates.map((c) => (
-                      <tr key={c.k}>
-                        <td>
-                          {c.k}
-                          {c.k === run.data?.selected_k ? ' (selected)' : ''}
-                        </td>
-                        {[
-                          c.silhouette,
-                          c.davies_bouldin,
-                          c.calinski_harabasz,
-                          c.stability_mean_ari,
-                          c.min_fraction,
-                          c.selection_score,
-                        ].map((n, i) => (
-                          <td key={i}>{n.toFixed(4)}</td>
-                        ))}
-                        <td>{String(c.eligible)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p>{run.data.selection_rule}</p>
-              {run.data.selection_fallback && (
-                <p role="alert">
-                  No candidate met all eligibility safeguards; inspect fallback selection before
-                  use.
-                </p>
-              )}
-              <details>
-                <summary>Parameters, preprocessing and spatial methodology</summary>
-                <pre className="overflow-auto">
-                  {JSON.stringify(
-                    {
-                      parameters: run.data.config,
-                      preprocessing: run.data.preprocessing,
-                      spatial: run.data.spatial,
-                    },
-                    null,
-                    2,
-                  )}
-                </pre>
-              </details>
-              <h3>Selected-coordinate analysis</h3>
-              {!coordinate ? (
-                <p>Select a map coordinate to inspect its analysis.</p>
-              ) : sample.isLoading ? (
-                <p role="status">Loading coordinate analysis…</p>
-              ) : sample.isError ? (
-                <p role="alert">Coordinate analysis unavailable.</p>
-              ) : sample.data ? (
-                <>
-                  <p>{sample.data.summary}</p>
-                  <p>{sample.data.cluster_summary}</p>
-                  <p>
-                    Cluster: {sample.data.cluster_id ?? 'Unavailable'} · Score:{' '}
-                    {sample.data.anomaly_score ?? 'Unavailable'} · Percentile:{' '}
-                    {sample.data.anomaly_percentile ?? 'Unavailable'} · Rank:{' '}
-                    {sample.data.anomaly_rank ?? 'Unavailable'} · Flagged:{' '}
-                    {String(sample.data.flagged)}
-                  </p>
-                  <dl>
-                    {Object.entries(sample.data.values ?? {}).map(([f, v]) => (
-                      <div key={f}>
-                        <dt>{f}</dt>
-                        <dd>{v.toFixed(5)} wt%</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {sample.data.boundary_warnings.map((w) => (
-                    <p key={w} role="note">
-                      {w}
-                    </p>
-                  ))}
-                  <button onClick={() => download('json')}>Export coordinate analysis JSON</button>{' '}
-                  <button onClick={() => download('csv')}>Export coordinate analysis CSV</button>
-                </>
-              ) : null}
-              <ul>
-                {run.data.limitations.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-              <p>{run.data.acknowledgement}</p>
-            </>
-          ) : null}
+          </div>
+          {mode !== 'none' && (
+            <p
+              role="status"
+              className="rounded-md border border-lunar-accent/30 bg-lunar-accent/10 px-3 py-2 text-xs leading-relaxed text-lunar-muted"
+            >
+              Displaying {mode} for{' '}
+              <span className="font-mono" title={runId}>
+                {shortRunId(runId)}
+              </span>
+              . Source layer sampling remains separately labelled; comparison keeps source products.
+              Use the coordinate analysis export for model results.
+            </p>
+          )}
+          <AnalysisSummaryCards run={run.data} />
+          <SelectedCoordinateAnalysis
+            coordinate={coordinate}
+            data={sample.data}
+            isLoading={sample.isLoading}
+            error={sample.error}
+            run={run.data}
+            onRetry={() => void sample.refetch()}
+            onExport={download}
+          />
+          {run.data.selection_fallback && (
+            <Alert tone="warning" title="Selection safeguards require review">
+              No candidate met all eligibility safeguards; inspect fallback selection before use.
+            </Alert>
+          )}
+          <AnalysisDisclosure title="PCA, metrics and model details">
+            <PcaProjectionCard run={run.data} />
+            <ModelMetricsTable run={run.data} />
+            <AnalysisMethodologyDetails run={run.data} />
+          </AnalysisDisclosure>
+          <div className="rounded-md border border-lunar-border bg-lunar-bg/40 p-3">
+            <h3 className="inline-flex items-center gap-2 text-xs font-semibold text-lunar-text">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-lunar-muted" aria-hidden="true" />
+              Scientific limitations
+            </h3>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-lunar-muted">
+              {run.data.limitations.slice(1).map((limitation) => (
+                <li key={limitation}>{limitation}</li>
+              ))}
+            </ul>
+          </div>
+          <p className="border-t border-lunar-border pt-3 text-[11px] leading-relaxed text-lunar-subtle">
+            {run.data.acknowledgement}
+          </p>
         </>
-      )}
-    </section>
+      ) : null}
+    </Card>
   );
 }

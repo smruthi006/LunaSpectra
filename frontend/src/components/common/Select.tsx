@@ -3,6 +3,7 @@ import type { SelectHTMLAttributes } from 'react';
 export interface SelectOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -23,7 +24,7 @@ export function Select({ id, label, options, className = '', ...rest }: SelectPr
         {...rest}
       >
         {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
+          <option key={opt.value} value={opt.value} disabled={opt.disabled}>
             {opt.label}
           </option>
         ))}
