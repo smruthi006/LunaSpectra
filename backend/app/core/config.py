@@ -29,7 +29,8 @@ class Settings(BaseSettings):
     debug: bool = Field(default=False)
     frontend_url: str = Field(default="http://localhost:5173")
     cors_origins_config: str = Field(
-        default="", validation_alias=AliasChoices("CORS_ORIGINS", "CORS_ORIGINS_CONFIG")
+        default="http://localhost:5173,http://127.0.0.1:5173",
+        validation_alias=AliasChoices("CORS_ORIGINS", "CORS_ORIGINS_CONFIG"),
     )
     trusted_hosts: str = Field(default="localhost,127.0.0.1")
     database_url: str = Field(

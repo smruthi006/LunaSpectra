@@ -469,7 +469,7 @@ Safe defaults are templated in [.env.example](.env.example). Never commit `.env`
 | `DEBUG` | `false` | Development diagnostics; rejected in production |
 | `API_VERSION` | `v1` | REST API version prefix |
 | `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | FastAPI bind address |
-| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated explicit browser origins |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated explicit browser origins |
 | `TRUSTED_HOSTS` | `localhost,127.0.0.1` | Comma-separated allowed hosts |
 | `DATABASE_URL` | `sqlite:///./data/runtime/lunaspectra.db` | SQLAlchemy connection string |
 | `SCIENTIFIC_DATA_ROOT` | `./data` | Stable mounted scientific-data root |
