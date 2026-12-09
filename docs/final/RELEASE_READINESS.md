@@ -1,7 +1,7 @@
 # LunaSpectra release-readiness record
 
 **Tested branch:** `feature/final-academic-delivery`  
-**Tested commit:** Phase 7 working tree before final commit; commit hash is filled after commit  
+**Tested commit:** `4068d40` (`docs(release): finalize LunaSpectra academic delivery`)  
 **Phase 6 ancestor:** `ef7aa381522ece4fb9955077a77d9613ece0310f`  
 **Decision:** release candidate for team review; not fully verified until the manual checklist and institutional details are complete.
 
