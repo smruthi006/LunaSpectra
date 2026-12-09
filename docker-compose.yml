@@ -1,0 +1,63 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      DEBUG: ${DEBUG:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-localhost,127.0.0.1}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/runtime/lunaspectra.db}
+      SCIENTIFIC_DATA_ROOT: /app/data
+      DATA_RAW_DIR: /app/data/raw
+      DATA_INTERIM_DIR: /app/data/interim
+      DATA_PROCESSED_DIR: /app/data/processed
+      ANALYSIS_ARTIFACT_ROOT: /app/data/processed/pradan_class/ml
+      REPORT_TEMP_DIR: /app/tmp/reports
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
+      DOCS_ENABLED: ${DOCS_ENABLED:-false}
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      WORKER_COUNT: ${WORKER_COUNT:-1}
+    volumes:
+      - ./data:/app/data
+      - ./tmp/reports:/app/tmp/reports
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    networks: [lunaspectra]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+        VITE_PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
+        VITE_BUILD_ENV: ${VITE_BUILD_ENV:-production}
+        VITE_DIAGNOSTICS: ${VITE_DIAGNOSTICS:-false}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    networks: [lunaspectra]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  lunaspectra:
+    driver: bridge

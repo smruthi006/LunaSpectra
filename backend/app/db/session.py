@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 from typing import Any
 
-from app.core.config import get_settings
+from app.core.config import REPO_ROOT, get_settings
 from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 
@@ -20,6 +21,16 @@ def _configure_sqlite_foreign_keys(dbapi_connection: Any, _connection_record: An
 def create_app_engine(database_url: str | None = None) -> Engine:
     """Create a SQLAlchemy engine for the configured database URL."""
     url = database_url or get_settings().database_url
+    parsed_url = make_url(url)
+    database_path = parsed_url.database
+    if parsed_url.drivername.startswith("sqlite") and database_path not in {
+        None,
+        ":memory:",
+    }:
+        path = Path(str(database_path)).expanduser()
+        if not path.is_absolute():
+            path = REPO_ROOT / path
+        path.resolve().parent.mkdir(parents=True, exist_ok=True)
     connect_args: dict[str, Any] = {}
     if url.startswith("sqlite"):
         connect_args["check_same_thread"] = False

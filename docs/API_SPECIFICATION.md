@@ -10,7 +10,7 @@ Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretatio
 | --- | --- |
 | **Document** | `docs/API_SPECIFICATION.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Observation Endpoints & Phase 3B PRADAN Raster Map APIs Implemented; ML Endpoints Proposed` |
+| **Status** | `Active — Phase 1–6 endpoints, raster maps, analysis/report evidence and runtime probes implemented` |
 | **Owner** | `[Member 4 Name Placeholder]` |
 | **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 3 Name Placeholder]`, `[Member 1 Name Placeholder]` |
@@ -18,7 +18,7 @@ Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretatio
 ---
 
 > [!NOTE]
-> **Implementation Status:** Core Phase 1 endpoints plus **Phase 3B PRADAN Raster Map endpoints** (`/maps`, `/maps/summary`, `/maps/sample-all`, `/maps/{map_id}`, `/maps/{map_id}/image`, `/maps/{map_id}/legend`, `/maps/{map_id}/sample`) and extended `/map/availability` (`raster_maps_available=true`, `observation_points_available=false`) are **Implemented** in `backend/app/api/routes/` and validated at runtime by `frontend/src/api/schemas.ts`. Point-observation GeoJSON (`/map/observations`) and ML endpoints remain **Proposed**.
+> **Implementation Status:** Core Phase 1 endpoints, PRADAN raster map endpoints, Phase 4 analysis, Phase 5 report evidence and Phase 6 runtime probes are implemented in `backend/app/api/routes/`. Point-observation GeoJSON remains outside the current source dataset contract.
 
 ---
 
@@ -48,6 +48,9 @@ Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretatio
 | Method | Route | Status |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | **Implemented (Phase 1)** |
+| `GET` | `/api/v1/live` | **Implemented (Phase 6 liveness)** |
+| `GET` | `/api/v1/ready` | **Implemented (Phase 6 readiness)** |
+| `GET` | `/api/v1/version` | **Implemented (Phase 6 build metadata)** |
 | `GET` | `/api/v1/datasets` | **Implemented (Phase 1)** |
 | `GET` | `/api/v1/datasets/{dataset_id}` | **Implemented (Phase 1)** |
 | `GET` | `/api/v1/dataset/summary` | **Implemented (Phase 1)** |
@@ -79,7 +82,7 @@ Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretatio
 
 ### 3.1 `GET /api/v1/health`
 
-- **Status:** Proposed
+- **Status:** Implemented; preserved for compatibility.
 - **Purpose:** Verify API process health and SQLite database connectivity.
 - **Method:** `GET`
 - **Route:** `/api/v1/health`
@@ -100,6 +103,10 @@ Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretatio
   }
   ```
 - **Related database entities:** None (connection probe only).
+
+### Runtime probes
+
+`GET /api/v1/live` is a fast process probe and returns `200` with `{status, application, version}` without opening raster files. `GET /api/v1/ready` checks database connectivity, required runtime directories, registered dataset, catalogue registration and active raster products. It returns `200` when ready and `503` with bounded, non-sensitive check details when required data is unavailable. `GET /api/v1/version` returns safe application, API, schema/catalogue, dataset and optional Git commit metadata; secrets and filesystem credentials are never included.
 
 ---
 
