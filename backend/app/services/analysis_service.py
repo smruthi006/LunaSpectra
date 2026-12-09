@@ -19,6 +19,74 @@ from rasterio.transform import Affine
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+_RUN_ID_PATTERN = re.compile(r"tier-a-[a-f0-9]{20}")
+_REQUIRED_RUN_METADATA = {
+    "run_id",
+    "tier",
+    "status",
+    "row_count",
+    "features",
+    "selected_k",
+    "algorithm",
+    "limitations",
+    "shape",
+    "transform",
+    "artifacts",
+}
+
+
+def load_and_validate_run_metadata(run_id: str, root: Path | None = None) -> dict[str, Any]:
+    """Load one completed run manifest and verify every referenced artifact."""
+    if not _RUN_ID_PATTERN.fullmatch(run_id):
+        raise ValueError("run_id must match tier-a-<20 lowercase hexadecimal characters>")
+    analysis_root = (root or get_settings().analysis_dir).resolve()
+    run_dir = (analysis_root / run_id).resolve()
+    if not run_dir.is_relative_to(analysis_root) or run_dir.parent != analysis_root:
+        raise ValueError("run directory escapes the configured analysis artifact root")
+    run_file = run_dir / "run.json"
+    if not run_file.is_file():
+        raise FileNotFoundError(f"Run metadata is missing: {run_file}")
+    try:
+        metadata = json.loads(run_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("Run metadata is not valid JSON") from exc
+    if not isinstance(metadata, dict):
+        raise ValueError("Run metadata must be a JSON object")
+    missing = sorted(_REQUIRED_RUN_METADATA - metadata.keys())
+    if missing:
+        raise ValueError(f"Run metadata is missing required fields: {', '.join(missing)}")
+    if metadata["run_id"] != run_id or metadata["tier"] != "tier_a":
+        raise ValueError("Run metadata does not match the requested completed Tier A run")
+    if metadata["status"] != "complete":
+        raise ValueError("Only completed analysis runs can be registered")
+    artifacts = metadata["artifacts"]
+    if not isinstance(artifacts, list) or not artifacts:
+        raise ValueError("Run metadata must list at least one artifact")
+    seen: set[str] = set()
+    for artifact in artifacts:
+        if not isinstance(artifact, dict):
+            raise ValueError("Each run artifact entry must be an object")
+        relative_name = artifact.get("relative_path")
+        expected_hash = artifact.get("sha256")
+        if not isinstance(relative_name, str) or not relative_name:
+            raise ValueError("Each run artifact must have a relative_path")
+        if relative_name in seen:
+            raise ValueError(f"Duplicate run artifact: {relative_name}")
+        seen.add(relative_name)
+        relative_path = Path(relative_name)
+        artifact_path = (run_dir / relative_path).resolve()
+        if (
+            relative_path.is_absolute()
+            or not artifact_path.is_relative_to(run_dir)
+            or not artifact_path.is_file()
+        ):
+            raise FileNotFoundError(f"Run artifact is missing or unsafe: {relative_name}")
+        if not isinstance(expected_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", expected_hash):
+            raise ValueError(f"Invalid SHA-256 in run artifact: {relative_name}")
+        if sha256_file(artifact_path) != expected_hash:
+            raise ValueError(f"Run artifact checksum mismatch: {relative_name}")
+    return metadata
+
 
 def register_run(db: Session, metadata: dict[str, Any]) -> AnalysisRunModel:
     encoded = json.dumps(metadata, sort_keys=True, allow_nan=False)

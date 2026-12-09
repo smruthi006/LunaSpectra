@@ -81,4 +81,13 @@ The raster scripts scan both `data/raw/pradan_class/derived_maps/` and `data/raw
 
 Install `backend/requirements.txt` (scikit-learn pinned to 1.8.0), then run `.venv\Scripts\python.exe backend/scripts/run_elemental_analysis.py` from the root. Optional `--threshold-percentile 98` produces a separate run. No server is needed for generation or TestClient verification. SQLite registers small run metadata; all feature/assignment/raster outputs stay ignored. API routes are under `/api/v1/analysis/*`. Never load untrusted pickle/joblib models.
 
+If a trusted completed Phase 4 artifact directory already exists but `/api/v1/analysis/runs` is empty, register it without retraining:
+
+```powershell
+python backend\scripts\verify_data.py
+python backend\scripts\register_elemental_analysis.py --run-id tier-a-34d4bcf53ee2074c4c8f
+```
+
+The registration command validates `run.json`, artifact paths and SHA-256 hashes, is idempotent, and uses the same settings/database as the API. It never overwrites a conflicting registration or reruns the analysis pipeline.
+
 See [Phase 4 validation](../docs/PHASE4_VALIDATION.md).
