@@ -15,7 +15,11 @@ from app.db.initialize import initialize_database
 from app.db.models import AnalysisRunModel
 from app.db.session import create_app_engine, create_session_factory, get_db
 from app.main import create_app
-from app.services.analysis_service import AnalysisService, register_run
+from app.services.analysis_service import (
+    AnalysisService,
+    load_and_validate_run_metadata,
+    register_run,
+)
 from app.services.elemental_analysis import (
     FEATURES,
     AnalysisConfig,
@@ -240,7 +244,35 @@ def test_registry_api_sampling_and_artifact_guards(completed, monkeypatch):
             artifact.unlink()
             assert client.get(base + "/cluster-image").status_code == 404
             artifact.write_bytes(original)
-    engine.dispose()
+        engine.dispose()
+
+
+def test_existing_run_registration_validation_is_idempotent(completed):
+    root, _, _, metadata = completed
+    loaded = load_and_validate_run_metadata(metadata["run_id"], root / "ml")
+    assert loaded["run_id"] == metadata["run_id"]
+    engine = create_app_engine(f"sqlite:///{root / 'registration.db'}")
+    initialize_database(engine)
+    with create_session_factory(engine)() as db:
+        first = register_run(db, loaded)
+        second = register_run(db, loaded)
+        assert first.id == second.id == metadata["run_id"]
+        assert db.scalar(select(func.count()).select_from(AnalysisRunModel)) == 1
+        conflict = {**loaded, "selected_k": loaded["selected_k"] + 1}
+        with pytest.raises(ValueError, match="cannot be replaced"):
+            register_run(db, conflict)
+
+
+def test_existing_run_registration_rejects_corrupt_artifact(completed):
+    root, _, _, metadata = completed
+    artifact = root / "ml" / metadata["run_id"] / "clusters.png"
+    original = artifact.read_bytes()
+    artifact.write_bytes(b"corrupt")
+    try:
+        with pytest.raises(ValueError, match="checksum mismatch"):
+            load_and_validate_run_metadata(metadata["run_id"], root / "ml")
+    finally:
+        artifact.write_bytes(original)
 
 
 @pytest.mark.parametrize(

@@ -46,6 +46,8 @@ python backend\scripts\verify_data.py
 python backend\scripts\seed_database.py
 python backend\scripts\seed_pradan_maps.py
 python backend\scripts\run_elemental_analysis.py
+# Or, when a trusted completed bundle already exists:
+python backend\scripts\register_elemental_analysis.py --run-id tier-a-34d4bcf53ee2074c4c8f
 ```
 
 Start the services in separate PowerShell windows:
@@ -86,6 +88,19 @@ python backend\scripts\verify_data.py --report tmp\data-verification.json
 The verifier checks required files, optional files, TIFF readability, dimensions, bands, dtype, path containment, TIFF/XML pairs and any recorded SHA-256 values. It exits nonzero when required data is missing or invalid. PRADAN inspection and processing remain explicit commands; missing optional products are reported separately.
 
 Phase 4 artifacts are either provisioned into `DATA_PROCESSED_DIR/pradan_class/ml` from a trusted bundle or reproduced with `run_elemental_analysis.py`. The analysis run registry stores small metadata and checksums in SQLite. Web startup only checks availability; it never trains models.
+
+### Existing Phase 4 bundle recovery
+
+Generated ML artifacts and the SQLite runtime database are ignored by Git. Merging the application code therefore does not transfer a completed local analysis run to another machine. To recover a trusted bundle without retraining:
+
+1. Provision the five V1 numeric inputs under the configured `DATA_RAW_DIR` locations.
+2. Run `python backend\scripts\verify_data.py` and confirm the scientific verifier passes.
+3. Provision the complete `tier-a-<run-id>` directory and its top-level feature Parquet under `DATA_PROCESSED_DIR\pradan_class\ml`, or generate them explicitly with `run_elemental_analysis.py`.
+4. Run `python backend\scripts\register_elemental_analysis.py --run-id tier-a-<run-id>`. The command validates `run.json`, path containment, required artifacts and SHA-256 hashes, then uses idempotent registration; it never runs PCA, K-Means or Isolation Forest.
+5. Confirm `GET /api/v1/analysis/runs` returns the completed run and that its detail endpoint is available.
+6. Restart the API if `DATABASE_URL`, `DATA_PROCESSED_DIR` or `ANALYSIS_ARTIFACT_ROOT` changed, refresh Explorer, and select a coordinate inside valid Tier A coverage.
+
+The recovery command rejects missing, corrupt, incomplete or conflicting metadata and does not overwrite an existing run registration. A registered run with missing/corrupt artifacts remains an error state; it is not presented as available analysis.
 
 ## 5. Local production-style Docker Compose
 

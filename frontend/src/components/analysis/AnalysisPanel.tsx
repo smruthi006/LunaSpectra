@@ -286,7 +286,7 @@ export function AnalysisPanel({
       ) : !summary.data?.runs.length ? (
         <EmptyState
           title="No completed elemental-analysis run is available."
-          description="Generate Tier A locally with the Phase 4 pipeline: python backend/scripts/run_elemental_analysis.py. Source lunar layers remain available."
+          description="Phase 4 artifacts and their SQLite run registration are local runtime state, so a code checkout can have working maps without a registered analysis run. Provision or generate a trusted run, register it, then refresh Explorer. Source lunar layers remain available; see the deployment guide for the recovery sequence."
         />
       ) : run.isLoading ? (
         <LoadingSkeleton rows={2} label="Loading analysis run…" />
