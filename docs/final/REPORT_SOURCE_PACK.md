@@ -41,7 +41,7 @@ Sources: `README.md` sections 3 and 7; `docs/ETHICS_AND_LIMITATIONS.md`.
 
 Sources: `backend/app/`, `frontend/src/`, `docs/PHASE3D_VALIDATION.md`, `docs/PHASE4_VALIDATION.md`, `docs/REPORT_GENERATION.md`.
 
-**Planned or deferred objectives:** raw CLASS+XSM spectral fitting, advanced uncertainty propagation, geological-unit validation, PostGIS/Cesium, user accounts and public deployment. Sources: `docs/ROADMAP.md`, `docs/FINAL_PROJECT_REPORT.md`.
+**Planned or deferred objectives:** raw CLASS+XSM spectral fitting, advanced uncertainty propagation, geological-unit validation, PostGIS/Cesium, user accounts and public deployment. Sources: `docs/ROADMAP.md`, `docs/final/FINAL_PROJECT_REPORT.md`.
 
 ### Scope and outcomes
 
@@ -253,7 +253,7 @@ Charts use Recharts/SVG and report rendering uses `@react-pdf/renderer`. **Manua
 
 ### Checks run for this source-pack task
 
-- `git status --short --branch` and `git log --oneline -5`: branch clean at `463145a` on `feature/final-academic-delivery`.
+- `git status --short --branch` and `git log --oneline -5`: branch clean at `d308909` on `feature/final-academic-delivery`.
 - Manifest parsing with PowerShell: confirmed 12 entries, 5 `numeric_scalar_wt_pct`, 5 `rgba_display_only`, 2 `numeric_line_intensity_ratio`.
 - `..\.venv\Scripts\python.exe scripts\verify_data.py` from `backend/`: **PASS; present=12 missing_required=0 missing_optional=0 invalid=0 analysis_invalid=0**.
 - No live browser automation, browser launch or screenshot capture was run for this task.
