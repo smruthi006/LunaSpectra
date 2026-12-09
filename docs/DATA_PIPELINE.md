@@ -10,7 +10,7 @@ See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact 
 | --- | --- |
 | **Document** | `docs/DATA_PIPELINE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Implemented (Phase 1 Mendeley + Phase 3B PRADAN Raster Pipeline) — ML Pipeline Remaining Planned` |
+| **Status** | `Implemented (Phase 1 Mendeley + Phase 3B PRADAN Raster + Phase 4 Tier A analysis pipelines)` |
 | **Owner** | `[Member 1 Name Placeholder]` |
 | **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 2 Name Placeholder]`, `[Member 4 Name Placeholder]` |

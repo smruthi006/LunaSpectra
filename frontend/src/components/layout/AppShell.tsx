@@ -14,8 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { getBackendDocsUrl } from '../../api/endpoints';
-import { Alert } from '../common/Alert';
 import { BackendStatusIndicator } from '../status/BackendStatusIndicator';
+import { DataStatusStrip } from './DataStatusStrip';
+import { HelpDialog } from './HelpDialog';
 
 interface AppShellProps {
   children: ReactNode;
@@ -160,15 +161,14 @@ export function AppShell({ children }: AppShellProps) {
                   Planetary X-Ray Fluorescence Data Portal
                 </span>
               </div>
-              <BackendStatusIndicator />
+              <div className="flex items-center gap-2">
+                <HelpDialog />
+                <BackendStatusIndicator />
+              </div>
             </div>
 
             <div className="border-t border-lunar-border/70 bg-lunar-bg/70 px-4 py-2 sm:px-6">
-              <Alert tone="info" className="border-lunar-border/80 bg-lunar-panel/60 py-2">
-                Active release: Chandrayaan-2 CLASS Mendeley observations (2 dates, non-geolocated)
-                and genuine ISRO/ISSDC PRADAN derived GeoTIFF lunar maps (Al, Fe, Mg, Na, Si, Al/Si,
-                Mg/Al). Transparent pixels represent unavailable data, not zero.
-              </Alert>
+              <DataStatusStrip />
             </div>
           </header>
 

@@ -10,6 +10,7 @@ import {
   Layers,
   Loader2,
   Map,
+  MonitorPlay,
   Share2,
   ShieldCheck,
 } from 'lucide-react';
@@ -67,6 +68,9 @@ import {
   VISUALIZATION_MODE_OPTIONS,
 } from '../components/globe/globeCoordinates';
 import { SelectedLocationOverview } from '../components/explorer/SelectedLocationOverview';
+import { GuidedTour } from '../components/explorer/GuidedTour';
+import { useSessionPreference } from '../components/common/presentationPreferences';
+import { EXAMPLE_LOCATIONS, type ExampleLocation } from '../data/exampleLocations';
 import {
   describeLegendHuman,
   WHY_NO_EXACT_NUMBER_TOOLTIP,
@@ -273,11 +277,29 @@ export function LunarExplorerPage() {
     message: string;
   } | null>(null);
   const [legendHelp, setLegendHelp] = useState<'none' | 'why' | 'wt'>('none');
+  const [tourCompleted, setTourCompleted] = useSessionPreference('lunaspectra-tour-complete');
+  const [tourOpen, setTourOpen] = useState(
+    () => !tourCompleted && new URLSearchParams(window.location.search).get('tour') === '1',
+  );
+  const [presentationMode, setPresentationMode] = useSessionPreference(
+    'lunaspectra-presentation-mode',
+  );
 
   const detailQuery = useMapDetailQuery(activeLayer?.product_id);
   const [analysisOverlay, setAnalysisOverlay] = useState<AnalysisOverlay | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportRunId, setReportRunId] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tour') === '1') setTourOpen(true);
+  }, []);
+  useEffect(() => {
+    if (!presentationMode) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPresentationMode(false);
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [presentationMode, setPresentationMode]);
   async function openLocationReport() {
     if (!selectedCoord) return;
     if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
@@ -366,6 +388,18 @@ export function LunarExplorerPage() {
   function handleSelectLayer(layerId: string) {
     setSurfaceWarning(null);
     urlState.setLayerId(layerId);
+  }
+
+  function handleSelectExample(example: ExampleLocation) {
+    const coord = { latitude: example.latitude, longitude: example.longitude };
+    setSurfaceWarning(null);
+    urlState.setLayerId(example.layer);
+    urlState.setVisualMode('data');
+    urlState.setInsight(example.insight);
+    urlState.setPreset('custom');
+    urlState.setSelectedCoord(coord);
+    setFlyTarget({ seq: nextFlySeq(), coord });
+    setInsightsMode('normal');
   }
 
   function handleSelectOnCanvas(coord: LunarCoordinate) {
@@ -490,7 +524,25 @@ export function LunarExplorerPage() {
   const topError = availability.error ?? mapsQuery.error;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-presentation={presentationMode}>
+      {tourOpen ? (
+        <GuidedTour
+          onClose={() => {
+            setTourOpen(false);
+            setTourCompleted(true);
+          }}
+        />
+      ) : null}
+      {presentationMode ? (
+        <Button
+          className="presentation-exit"
+          size="sm"
+          variant="secondary"
+          onClick={() => setPresentationMode(false)}
+        >
+          Exit presentation mode
+        </Button>
+      ) : null}
       <PageHeader
         title="Lunar Explorer"
         description="Interactive planetocentric Chandrayaan-2 CLASS derived GeoTIFF explorer (ISRO / ISSDC PRADAN)."
@@ -640,6 +692,24 @@ export function LunarExplorerPage() {
                   </button>
                 </div>
 
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setTourOpen(true)}
+                  aria-label="How to use the explorer"
+                >
+                  How to use
+                </Button>
+                <Button
+                  size="sm"
+                  variant={presentationMode ? 'primary' : 'ghost'}
+                  onClick={() => setPresentationMode(!presentationMode)}
+                  aria-pressed={presentationMode}
+                >
+                  <MonitorPlay className="h-3.5 w-3.5" aria-hidden="true" />
+                  Presentation mode
+                </Button>
+
                 {/* Visualization Mode (Data overlay / Coverage mask / Lunar surface) */}
                 {viewMode === '3d' ? (
                   <div
@@ -786,6 +856,27 @@ export function LunarExplorerPage() {
                 >
                   Browse all {layers.length} validated layers
                 </a>
+              </div>
+              <div
+                className="rounded-lg border border-lunar-border bg-lunar-panel/40 p-3"
+                aria-label="Verified example locations"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-lunar-text">Try a verified example</p>
+                  <span className="text-[11px] text-lunar-subtle">Backend-checked states</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {EXAMPLE_LOCATIONS.map((example) => (
+                    <button
+                      key={example.id}
+                      type="button"
+                      className="rounded border border-lunar-border bg-lunar-surface px-2.5 py-1.5 text-left text-[11px] text-lunar-muted hover:border-lunar-accent hover:text-lunar-text"
+                      onClick={() => handleSelectExample(example)}
+                    >
+                      {example.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <Card className="explorer-visualization space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

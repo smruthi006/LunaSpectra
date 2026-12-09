@@ -143,7 +143,7 @@ export function ObservationDetailPage() {
         description={`Genuine Chandrayaan-2 CLASS observation on ${obs.observation_date ?? 'unspecified date'} (dataset ${obs.dataset_id}).`}
         badge={
           <div className="flex flex-wrap gap-2">
-            <Badge tone="emerald">Origin: {obs.data_origin}</Badge>
+            <Badge tone="emerald">Genuine mission data</Badge>
             <Badge tone="cyan">{spectraList.length} spectra</Badge>
             <Badge tone="accent">{fluxList.length} line fluxes</Badge>
           </div>

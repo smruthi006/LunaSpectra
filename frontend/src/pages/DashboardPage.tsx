@@ -122,7 +122,7 @@ export function DashboardPage() {
         badge={
           summary.data ? (
             <div className="flex flex-wrap gap-2">
-              <Badge tone="emerald">Origin: {summary.data.data_origin}</Badge>
+              <Badge tone="emerald">Genuine mission data</Badge>
               <Badge tone="cyan">DOI: {summary.data.doi}</Badge>
               <Badge tone="neutral">v{summary.data.version}</Badge>
             </div>
@@ -223,7 +223,7 @@ export function DashboardPage() {
                     </p>
                     <Badge tone={mapsSummary.data.ml_sample_ready ? 'emerald' : 'amber'}>
                       {mapsSummary.data.ml_sample_ready
-                        ? 'ML Inputs: Tier A Feasible (Not Run Yet)'
+                        ? 'ML Inputs: Tier A available'
                         : 'ML Sample: Withheld (Grid/LUT Guard)'}
                     </Badge>
                   </div>

@@ -30,7 +30,7 @@ See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact 
 | --- | --- |
 | **Document** | `docs/TESTING_STRATEGY.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1, Phase 2, Phase 3B & Phase 3C Automated Suites Implemented (Live Chrome Verified; ML Planned)` |
+| **Status** | `Active — Phase 1 through Phase 5.5 automated suites implemented; no live browser verification claimed` |
 | **Owner** | `[Member 4 & All Owners Placeholder]` |
 | **Last updated** | `2026-12-07` |
 | **Reviewers** | `[All Team Members Placeholder]` |
@@ -41,8 +41,8 @@ See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact 
 > **Verified Test Implementation Status:**
 > - **Backend (`backend/tests/`, 7 modules, `16` tests):** Covers Phase 1 spectral/abundance processing and FastAPI routes plus Phase 3B PRADAN GeoTIFF/PDS4 XML pairing, checksum/MD5/bounds/CRS rejection, windowed scale/offset stats, deterministic PNG processing & SQLite seeding idempotence, `/maps/*` routes, ETag/304 caching, path-traversal guards, and graceful missing-file handling (`test_pradan_maps.py`).
 > - **Frontend (`frontend/src/test/`, `9` suites, `48` tests):** Covers routing, accessibility, Zod contract validation, live offline/error alerts, spectral/abundance/comparison views, unavailable & WebGL fallbacks, spherical Three.js `SphereGeometry` UV & coordinate math (`globeCoordinates.test.ts`), coordinate search validation, spherical SLERP shortest-arc interpolation across `±180°`, graticule cardinal buffers, URL parameter restoration/normalization, 5-entry session history validation, PNG export metadata/error handling, quality badges, native/CSS fullscreen scroll cleanup (`globeFeatures.test.tsx`), overlay cancellation/disposal and clearing stale pixels (`globeTextures.test.ts`), shared camera-preset restoration, bounded PNG text wrapping, human-readable L2/ratio/nodata/glossary interpretation (`sampleInterpretation.test.tsx`), and full Explorer UI integration (`lunarExplorer.test.tsx`: 3D default, hover, click sampling, presets, visualization modes, history replay, URL copy-link, 2D view parity, and dual-globe comparison).
-> - **Live Chrome Verification:** Phase 3C WebGL, sampling, fly-to/presets, native fullscreen/Escape, history replay, URL copying/reload, comparison rotation/shared selection, 2D parity, responsive layout, and PNG downloads were exercised in native Chrome. These are manual/live checks, separate from Vitest/pytest; no attached DevTools E2E runner is claimed. See [the evidence matrix](THREE_DIMENSIONAL_LUNAR_GLOBE.md#8-phase-3c-validation-evidence).
-> - **Remaining Planned:** Unsupervised ML tests once aligned quantitative abundance inputs exist.
+> - **Browser boundary:** Live browser checks, screenshots, and DevTools E2E runs are intentionally excluded from this validation record. Use the manual visual checklist in the final product polish handoff for a human review pass.
+> - **ML coverage:** Tier A analysis tests and deterministic artifact validation are implemented in the Phase 4 suite.
 
 ---
 

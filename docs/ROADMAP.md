@@ -54,7 +54,7 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ## Phase 2 — Real-Data Frontend Explorer & Geolocated ISSDC/PRADAN Expansion *(Frontend Explorer Implemented; PRADAN Acquisition Planned)*
 
-- **Implemented in `feature/real-data-frontend`:** Complete React + TypeScript + Vite SPA (`frontend/`) with Zod runtime contract validation, TanStack Query hooks, Dashboard, Observations table, Observation Detail spectral/abundance/line-flux explorer, guarded Comparison view, honest unavailable Lunar Explorer state (`available: false`), Methodology, Data Sources, ESLint/TypeScript/Vitest/Build quality gates, and live application screenshots in `assets/images/`.
+- **Implemented in `feature/real-data-frontend`:** Complete React + TypeScript + Vite SPA (`frontend/`) with Zod runtime contract validation, TanStack Query hooks, Dashboard, Observations table, Observation Detail spectral/abundance/line-flux explorer, guarded Comparison view, Methodology, Data Sources, ESLint/TypeScript/Vitest/Build quality gates, and reference images in `assets/images/`.
 - **Planned (Geolocated Data Expansion):** Inspect geolocated Chandrayaan-2 CLASS/XSM PDS4 bundles on ISSDC/PRADAN to acquire verified latitude, longitude, and footprint polygons for lunar mapping.
 - **Deliverables:** `frontend/` real-data UI (Implemented) + verified PDS4 product format notes in `docs/DATASET_GUIDE.md` & `docs/DATA_DICTIONARY.md` (Planned).
 - **Dependencies:** Phase 1 backend foundation; ISSDC/PRADAN archive access.

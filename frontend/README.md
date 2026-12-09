@@ -46,7 +46,7 @@ npm run test -- --run
 npm run build
 ```
 
-Phase 3C validation: **48 tests in 9 suites**, ESLint, Prettier, TypeScript, and production build pass. Native Chrome checks include WebGL rendering, real sampling, fullscreen, comparison, 2D parity, responsive controls, and PNG downloads; see the [evidence matrix](../docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md#8-phase-3c-validation-evidence). Use `npm.cmd` in PowerShell if execution policy blocks `npm.ps1`.
+Phase 3C validation: **48 tests in 9 suites**, ESLint, Prettier, TypeScript, and production build pass. Automated state and API checks cover WebGL-related controls, sampling, fullscreen, comparison, 2D parity, responsive controls, and PNG export contracts; no live browser verification is claimed. See the [evidence matrix](../docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md#8-phase-3c-validation-evidence). Use `npm.cmd` in PowerShell if execution policy blocks `npm.ps1`.
 
 Selected-location explanations distinguish L2 v2 display-only coverage from genuine dimensionless L1.5 ratios. Numeric L2 V1 ingestion is integrated; ignored local raw files and inspection reports are preserved.
 
