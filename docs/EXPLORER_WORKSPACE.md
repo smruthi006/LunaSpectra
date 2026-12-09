@@ -47,7 +47,7 @@ No scientific backend calculation, endpoint, schema, source product, model artif
 
 Validation uses component/DOM tests, accessibility checks, static responsive stylesheet inspection, formatting, lint, TypeScript, the complete frontend suite (including native PDF smoke tests), production build and backend regression tests. Tests cover bounded workspace/supporting-region structure, internal-scroll semantics, disclosure defaults, all 12 records/counts, deterministic explanations, glossary keyboard activation, unchanged values/exports, request isolation, canvas identity, report opening, fullscreen and comparison. No live browser automation, DevTools attachment or screenshots are used. DOM/static checks do not certify pixel geometry or actual GPU/touch behavior.
 
-Corrective validation: **158 frontend tests across 19 files**, **60 backend tests**, formatting, ESLint, TypeScript and production build pass. The existing PDF-renderer chunk-size warning and backend Starlette/httpx deprecation warning remain; no backend source changes were needed.
+Corrective validation baseline: **161 frontend tests across 21 files**, **63 backend tests**, formatting, ESLint, TypeScript and production build pass. The existing PDF-renderer chunk-size warning and backend Starlette/httpx deprecation warning remain; Phase 6 adds runtime-probe/data-verification coverage.
 
 Manual checklist:
 

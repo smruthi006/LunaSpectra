@@ -188,9 +188,9 @@ See [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md) for how LunaSpectra maps thes
 
 ---
 
-## 10. Proposed System Architecture
+## 10. System Architecture (historical proposal plus current implementation)
 
-> Status: **Proposed** (no application services implemented yet).
+> Current status: **Implemented**. The diagram retains the original offline-first separation; see [the deployment architecture](docs/DEPLOYMENT_GUIDE.md) for container/runtime boundaries.
 
 ```mermaid
 flowchart LR
@@ -208,7 +208,7 @@ flowchart LR
         Artifacts[("Model Artifacts\n& Run Metadata")]
     end
 
-    subgraph Backend["Backend Service (Proposed)"]
+    subgraph Backend["Backend Service"]
         API["FastAPI REST API\n/api/v1/*"]
     end
 
@@ -304,7 +304,7 @@ See [docs/FRONTEND_SPECIFICATION.md](docs/FRONTEND_SPECIFICATION.md) for compone
 | **Data & ML** | Pandas, NumPy, SciPy, Scikit-learn, Astropy (FITS if required), PyArrow (Parquet), Shapely (footprint geometry if required) |
 | **Backend Quality** | Pytest, Ruff, Mypy |
 | **Storage** | Immutable local `data/raw/`, Apache Parquet (processed feature tables), SQLite (initial app DB), JSON/GeoJSON, local `models/` (PostgreSQL/PostGIS optional future scaling only) |
-| **Workflow & CI** | Git, GitHub, Conventional Commits, GitHub Issues & Projects, Pull Requests, GitHub Actions (planned CI), Pre-commit hooks, Docker (optional later) |
+| **Workflow & CI** | Git, GitHub, Conventional Commits, GitHub Issues & Projects, Pull Requests, GitHub Actions CI, Docker/Compose validation, Pre-commit hooks |
 
 ---
 
@@ -358,11 +358,14 @@ See [docs/REAL_DATA_INVENTORY.md](docs/REAL_DATA_INVENTORY.md), [docs/PRADAN_MAP
 
 ## 17. API Overview (`/api/v1`)
 
-Phase 1 Mendeley observation endpoints and Phase 3B PRADAN raster map endpoints are **Implemented**; tabular point-observation GeoJSON, clustering, anomaly, and export endpoints remain **Proposed** (see [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md)):
+Phase 1 Mendeley observation endpoints, Phase 3B–3D PRADAN raster map endpoints, Phase 4 analysis endpoints, Phase 5 report evidence and Phase 6 runtime probes are **Implemented**. Tabular point-observation GeoJSON and broad export endpoints remain outside the current contract (see [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md)):
 
 | Method | Route | Status | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/health` | **Implemented (Phase 1)** | Service, DB readiness, active dataset & counts |
+| `GET` | `/api/v1/live` | **Implemented (Phase 6)** | Fast process liveness probe |
+| `GET` | `/api/v1/ready` | **Implemented (Phase 6)** | Database, directory, catalogue and core-data readiness |
+| `GET` | `/api/v1/version` | **Implemented (Phase 6)** | Safe build/schema/catalogue metadata |
 | `GET` | `/api/v1/datasets` | **Implemented (Phase 1)** | List registered real datasets and provenance |
 | `GET` | `/api/v1/datasets/{dataset_id}` | **Implemented (Phase 1)** | Retrieve dataset metadata & content types |
 | `GET` | `/api/v1/dataset/summary` | **Implemented (Phase 1)** | Measurable counts, elements, dates, missing-field summary |
@@ -372,7 +375,7 @@ Phase 1 Mendeley observation endpoints and Phase 3B PRADAN raster map endpoints 
 | `GET` | `/api/v1/observations/{observation_id}/spectra` | **Implemented (Phase 1)** | Source/background/XSM arrays with optional downsampling |
 | `GET` | `/api/v1/observations/{observation_id}/abundances` | **Implemented (Phase 1)** | Elemental abundances (`wt%`) and asymmetric uncertainties |
 | `GET` | `/api/v1/observations/{observation_id}/line-fluxes` | **Implemented (Phase 1)** | Modelled X-ray line fluxes (`photons/cm2/s`) |
-| `GET` | `/api/v1/map/availability` | **Implemented (Phase 1 & 3B)** | Reports `raster_maps_available=true` (`7` PRADAN layers) & `observation_points_available=false` |
+| `GET` | `/api/v1/map/availability` | **Implemented (Phase 1 & 3B)** | Reports validated PRADAN raster availability & non-geolocated Mendeley observation points |
 | `GET` | `/api/v1/maps` | **Implemented (Phase 3B)** | List active validated PRADAN raster layers |
 | `GET` | `/api/v1/maps/summary` | **Implemented (Phase 3B)** | Active elements, ratios, coverage %, warnings, & ML readiness |
 | `GET` | `/api/v1/maps/{map_id}` | **Implemented (Phase 3B)** | Complete raster metadata, checksums & artifacts |
@@ -435,7 +438,7 @@ npm run dev
 # Frontend (from frontend/): npm run lint ; npm run typecheck ; npm run test -- --run ; npm run build
 ```
 
-See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md), [backend/README.md](backend/README.md), and [frontend/README.md](frontend/README.md) for full details.
+See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md), [backend/README.md](backend/README.md), and [frontend/README.md](frontend/README.md) for full details. Phase 6 adds platform-neutral Docker/Compose definitions, data verification, health probes, smoke checks and CI; no public deployment is claimed.
 
 ---
 
@@ -445,16 +448,23 @@ Safe defaults are templated in [.env.example](.env.example). Never commit `.env`
 
 | Variable | Example Value | Purpose |
 | --- | --- | --- |
-| `APP_ENV` | `development` | Runtime environment identifier |
+| `APP_ENV` | `development` | Runtime environment identifier (`production` enables strict validation) |
 | `APP_NAME` | `LunaSpectra` | Application display name |
+| `APP_VERSION` | `0.1.0` | Safe application/build version |
+| `DEBUG` | `false` | Development diagnostics; rejected in production |
 | `API_VERSION` | `v1` | REST API version prefix |
-| `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | Planned FastAPI bind address |
-| `FRONTEND_URL` | `http://localhost:5173` | Allowed CORS origin for Vite dev server |
-| `DATABASE_URL` | `sqlite:///./backend/lunaspectra.db` | SQLAlchemy connection string |
+| `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | FastAPI bind address |
+| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated explicit browser origins |
+| `TRUSTED_HOSTS` | `localhost,127.0.0.1` | Comma-separated allowed hosts |
+| `DATABASE_URL` | `sqlite:///./data/runtime/lunaspectra.db` | SQLAlchemy connection string |
+| `SCIENTIFIC_DATA_ROOT` | `./data` | Stable mounted scientific-data root |
 | `DATA_RAW_DIR` | `./data/raw` | Immutable raw mission archive directory |
 | `DATA_INTERIM_DIR` | `./data/interim` | Intermediate cleaned datasets |
 | `DATA_PROCESSED_DIR` | `./data/processed` | Processed Parquet feature tables |
-| `MODEL_DIR` | `./models` | Local model artifact storage |
+| `ANALYSIS_ARTIFACT_ROOT` | `./data/processed/pradan_class/ml` | Registered Phase 4 artifacts |
+| `REPORT_TEMP_DIR` | `./tmp/reports` | Temporary report-generation workspace |
+| `PUBLIC_APP_URL` | blank | Public report/QR origin; required by selected production settings |
+| `DOCS_ENABLED` | `true` | Enable FastAPI docs; review before public exposure |
 | `LOG_LEVEL` | `INFO` | Application logging level |
 | `VITE_API_BASE_URL` | `http://localhost:8000/api/v1` | Frontend API base URL |
 
@@ -499,7 +509,7 @@ gitGraph
 
 ## 22. Testing Strategy
 
-Automated suites verify Mendeley pipelines, React views and PRADAN numeric/visual integration through Phase 3D. Phase 4 Tier A exploratory analysis is implemented. The current results are **32 backend tests and 61 frontend tests across 11 frontend suites**, with all required lint, type, build and format gates passing. See [validation evidence](docs/PHASE4_VALIDATION.md).
+Automated suites verify Mendeley pipelines, React views and PRADAN numeric/visual integration through Phase 3D. Phase 4 Tier A exploratory analysis and Phase 6 runtime checks are implemented. The current results are **63 backend tests and 161 frontend tests across 21 frontend suites**, with all required lint, type, build and format gates passing. See [deployment guide](docs/DEPLOYMENT_GUIDE.md) and [validation evidence](docs/PHASE4_VALIDATION.md).
 
 - **Backend & Pipeline Tests (`backend/tests/`):** FITS/ASCII parsing, GeoTIFF/XML validation, exact sampling, Na transforms, full-precision grid identity, missing products, boundary/nodata handling, deterministic processing, SQLite idempotence, route ordering and path traversal guards (`pytest`, `ruff`, `mypy`).
 - **Frontend UI & Contract Tests (`frontend/src/test/`):** Vitest, React Testing Library and Zod cover routing, schemas, unavailable values, spectra, 2D/3D controls, native-coordinate profiles, legends, exports, interpretation, history, URL state and V1/V2 comparison in both directions.
@@ -520,7 +530,7 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 - [x] **Phase 3D — Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
 - [x] **Phase 4 — Tier A exploratory clustering and anomaly ranking** *(Automated verification complete; Na Tier B and manual visual UI review deferred. See [report](docs/PHASE4_VALIDATION.md).)*
 - [ ] **Phase 5 (ML Overlays) — Cluster & anomaly overlays inside Leaflet explorer**
-- [ ] **Phase 6 — Full end-to-end integration sign-off & CI hardening**
+- [x] **Phase 6 — Production readiness, deployment architecture & integration hardening** *(Container definitions, Compose, health/readiness/version probes, data verification, smoke tooling and CI implemented; public deployment intentionally deferred.)*
 - [ ] **Phase 7 — Documentation, demonstration, and final submission**
 - [ ] **Phase 8 — Optional extensions** *(Post-MVP only)*
 

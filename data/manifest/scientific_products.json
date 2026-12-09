@@ -1,0 +1,134 @@
+[
+  {
+    "product_id": "ch2_cla_l1-5_map_al-si_combined_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l1-5_map_al-si_combined_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l1-5_map_al-si_combined_v1.xml",
+    "processing_level": "L1.5",
+    "representation_kind": "numeric_line_intensity_ratio",
+    "element": "Al/Si",
+    "expected": {"width": 2048, "height": 1024, "bands": 2, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l1-5_map_mg-al_combined_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l1-5_map_mg-al_combined_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l1-5_map_mg-al_combined_v1.xml",
+    "processing_level": "L1.5",
+    "representation_kind": "numeric_line_intensity_ratio",
+    "element": "Mg/Al",
+    "expected": {"width": 2048, "height": 1024, "bands": 2, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_al_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_al_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_al_v1.xml",
+    "processing_level": "L2",
+    "representation_kind": "numeric_scalar_wt_pct",
+    "element": "Al",
+    "expected": {"width": 1000, "height": 2000, "bands": 1, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_al_v2",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_al_v2.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_al_v2.xml",
+    "processing_level": "L2",
+    "representation_kind": "rgba_display_only",
+    "element": "Al",
+    "expected": {"width": 3000, "height": 3000, "bands": 4, "dtype": "uint8"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_fe_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_fe_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_fe_v1.xml",
+    "processing_level": "L2",
+    "representation_kind": "numeric_scalar_wt_pct",
+    "element": "Fe",
+    "expected": {"width": 1000, "height": 2000, "bands": 1, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_fe_v2",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_fe_v2.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_fe_v2.xml",
+    "processing_level": "L2",
+    "representation_kind": "rgba_display_only",
+    "element": "Fe",
+    "expected": {"width": 3000, "height": 3000, "bands": 4, "dtype": "uint8"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_mg_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_mg_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_mg_v1.xml",
+    "processing_level": "L2",
+    "representation_kind": "numeric_scalar_wt_pct",
+    "element": "Mg",
+    "expected": {"width": 1000, "height": 2000, "bands": 1, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_mg_v2",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_mg_v2.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_mg_v2.xml",
+    "processing_level": "L2",
+    "representation_kind": "rgba_display_only",
+    "element": "Mg",
+    "expected": {"width": 3000, "height": 3000, "bands": 4, "dtype": "uint8"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_na_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_na_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_na_v1.xml",
+    "processing_level": "L2",
+    "representation_kind": "numeric_scalar_wt_pct",
+    "element": "Na",
+    "expected": {"width": 1000, "height": 2000, "bands": 1, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_na_v2",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_na_v2.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_na_v2.xml",
+    "processing_level": "L2",
+    "representation_kind": "rgba_display_only",
+    "element": "Na",
+    "expected": {"width": 3000, "height": 3000, "bands": 4, "dtype": "uint8"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_si_v1",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_si_v1.tif",
+    "pair_path": "raw/pradan_class/derived_maps_v1_numeric_candidate/ch2_cla_l2_map_si_v1.xml",
+    "processing_level": "L2",
+    "representation_kind": "numeric_scalar_wt_pct",
+    "element": "Si",
+    "expected": {"width": 1000, "height": 2000, "bands": 1, "dtype": "float32"},
+    "required": true
+  },
+  {
+    "product_id": "ch2_cla_l2_map_si_v2",
+    "kind": "pradan_geotiff",
+    "relative_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_si_v2.tif",
+    "pair_path": "raw/pradan_class/derived_maps/ch2_cla_l2_map_si_v2.xml",
+    "processing_level": "L2",
+    "representation_kind": "rgba_display_only",
+    "element": "Si",
+    "expected": {"width": 3000, "height": 3000, "bands": 4, "dtype": "uint8"},
+    "required": true
+  }
+]

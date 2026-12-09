@@ -37,13 +37,14 @@ python backend\scripts\inspect_class_data.py
 # 5. Process real data into normalized Parquet tables & provenance reports
 python backend\scripts\process_class_data.py
 
-# 6. Initialize and seed SQLite database (backend/lunaspectra.db)
+# 6. Initialize and seed SQLite database (data/runtime/lunaspectra.db)
 python backend\scripts\seed_database.py
 
 # 7. PRADAN CLASS Derived GeoTIFF Maps (requires local files in data/raw/pradan_class/derived_maps/)
 python backend\scripts\inspect_pradan_maps.py
 python backend\scripts\process_pradan_maps.py
 python backend\scripts\seed_pradan_maps.py
+python backend\scripts\verify_data.py
 ```
 
 ### Start the FastAPI Server
@@ -56,6 +57,9 @@ uvicorn backend.app.main:app --reload
 
 - Swagger UI: <http://127.0.0.1:8000/docs>
 - Health endpoint: <http://127.0.0.1:8000/api/v1/health>
+- Liveness endpoint: <http://127.0.0.1:8000/api/v1/live>
+- Readiness endpoint: <http://127.0.0.1:8000/api/v1/ready>
+- Version endpoint: <http://127.0.0.1:8000/api/v1/version>
 - Active PRADAN raster layers: <http://127.0.0.1:8000/api/v1/maps>
 
 ### Run Quality Gates & Tests

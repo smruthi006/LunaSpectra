@@ -14,7 +14,7 @@ Automated backend, frontend, schema, PDF-generation, evidence-integrity and prod
 
 ## Analysis UI hotfix coverage (2026-12-07)
 
-The frontend suite now passes **72 tests across 11 files**, including **18 analysis tests**. Existing Phase 4 export/schema/overlay behavior and explorer regressions are retained. Added checks cover the application card/header and disclaimer, compact run labels, disabled Tier B, native keyboard tab/space interactions, opacity announcements, cluster counts/fractions, anomaly boundary-withheld counts, nonduplicated disclaimers, collapsed disclosure state, SVG font and accessible PCA description, interpretation table, selected metrics badges, glossary, methodology, selected-coordinate empty state, missing artifact messages, fallback warnings, and local 2D image-error recovery. A DOM-order assertion checks that the globe precedes analysis. A small style contract checks the root card/font/shrink classes; tests primarily assert semantics, values and interaction rather than CSS snapshots.
+The frontend suite now passes **161 tests across 21 files**, including analysis, report, Explorer, accessibility and production-configuration checks. Existing Phase 4 export/schema/overlay behavior and Explorer regressions are retained. Tests primarily assert semantics, values and interaction rather than CSS snapshots. The backend suite passes **63 tests**, including runtime probes, production configuration and metadata-only manifest verification.
 
 The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.
 
