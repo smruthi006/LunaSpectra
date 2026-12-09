@@ -6,7 +6,7 @@
 
 **LunaSpectra: Intelligent Analysis and Interactive Mapping of Lunar Elemental Composition Using Chandrayaan-2 Data**
 
-![Status](https://img.shields.io/badge/Status-Active%20Development-brightgreen)
+![Status](https://img.shields.io/badge/Status-Release%20Candidate-yellow)
 ![License](https://img.shields.io/badge/Code%20License-MIT-green)
 ![Domain](https://img.shields.io/badge/Domain-Planetary%20Data%20Analytics-indigo)
 
@@ -25,12 +25,12 @@
 
 </div>
 
-> **Phase 5.5 implemented:** The polished Home entry point, verified Explorer examples, compact mission-data notice, Help/glossary access, guided tour, presentation mode and three-step report workflow sit on top of the existing Phase 5 report generator. Scientific values, native sampling, ML artifacts, PDF evidence and API contracts remain unchanged. See [final product polish](docs/FINAL_PRODUCT_POLISH.md), [report guide](docs/REPORT_GENERATION.md) and [Phase 5 validation](docs/PHASE5_VALIDATION.md). Live browser testing remains excluded by design.
+> **Final delivery status:** Phases 0–6 are implemented and this branch prepares the academic submission. The final inventory, report draft, presentation, demo, evaluator quick start, viva questions, release record and manual review checklist are in [docs/final](docs/final/FINAL_INVENTORY.md). Live browser review, public deployment and Docker runtime remain explicit manual/unverified checks.
 
 ---
 
 > [!NOTE]
-> **Current Phase 4 status:** Reproducible Tier A analysis of 441,039 native Al/Fe/Mg/Si pixels is implemented alongside all 12 PRADAN source products. PCA, multi-seed K-Means selection, spatial-block evaluation, MAD/Isolation Forest ranking, run registry, analysis APIs, 2D/3D overlay wiring and exports have automated verification. Tier B is deferred. See [Phase 4 validation](docs/PHASE4_VALIDATION.md) for metrics, checksums and scientific limits. Live browser and visual WebGL verification were intentionally deferred at the user’s request.
+> **Scientific scope:** Tier A analysis covers 441,039 native Al/Fe/Mg/Si pixels. PRADAN contributes five numeric V1 maps, five V2 visual-only maps and two L1.5 ratios. Mendeley observations remain genuine but non-geolocated. V1 values are derived estimates in `wt%`; V2 is colour/coverage; ratios are dimensionless; missing data is not zero; the five elements are not a complete composition.
 
 ---
 
@@ -65,6 +65,18 @@
 27. [Contributing](#27-contributing)
 28. [References](#28-references)
 29. [Contact & Academic Metadata](#29-contact--academic-metadata)
+
+---
+
+## Final delivery snapshot
+
+For the current implementation inventory and academic handoff, start with [the final inventory](docs/final/FINAL_INVENTORY.md), [the report draft](docs/final/FINAL_PROJECT_REPORT.md), [the evaluator quick start](docs/final/EVALUATOR_QUICK_START.md) and [release readiness](docs/final/RELEASE_READINESS.md).
+
+The repository contains a real-data two-source workflow: Mendeley `CLASS_CHANDRAYAAN2` v1 supplies non-geolocated CLASS/XSM observations, while ISRO/ISSDC PRADAN supplies the geolocated raster layers. The verified PRADAN catalogue has 12 products: five numeric V1 `wt%` maps (Al, Fe, Mg, Na, Si), five V2 RGBA visual-only maps and two L1.5 line-intensity ratios. Na uses its own native grid and shorter period. Tier A analysis is exploratory and uses 441,039 Al/Fe/Mg/Si pixels.
+
+Current automated evidence is 63 backend tests and 161 frontend tests, plus Ruff, Mypy, formatting, lint, typecheck, build, data verification and Compose configuration checks. Docker image builds/live Compose startup and manual visual review were not performed in this environment. No public deployment, PR, merge or release tag is claimed.
+
+Older proposal sections below are retained for design history; current implementation status is maintained in [docs/ROADMAP.md](docs/ROADMAP.md) and the final inventory.
 
 ---
 
@@ -110,7 +122,7 @@ LunaSpectra proposes a modular two-tier analytical platform:
 
 ## 5. Project Objectives
 
-1. Design a reproducible ingestion and validation workflow for Chandrayaan-2 elemental-composition products (pending PDS4 product verification in Phase 2).
+1. Design a reproducible ingestion and validation workflow for Chandrayaan-2 elemental-composition products (implemented for the verified Mendeley and PRADAN inputs).
 2. Preserve full scientific metadata: observation coordinates, footprint geometry, uncertainties, quality flags, product versions, and provenance URIs.
 3. Compute scientifically justified elemental ratios (e.g., Mg/Si, Al/Si, Fe/Si) with strict denominator and compatibility checks.
 4. Apply baseline unsupervised clustering (K-Means, optional DBSCAN comparison) and quality-aware anomaly detection (Z-score, MAD, Isolation Forest, optional LOF comparison).
@@ -232,9 +244,9 @@ See [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) for component bou
 
 ---
 
-## 11. Proposed Data Pipeline
+## 11. Data Pipeline (implemented workflow; historical heading retained)
 
-> Status: **Proposed**.
+> Status: **Implemented for the verified Mendeley/PRADAN workflow.** The diagram is a compact conceptual view; exact commands and product semantics are in [docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) and [docs/final/FINAL_INVENTORY.md](docs/final/FINAL_INVENTORY.md).
 
 ```mermaid
 flowchart TD
@@ -251,7 +263,7 @@ Detailed rules are specified in [docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) a
 
 ---
 
-## 12. Proposed Machine-Learning Methodology
+## 12. Machine-Learning Methodology (Tier A implemented; historical heading retained)
 
 - **Preprocessing:** Duplicate check, coordinate-range validation, missing-value analysis, unit verification, quality-flag filtering, uncertainty preservation, explicit feature selection, and `StandardScaler` / `RobustScaler`.
 - **Clustering:** **K-Means** as the interpretable baseline, **DBSCAN** as an optional density-based comparison, **PCA** for 2D projection, evaluated via Silhouette score, Davies–Bouldin index, and cross-seed/preprocessing stability.
@@ -320,10 +332,10 @@ lunaspectra/
 │   ├── raw/                    # Ignored: immutable downloaded Chandrayaan-2 products
 │   ├── interim/                # Ignored: intermediate cleaned artifacts & API samples
 │   ├── processed/              # Ignored: Parquet analytical tables
-│   └── sample/                 # Committed small synthetic/schema sample fixtures
-├── notebooks/                  # Exploratory analysis notebooks (planned)
+│   └── sample/                 # Small schema/sample fixtures, where present
+├── notebooks/                  # Optional exploratory notebooks (not required by MVP)
 ├── models/                     # Ignored: serialized model binaries
-├── scripts/                    # Placeholder for cross-repo orchestration scripts
+├── scripts/                    # Production smoke test and PowerShell task wrapper
 ├── tests/                      # Phase 1 backend & Phase 2 frontend suites live under backend/tests & frontend/src/test
 ├── docs/                       # Architecture, dataset, ML, API, and governance docs
 ├── assets/
@@ -349,7 +361,7 @@ lunaspectra/
 LunaSpectra separates dataset acquisition into two clearly bounded tiers:
 
 - **Phase 1 Active Dataset (`CLASS_CHANDRAYAAN2`, DOI: `10.17632/6mmd96j5bg.1`):** Genuine Chandrayaan-2 CLASS lunar X-ray data (Shyama Narendranath, ISRO, CC BY 4.0) covering **two observation dates** (`2019-11-18` and `2020-05-29`). It includes CLASS source and background spectra (`1024`-channel FITS & ASCII), onboard Fe-55 calibration spectra, **XSM solar X-ray data** (`CH2_XSM_20191118_90853504_90853624.pha` + Chianti solar model), XSPEC modelled line fluxes (`O, Na, Mg, Al, Si` for `2019-11-18`; `O, Mg, Al, Si, Ca-Ka, Ca-Kb, Fe` for `2020-05-29`), and X2ABUNDANCE weight-percent abundances (`Mg, Al, Si, Ca` with asymmetric upper/lower uncertainties for `2020-05-29`; `181120/R2_abundance.txt` element alignment is withheld due to a 5-label vs. 4-value mismatch). **Geospatial coordinates and footprints are absent**, so lunar mapping is marked unavailable (`available: false`) and complete lunar coverage is not claimed. The active backend serves **genuine mission data** (`data_origin = "mission"`), not synthetic data.
-- **Approach A (Phase 2+ Geolocated Expansion):** Ingest geolocated elemental-abundance products from ISSDC/PRADAN PDS4 archives once verified.
+- **Approach A (implemented):** Verified geolocated elemental products from ISSDC/PRADAN drive the 12-layer explorer catalogue and native coordinate sampling.
 - **Approach B (Optional Future Extension):** Full raw CLASS + XSM joint spectral fitting and physical abundance inversion.
 
 See [docs/REAL_DATA_INVENTORY.md](docs/REAL_DATA_INVENTORY.md), [docs/PRADAN_MAP_INVENTORY.md](docs/PRADAN_MAP_INVENTORY.md), [docs/PRADAN_FIELD_MAPPING.md](docs/PRADAN_FIELD_MAPPING.md), [docs/PRADAN_MAP_PROCESSING.md](docs/PRADAN_MAP_PROCESSING.md), and [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md).
@@ -384,13 +396,16 @@ Phase 1 Mendeley observation endpoints, Phase 3B–3D PRADAN raster map endpoint
 | `GET` | `/api/v1/maps/{map_id}/sample` | **Implemented (Phase 3B)** | Windowed pixel sampling at lunar `(latitude, longitude)` |
 | `GET` | `/api/v1/maps/sample-all` | **Implemented (Phase 3B)** | Sample all active layers cleanly on their native grids |
 | `GET` | `/api/v1/maps/sample-elements` | **Implemented (Phase 3D)** | Independently sample Al/Fe/Mg/Na/Si V1 wt%, with native grids, dates, missing-element and scientific warnings |
-| `GET` | `/api/v1/map/observations` | Proposed (Future tabular points) | GeoJSON `FeatureCollection` if geolocated point tables are added |
-| `GET` | `/api/v1/clusters` | Proposed (Phase 4+) | Cluster assignments & summary stats by `model_run_id` |
-| `GET` | `/api/v1/anomalies` | Proposed (Phase 4+) | Ranked/filtered anomalies by `model_run_id` |
-| `GET` | `/api/v1/model-runs` | Proposed (Phase 4+) | List recorded ML model runs & parameters |
-| `GET` | `/api/v1/model-runs/{model_run_id}` | Proposed (Phase 4+) | Inspect configuration and metrics of a run |
-| `POST` | `/api/v1/regions/compare` | Proposed (Phase 3+) | Compare two selected observations or bounding boxes |
-| `POST` | `/api/v1/exports` | Proposed (Phase 3+) | Request structured JSON/CSV/GeoJSON export metadata |
+| `GET` | `/api/v1/map/observations` | Deferred | GeoJSON point observations are not exposed because the Mendeley source is non-geolocated. |
+| `GET` | `/api/v1/analysis/summary` | **Implemented (Phase 4)** | Tier, run count, selected methods and deferred Tier B status |
+| `GET` | `/api/v1/analysis/runs` | **Implemented (Phase 4)** | Registered run metadata |
+| `GET` | `/api/v1/analysis/runs/{run_id}` | **Implemented (Phase 4)** | Configuration, metrics, PCA, limitations and artifact metadata |
+| `GET` | `/api/v1/analysis/runs/{run_id}/clusters` | **Implemented (Phase 4)** | Cluster summary and safeguards |
+| `GET` | `/api/v1/analysis/runs/{run_id}/anomalies` | **Implemented (Phase 4)** | Bounded dataset-relative anomaly rankings |
+| `GET` | `/api/v1/analysis/runs/{run_id}/sample` | **Implemented (Phase 4)** | Coordinate analysis evidence |
+| `POST` | `/api/v1/reports/location-data` | **Implemented (Phase 5)** | Validated location-report evidence payload |
+| `POST` | `/api/v1/regions/compare` | Deferred | Broad region/GeoJSON comparison is outside the current contract. |
+| `POST` | `/api/v1/exports` | Deferred | Broad server-side export requests are outside the current contract. |
 
 ---
 
@@ -526,12 +541,12 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 - [x] **Phase 2 — React + TypeScript real-data frontend explorer** *(Implemented & merged into `develop`)*
 - [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Merged into `develop`)*
 - [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; automated validation complete; submitted for review against develop)*
-- [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Planned)*
+- [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Deferred; current map uses verified PRADAN rasters)*
 - [x] **Phase 3D — Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
 - [x] **Phase 4 — Tier A exploratory clustering and anomaly ranking** *(Automated verification complete; Na Tier B and manual visual UI review deferred. See [report](docs/PHASE4_VALIDATION.md).)*
-- [ ] **Phase 5 (ML Overlays) — Cluster & anomaly overlays inside Leaflet explorer**
+- [x] **Phase 5 — Product polish, Coordinate Insights and location reports** *(Implemented; manual visual review remains)*
 - [x] **Phase 6 — Production readiness, deployment architecture & integration hardening** *(Container definitions, Compose, health/readiness/version probes, data verification, smoke tooling and CI implemented; public deployment intentionally deferred.)*
-- [ ] **Phase 7 — Documentation, demonstration, and final submission**
+- [x] **Phase 7 — Documentation, demonstration, and final submission materials** *(Prepared on `feature/final-academic-delivery`; team sign-off and manual review remain)*
 - [ ] **Phase 8 — Optional extensions** *(Post-MVP only)*
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for deliverables, dependencies, acceptance criteria, and owners.
