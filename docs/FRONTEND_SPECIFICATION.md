@@ -1,18 +1,47 @@
 # Frontend Specification
 
+## Phase 5 report builder
+
+The 2D/3D selected-location panel, fullscreen globe and analysis result expose Generate Location Report; no coordinate disables the action with an explanation. A lazy modal receives selection/run/state, offers Summary/Technical, bounded plain title, section/QR/evidence/image options, availability, structured preview and refresh/generate controls. Rendering announces collection/charts/PDF/checksums/ready or actionable failure. Download actions appear only after generation, showing full file hashes. Labels, tables, named status, focus trapping/restoration, Escape and textual warnings support keyboard use. No motion or external report service is introduced; PDF/UA is not claimed.
+
+Composition uses native vector bars and accessible data tables; ML uses recorded cluster/dataset-median comparison tables. Optional images are capped local PNG/JPEG and have a coordinate-card fallback. The 2D image is captioned as a raster overview; 3D reuses framebuffer capture. Full-precision coordinate URL handling fixes rounding during report-link restoration. The link restores source explorer state; the model run remains identified in evidence and can be selected separately. See [report guide](REPORT_GENERATION.md) and [validation](PHASE5_VALIDATION.md).
+
+## Analysis UI hotfix (2026-12-07)
+
+The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.
+
+Root cause: the analysis markup omitted the existing styled controls/table patterns, and SVG text had no explicit application font. The global stylesheet import and Tailwind content scanning were already correct. The fix reuses Card, Badge, Button, Select, DataTable, Alert, EmptyState and LoadingSkeleton; it introduces no framework or global theme changes. Known cluster palette entries use literal Tailwind classes; the opacity track/thumb styling is scoped to `.analysis-opacity`.
+
+The explorer toolbar, layer controls and globe/map remain first. Analysis controls and coordinate results follow the map; detailed PCA, metrics and methodology are collapsed by default. The workspace has a responsive grid, short run labels with full-ID provenance, disabled deferred Tier B option, native keyboard-operable checkbox toggles, an opacity percentage, summary cards and shared scientific warnings. The PCA card uses explicit sans-serif SVG typography, padded axes, grid lines, accessible description, cluster legend and interpretation table. Candidate metrics have selected/eligibility badges, numeric alignment, a keyboard-focusable local scroll region and glossary. Disclosures expose `aria-expanded` and controlled regions. Loading, no-run, API-error and missing coordinate/image-artifact states remain scoped so the source explorer stays usable.
+
+Backend scientific code, APIs, source interpretations, stored model results and all 11 existing primary-run artifact checksums remain unchanged. Repeated cluster disclaimers are displayed once outside the cards; all scientific limitations remain available. No browser automation or screenshot capture was used. Manual review should cover desktop/mobile spacing, select widths, slider focus, local table scrolling, PCA label legibility, and both 2D/3D overlay appearance.
+
+## Phase 4 implemented scope (2026-12-07)
+
+Implemented `AnalysisPanel` in the explorer and `AnalysisDashboard` in the dashboard. Tier/run selection, mutually exclusive cluster/anomaly toggles, independent opacity, neutral legends, bounded SVG PCA chart, candidate metrics, parameter/spatial details, coordinate interpretations and attributed JSON/CSV exports have automated coverage. Both 2D and 3D single-view paths receive run-native bounds and artifact URLs; comparison retains source products. Source PNG export is disabled while an analysis overlay is active to avoid incorrect metadata; use coordinate analysis export or turn the overlay off. Loading, empty, deferred Tier B, API-error and missing-coordinate states are explicit. Existing source V1/V2/ratio, search, history, fullscreen and comparison regressions remain covered. Analysis overlay state is session component state; source URL sharing remains intact. Visual WebGL review is deferred.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/FRONTEND_SPECIFICATION.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Planned — Planning Phase (No UI Implemented Yet)` |
+| **Status** | `Implemented — Phase 2 UI, Phase 3B Leaflet CRS.Simple & Phase 3C 3D Lunar Globe (ML Layers Deferred)` |
 | **Owner** | `[Member 3 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[Member 4 Name Placeholder]`, `[Member 2 Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> All pages, layouts, and component interactions below are **Planned**. Visual screenshots do not exist yet; any UI previews added before Phase 5 must be explicitly labelled **Mockup**.
+> **Phase 3B & 3C Implementation Status:** All core pages (`Home`, `Dashboard`, `Observations`, `ObservationDetail`, `Compare`, `Methodology`, `DataSources`) and the dual-mode **3D Lunar Globe (default) & 2D Leaflet (`CRS.Simple`) Lunar Explorer (`/explorer`)** are **Implemented** under [`frontend/`](../frontend/README.md) using Zod runtime contract schemas (`frontend/src/api/schemas.ts`) and TanStack Query hooks (`frontend/src/api/queries.ts`). Users can switch between the `5` L2 `v2` RGBA elemental abundance overlays (`Al, Fe, Mg, Na, Si`) and `2` L1.5 `v1` float32 ratio layers (`Al/Si, Mg/Al`), explore the NASA SVS CGI Moon Kit surface with coordinate search & fly-to, camera presets, toggleable graticule, visualization modes (`Data overlay`, `Coverage mask`, `Lunar surface`), full-screen exploration, 5-entry session history, validated URL search-parameter sharing, scientific quality badges, PNG export, and lazy-loaded synchronized dual-globe comparison. See [`THREE_DIMENSIONAL_LUNAR_GLOBE.md`](THREE_DIMENSIONAL_LUNAR_GLOBE.md). Automated validation covers the globe and Explorer state contracts; no live browser verification is claimed. Unsupervised ML cluster/anomaly overlays remain outside the current UI scope. Reference image assets are retained for documentation:
+> - [`../assets/images/dashboard.png`](../assets/images/dashboard.png)
+> - [`../assets/images/lunar_explorer_al.png`](../assets/images/lunar_explorer_al.png)
+> - [`../assets/images/lunar_explorer_fe.png`](../assets/images/lunar_explorer_fe.png)
+> - [`../assets/images/lunar_explorer_ratio_sample.png`](../assets/images/lunar_explorer_ratio_sample.png)
+> - [`../assets/images/observation_detail_20191118.png`](../assets/images/observation_detail_20191118.png)
+> - [`../assets/images/observation_detail_20200529.png`](../assets/images/observation_detail_20200529.png)
+> - [`../assets/images/comparison.png`](../assets/images/comparison.png)
 
 ---
 
@@ -85,6 +114,8 @@
 ---
 
 ## 4. Related Documents
+
+- [Coordinate Insights workspace](EXPLORER_WORKSPACE.md): bounded globe/insights layout, internal desktop scrolling, essentials versus scientific details, deterministic plain-language summaries, responsive fallback and accessibility. Scientific/API contracts and Phase 4/5 behavior remain unchanged.
 
 - [System Architecture](SYSTEM_ARCHITECTURE.md)
 - [API Specification](API_SPECIFICATION.md)

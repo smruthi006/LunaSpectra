@@ -1,18 +1,48 @@
 # Testing Strategy
 
+## Phase 5 browser-free validation
+
+The PDF layout correction additionally covers single-title cover/brand separation, image/fallback exclusivity, all internal header templates, human-readable timestamps with exact appendix values, structured software/preprocessing, safe full/short hashes, explained warnings, ratio-warning consolidation, glyph normalization and public/local QR/link behavior. Node smoke tests use the actual bundled font bytes and reject base Helvetica/Courier resources. The complete current suites pass **60 backend cases** and **129 frontend cases across 16 files**; previous suites remain enabled.
+
+For the supplied 30.07010 N / 116.14990 E reproduction, render every page with `pdftoppm -png -r 150`, inspect every PNG, and rerender after meaningful corrections. `pdfinfo`, `pdffonts`, `pdftotext -layout` and text bounding-box checks supplement visual inspection. All 11 corrected technical pages and all four no-image Summary pages were inspected; no overlap, clipping, overflowing hashes, unreadably small text or Poppler fallback-font warning remained in these cases. Exact acknowledgement, heading/footer checks, unchanged factual fingerprint and final-file checksums are recorded in [validation](PHASE5_VALIDATION.md). Runtime device/QR usability and PDF/UA remain separate from these checks.
+
+FastAPI TestClient and direct service tests cover request validation, longitude normalization, empty/full/partial/outside coverage, Na's native grid, ratio/V2 separation, boundary warnings, deterministic fingerprints, source privacy, unchanged analysis results and corrupt-artifact fallback. RTL/Vitest cover builder options, availability, validation, preview, retry/download/progress, image rejection and keyboard/focus cleanup; pure tests verify canonical evidence, hashes, filenames, links and QR. Node renders real React PDF documents for Summary/Technical, partial coverage and a local PNG. Existing suites remain enabled.
+
+Run Ruff, Mypy, backend Pytest, frontend format/lint/types/Vitest/build/format-check and `git diff --check`. Use unique ignored `tmp/` pytest basetemp/cache paths on Windows when system-temp permissions are restricted. Optional existing `pdfinfo`/`pdftotext` inspect metadata, page counts, footer text and headings; no new large system dependency is required. PDFs/evidence/checksums used for smoke checks stay ignored. See [exact Phase 5 results](PHASE5_VALIDATION.md).
+
+Automated backend, frontend, schema, PDF-generation, evidence-integrity and production-build checks were completed. The corrective task completed manual visual PDF verification through Poppler PNGs. Live browser testing and browser screenshots remain intentionally excluded at the user's request.
+
+## Analysis UI hotfix coverage (2026-12-07)
+
+The frontend suite now passes **161 tests across 21 files**, including analysis, report, Explorer, accessibility and production-configuration checks. Existing Phase 4 export/schema/overlay behavior and Explorer regressions are retained. Tests primarily assert semantics, values and interaction rather than CSS snapshots. The backend suite passes **63 tests**, including runtime probes, production configuration and metadata-only manifest verification.
+
+The Phase 4 analysis interface was restyled to match the established LunaSpectra design system. Automated component, accessibility, type, lint, and production-build checks passed. Manual visual verification remains the user’s responsibility.
+
+No browser, DevTools, computer-use tool, visual WebGL test or new screenshot was used. Responsive behavior is supported by static CSS inspection, component structure and production CSS generation; it is not claimed as visually certified. Manual review should check desktop/laptop/tablet/mobile layout, keyboard focus, table-local scrolling, PCA labels, coordinate exports and source-layer/analysis overlays in both map views. Scientific backend tests were not rerun for this frontend-only hotfix; backend code and existing run artifact checksums are unchanged.
+
+## Phase 4 implemented scope (2026-12-07)
+
+Phase 4 uses source-fixture ingestion tests, finite/nodata and native-grid guards, checksum repeatability, disjoint spatial sampling, preprocessing/PCA/cluster/forest determinism, MAD zero handling, selection safeguards, raster alignment/transparency, idempotent registration, TestClient routes/sampling, missing/corrupt artifacts and traversal tests. Real Tier A was processed twice with byte comparisons and direct Rasterio/API checks. React Testing Library verifies run/tier selection, state, legends, PCA, exports and actual explorer wiring through both map architectures with only native rendering dependencies mocked. Existing tests are retained. Required Ruff/mypy/Pytest and ESLint/TypeScript/Vitest/build/format gates apply. No browser was launched and no screenshot was created or modified.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/TESTING_STRATEGY.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Backend Tests Implemented (ML & Frontend Tests Planned)` |
+| **Status** | `Active — Phase 1 through Phase 5.5 automated suites implemented; no live browser verification claimed` |
 | **Owner** | `[Member 4 & All Owners Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[All Team Members Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Phase 1 Implementation Status:** Backend unit and API tests are **implemented** under `backend/tests/` (`test_health.py`, `test_adapter.py`, `test_processing.py`, `test_database.py`, `test_datasets_api.py`, `test_observations_api.py`) using small schema-faithful FITS/ASCII test fixtures (`backend/tests/conftest.py`). ML and React frontend tests remain **Planned** for future phases.
+> **Verified Test Implementation Status:**
+> - **Backend (`backend/tests/`, 7 modules, `16` tests):** Covers Phase 1 spectral/abundance processing and FastAPI routes plus Phase 3B PRADAN GeoTIFF/PDS4 XML pairing, checksum/MD5/bounds/CRS rejection, windowed scale/offset stats, deterministic PNG processing & SQLite seeding idempotence, `/maps/*` routes, ETag/304 caching, path-traversal guards, and graceful missing-file handling (`test_pradan_maps.py`).
+> - **Frontend (`frontend/src/test/`, `9` suites, `48` tests):** Covers routing, accessibility, Zod contract validation, live offline/error alerts, spectral/abundance/comparison views, unavailable & WebGL fallbacks, spherical Three.js `SphereGeometry` UV & coordinate math (`globeCoordinates.test.ts`), coordinate search validation, spherical SLERP shortest-arc interpolation across `±180°`, graticule cardinal buffers, URL parameter restoration/normalization, 5-entry session history validation, PNG export metadata/error handling, quality badges, native/CSS fullscreen scroll cleanup (`globeFeatures.test.tsx`), overlay cancellation/disposal and clearing stale pixels (`globeTextures.test.ts`), shared camera-preset restoration, bounded PNG text wrapping, human-readable L2/ratio/nodata/glossary interpretation (`sampleInterpretation.test.tsx`), and full Explorer UI integration (`lunarExplorer.test.tsx`: 3D default, hover, click sampling, presets, visualization modes, history replay, URL copy-link, 2D view parity, and dual-globe comparison).
+> - **Browser boundary:** Live browser checks, screenshots, and DevTools E2E runs are intentionally excluded from this validation record. Use the manual visual checklist in the final product polish handoff for a human review pass.
+> - **ML coverage:** Tier A analysis tests and deterministic artifact validation are implemented in the Phase 4 suite.
 
 ---
 

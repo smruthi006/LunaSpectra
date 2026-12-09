@@ -1,18 +1,28 @@
 # System Architecture
 
+## Phase 5 evidence-to-PDF flow
+
+Explorer coordinate/state → lazy report builder → POST report evidence → existing MapService/AnalysisService → validated Pydantic/Zod snapshot → deterministic interpretation/HTML preview → canonical evidence + Web Crypto SHA-256 → local QR + lazy native React PDF renderer → final PDF hash → session-only downloads. The backend holds no report files and never trains on report requests. Native Na sampling and Phase 4 algorithms/results are preserved. Original SVG/vector branding and locally bundled fonts avoid remote asset requirements. Optional local image bytes are excluded from evidence; only their hash/caption is retained. See [report architecture and integrity](REPORT_GENERATION.md).
+
+## Phase 4 implemented scope (2026-12-07)
+
+The offline analysis service validates source rasters and generates content-addressed artifacts. SQLite is the small run registry. Read-only FastAPI `/api/v1/analysis/*` endpoints resolve/checksum confined artifacts and return bounded summaries or one coordinate; training never runs during requests. The React analysis panel consumes runtime-validated Zod contracts and passes run-specific image URL, native bounds and opacity through the existing 2D Leaflet and 3D globe components. Scientific source sampling remains separately labelled. No external LLM or API key is required.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/SYSTEM_ARCHITECTURE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Proposed — Planning Phase` |
+| **Status** | `Active — Phase 1 through Phase 5.5 application and analysis architecture implemented` |
 | **Owner** | `[Member 4 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-07` |
 | **Reviewers** | `[All Team Members Placeholder]`, `[Faculty Guide Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> All components, services, and data flows documented here are **Proposed** architectural specifications for the LunaSpectra MVP. Implementation begins in Phases 1–5.
+> The offline ingestion and Tier A analysis pipelines, SQLite persistence (`lunaspectra.db`), FastAPI `/api/v1` REST backend (observation, raster-map, and analysis endpoints), and React + TypeScript 3D/2D SPA are **Implemented**. ML overlays remain a separately scoped future UI integration.
 
 ---
 
@@ -22,7 +32,7 @@ LunaSpectra separates **heavyweight scientific data ingestion and ML execution**
 
 ---
 
-## 2. High-Level System Architecture (Proposed)
+## 2. High-Level System Architecture
 
 ```mermaid
 flowchart TB
@@ -31,7 +41,7 @@ flowchart TB
         Basemap["USGS / LROC WMTS\n(2D Lunar Basemap Tiles)"]
     end
 
-    subgraph Offline["Offline Python Pipeline (Planned)"]
+    subgraph Offline["Offline Python Pipeline"]
         Ingestor["Product Parser\n(PDS4 / FITS / Derived CSV)"]
         Validator["Schema, Coordinate & Unit\nValidator + Ratio Guards"]
         ParquetStore[("Processed Parquet\ndata/processed/")]
@@ -39,18 +49,18 @@ flowchart TB
         ModelStore[("Model Artifacts\nmodels/")]
     end
 
-    subgraph Persistence["Application Database (Planned)"]
+    subgraph Persistence["Application Database"]
         SQLite[("SQLite DB\nlunaspectra.db")]
     end
 
-    subgraph Backend["FastAPI Service (Proposed)"]
+    subgraph Backend["FastAPI Service"]
         Router["REST Routers\n/api/v1/*"]
         Schemas["Pydantic Schemas\n& GeoJSON Serializer"]
         Services["Query, Filtering &\nRegion Comparison Logic"]
     end
 
-    subgraph Frontend["React + TypeScript SPA (Planned)"]
-        Pages["7 Planned Pages\n(Explorer, Dashboard, Compare, etc.)"]
+    subgraph Frontend["React + TypeScript SPA"]
+        Pages["Application pages\n(Explorer, Dashboard, Compare, etc.)"]
         MapComp["React Leaflet\n2D Lunar Map"]
         Charts["Plotly.js / Recharts\nComposition Charts"]
         QueryClient["TanStack Query +\nZod Contract Validation"]
@@ -151,7 +161,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | **Database** | SQLite + local Parquet | Zero-ops setup for 4-student local development; fast analytical reads via PyArrow. | PostgreSQL + PostGIS (Phase 8) |
 | **ML Execution** | Offline Python batch scripts | Avoids slow synchronous training inside API requests; ensures reproducible `model_runs`. | Background worker / task queue if needed |
-| **Map Projection** | 2D Leaflet lunar basemap | Lightweight, reliable, supports GeoJSON footprints and custom tile layers. | CesiumJS 3D lunar globe (Phase 8) |
+| **Map Projection** | 3D Three.js Globe (`SphereGeometry`) + 2D Leaflet (`CRS.Simple`) | Default 3D interactive exploration on NASA LROC spherical texture with bounds-exact shader overlay; accessible 2D fallback & parity. | DEM topography displacement (future) |
 | **Spectral Input** | Approach A derived abundances | Fits 2-credit scope without claiming unverified spectral response modelling. | Approach B raw CLASS+XSM (Phase 8) |
 
 ---

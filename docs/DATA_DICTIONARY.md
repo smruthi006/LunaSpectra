@@ -1,19 +1,45 @@
 # Data Dictionary
 
+## Phase 5 report evidence
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` / `report_data_version` | Contract 1.0.0 / report software-data 5.0.0 |
+| `report_id` / `generated_at_utc` | UTC/coordinate/fingerprint identifier and ISO generation instant |
+| `data_availability` | Counts of valid V1 estimates and ratios; coordinate-analysis availability |
+| `abundance_profile` | Native V1 wt% samples with null missing values, pixel/grid/period/hash/range/median and boundary metadata |
+| `ratio_profile` | Dimensionless X-ray line-intensity ratios; secondary band is not verified uncertainty |
+| `visual_product_coverage` | V2 RGBA coverage and provenance; scalar values always null |
+| `analysis_result` / `pca_summary` | Recorded run assignment/ranking and PCA evidence; no inferred geological labels |
+| `product_provenance` / `model_provenance` | Small whitelisted source/model records; no local paths, raw arrays or serialized models |
+| `evidence_manifest.factual_payload_sha256` | Stable factual response fingerprint excluding ID/time/manifest |
+| Companion `evidence_hash.value` | Canonical wrapper payload fingerprint excluding itself |
+| Evidence JSON SHA-256 / final PDF SHA-256 | Full downloaded-file digests; JSON digest in PDF, final PDF digest only outside PDF |
+
+See [report generation](REPORT_GENERATION.md) for all fields, units, canonicalization and missing-data semantics. JSON preserves validated source precision; display rounds values independently.
+
+## Phase 4 implemented scope (2026-12-07)
+
+Tier A columns: `pixel_id` (row-major native linear index), `row`, `column`, center `latitude`/`longitude`, Al/Fe/Mg/Si `*_wt_pct`, per-element product IDs and observation start/end, `grid_id`, `data_tier`, `valid`, `al_boundary`, `fe_boundary`, `product_boundary`. Assignments add `block_id`, unordered `cluster_id` (1-based; raster 0 means nodata), `anomaly_score` (negative Isolation Forest score_samples), `anomaly_percentile` (average tied rank, 0–100), `anomaly_rank` (descending minimum tied rank), `robust_score`, per-feature robust scores and `flagged`. Anomaly raster uses -9999 nodata. Scores/ranks are algorithmic descriptors, not uncertainty or geological labels.
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/DATA_DICTIONARY.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Schema Implemented (DOI: 10.17632/6mmd96j5bg.1); Phase 2 Geospatial Fields Conceptual` |
+| **Status** | `Active — Phase 1 Spectral/Abundance & Phase 3B PRADAN Raster Schemas Implemented` |
 | **Owner** | `[Member 1 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 2 Name Placeholder]`, `[Member 4 Name Placeholder]` |
 
 ---
 
 ## 1. Schema Conventions
 
-- **Phase 1 Implemented vs. Phase 2 Conceptual:** For the Phase 1 Mendeley dataset (`DOI: 10.17632/6mmd96j5bg.1`), verified canonical mappings are documented in [REAL_DATA_FIELD_MAPPING.md](REAL_DATA_FIELD_MAPPING.md) and stored in `data/processed/class_mendeley_v1/*.parquet` and `backend/lunaspectra.db`. Conceptual geospatial/quality fields below remain marked **To be verified** until geolocated ISSDC/PRADAN PDS4 bundles are inspected in Phase 2.
+- **Implemented Dataset Mappings:**
+  - Mendeley `CLASS_CHANDRAYAAN2` (`DOI: 10.17632/6mmd96j5bg.1`): verified in [REAL_DATA_FIELD_MAPPING.md](REAL_DATA_FIELD_MAPPING.md) (`data/processed/class_mendeley_v1/*.parquet`).
+  - PRADAN CLASS Derived GeoTIFF Maps (`Al, Fe, Mg, Na, Si, Al/Si, Mg/Al`): verified in [PRADAN_FIELD_MAPPING.md](PRADAN_FIELD_MAPPING.md) (`data/processed/pradan_class/maps/*.parquet` and SQLite `raster_datasets` / `raster_products` / `raster_artifacts`). Conceptual vector footprint fields below remain **To be verified** for any future PDS4 tabular point bundles.
 - **Null Semantics:** `NULL` (or `NaN` in Parquet) strictly means **unavailable, below detection threshold, or unmeasured** — **never `0`**. Replacing missing measurements with `0` is prohibited because it corrupts elemental averages, ratios, clustering, and anomaly scores.
 - **Coordinate Convention:**
   - `center_latitude`: Planetocentric lunar latitude in decimal degrees, constrained to `[-90.0, 90.0]` (stored as `NULL` in Phase 1 because coordinates are absent in `10.17632/6mmd96j5bg.1`).

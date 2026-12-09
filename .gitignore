@@ -66,6 +66,8 @@ frontend/coverage/
 *.db-wal
 *.sqlite
 *.sqlite3
+data/runtime/*
+!data/runtime/.gitkeep
 
 # Scientific data products (preserve .gitkeep and intentionally committed data/sample/)
 data/raw/*

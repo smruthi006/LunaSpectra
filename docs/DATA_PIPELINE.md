@@ -1,18 +1,26 @@
 # Data Pipeline
 
+## Phase 4 implemented scope (2026-12-07)
+
+The Phase 4 script `backend/scripts/run_elemental_analysis.py` validates numeric V1 pairs, constructs the native Tier A feature table, fits block-balanced preprocessing and exploratory models, writes checksummed ignored artifacts, and idempotently registers metadata. Outputs are under `data/processed/pradan_class/ml/`; no scientific data or model files are committed. The complete workflow and parameters are in [ML methodology](ML_METHODOLOGY.md).
+
+See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact checksums. Earlier proposals below remain planning/history unless explicitly implemented here.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/DATA_PIPELINE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Implemented (Phase 1 Real CLASS Pipeline) — Geospatial Mapping Stages Planned for Phase 2+` |
+| **Status** | `Implemented (Phase 1 Mendeley + Phase 3B PRADAN Raster + Phase 4 Tier A analysis pipelines)` |
 | **Owner** | `[Member 1 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 2 Name Placeholder]`, `[Member 4 Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Phase 1 Implemented Pipeline:** Acquisition (`backend/scripts/acquire_class_data.py`), file inventory (`backend/scripts/inspect_class_data.py`), Parquet processing (`backend/scripts/process_class_data.py`), and idempotent SQLite seeding (`backend/scripts/seed_database.py`) are **implemented** for the genuine Mendeley CLASS dataset (`DOI: 10.17632/6mmd96j5bg.1`). Geospatial validation and ratio-feature engineering stages below remain **Proposed** for Phase 2+ geolocated ISSDC datasets.
+> **Implemented Pipelines:**
+> - **Phase 1 Mendeley Spectral Pipeline:** `acquire_class_data.py`, `inspect_class_data.py`, `process_class_data.py`, and `seed_database.py` (`DOI: 10.17632/6mmd96j5bg.1`).
+> - **Phase 3B PRADAN Derived Raster Pipeline:** `inspect_pradan_maps.py`, `process_pradan_maps.py`, and `seed_pradan_maps.py` — performs namespace-aware PDS4 XML + windowed GeoTIFF validation, deterministic transparent PNG/mask/legend artifact generation, ML-readiness verification (withholding `ml_pixel_sample.parquet` cleanly per [PRADAN_MAP_PROCESSING.md](PRADAN_MAP_PROCESSING.md)), and idempotent SQLite loading.
 
 ---
 

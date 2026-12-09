@@ -4,10 +4,17 @@
 | --- | --- |
 | **Document** | `docs/DATASET_GUIDE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Mendeley Dataset Verified (DOI: 10.17632/6mmd96j5bg.1); ISSDC PDS4 Expansion Pending` |
+| **Status** | `Active — Phase 1 Mendeley Dataset & Phase 3B PRADAN Derived GeoTIFF Maps Verified` |
 | **Owner** | `[Member 1 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 2 Name Placeholder]`, `[Faculty Guide Name Placeholder]` |
+
+---
+
+> [!NOTE]
+> **Two Separate Active Real Datasets:**
+> 1. **Mendeley `CLASS_CHANDRAYAAN2` (`DOI: 10.17632/6mmd96j5bg.1`, CC BY 4.0):** 2 non-geolocated lunar observation dates (`2019-11-18`, `2020-05-29`), 8 spectra, 26 line fluxes, 4 abundances (see [REAL_DATA_INVENTORY.md](REAL_DATA_INVENTORY.md)).
+> 2. **ISRO/ISSDC PRADAN Derived Maps (`data/raw/pradan_class/derived_maps/` + `CLASS_USER_MANUAL_v1.1.pdf`):** 7 GeoTIFF + 7 PDS4 XML pairs (`5` L2 `v2` RGBA elemental overlays `Al, Fe, Mg, Na, Si` + `2` L1.5 `v1` float32 ratio maps `Al/Si, Mg/Al`; **no calcium derived map**). Details verified in [PRADAN_MAP_INVENTORY.md](PRADAN_MAP_INVENTORY.md) and [PRADAN_FIELD_MAPPING.md](PRADAN_FIELD_MAPPING.md).
 
 ---
 

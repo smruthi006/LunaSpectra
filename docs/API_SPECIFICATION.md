@@ -1,18 +1,24 @@
 # API Specification
 
+## Phase 5 report evidence (implemented 2026-12-07)
+
+`POST /api/v1/reports/location-data` accepts finite latitude `[-90,90]`, longitude `[-360,360]` (normalized to `[-180,180)`), optional registered Tier A run ID, summary/technical mode, 1–100-character printable ASCII title, strict boolean section flags and bounded explorer state. Unknown fields/HTML/scripts/paths are rejected (422); an unknown run is 404. Missing raster coverage is successful evidence with null values and explicit availability; missing/corrupt coordinate-analysis artifacts withhold ML results with a warning.
+
+Returns schema **1.0.0**, report-data **5.0.0**: coordinate/state, interpretations, availability, numeric V1/ratio/visual coverage profiles, analysis/PCA, source/model provenance, methodology, limitations, acknowledgements, glossary and evidence manifest. It performs no training or backend PDF/report storage. See [request example and hashing contract](REPORT_GENERATION.md#evidence-endpoint-and-schema) and [Pydantic contract](../backend/app/schemas/report.py). Existing map and analysis endpoints remain unchanged.
+
 | Field | Value |
 | --- | --- |
 | **Document** | `docs/API_SPECIFICATION.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Real-Data Endpoints Implemented; Geospatial & ML Endpoints Proposed` |
+| **Status** | `Active — Phase 1–6 endpoints, raster maps, analysis/report evidence and runtime probes implemented` |
 | **Owner** | `[Member 4 Name Placeholder]` |
-| **Last updated** | `2026-11-24` |
+| **Last updated** | `2026-12-06` |
 | **Reviewers** | `[Member 3 Name Placeholder]`, `[Member 1 Name Placeholder]` |
 
 ---
 
 > [!NOTE]
-> **Implementation Status:** Core Phase 1 endpoints (`/health`, `/datasets`, `/datasets/{dataset_id}`, `/dataset/summary`, `/elements`, `/observations`, `/observations/{observation_id}`, `/observations/{observation_id}/spectra`, `/observations/{observation_id}/abundances`, `/observations/{observation_id}/line-fluxes`, and `/map/availability`) are **Implemented** in `backend/app/api/routes/` serving genuine Chandrayaan-2 CLASS data (`DOI: 10.17632/6mmd96j5bg.1`, `data_origin: "mission"`). Because this dataset lacks verified coordinates, `/api/v1/map/availability` returns `available: false` and `/api/v1/map/observations` remains **Proposed**.
+> **Implementation Status:** Core Phase 1 endpoints, PRADAN raster map endpoints, Phase 4 analysis, Phase 5 report evidence and Phase 6 runtime probes are implemented in `backend/app/api/routes/`. Point-observation GeoJSON remains outside the current source dataset contract.
 
 ---
 
@@ -42,6 +48,9 @@
 | Method | Route | Status |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | **Implemented (Phase 1)** |
+| `GET` | `/api/v1/live` | **Implemented (Phase 6 liveness)** |
+| `GET` | `/api/v1/ready` | **Implemented (Phase 6 readiness)** |
+| `GET` | `/api/v1/version` | **Implemented (Phase 6 build metadata)** |
 | `GET` | `/api/v1/datasets` | **Implemented (Phase 1)** |
 | `GET` | `/api/v1/datasets/{dataset_id}` | **Implemented (Phase 1)** |
 | `GET` | `/api/v1/dataset/summary` | **Implemented (Phase 1)** |
@@ -51,8 +60,15 @@
 | `GET` | `/api/v1/observations/{observation_id}/spectra` | **Implemented (Phase 1)** |
 | `GET` | `/api/v1/observations/{observation_id}/abundances` | **Implemented (Phase 1)** |
 | `GET` | `/api/v1/observations/{observation_id}/line-fluxes` | **Implemented (Phase 1)** |
-| `GET` | `/api/v1/map/availability` | **Implemented (Phase 1)** |
-| `GET` | `/api/v1/map/observations` | Proposed (Phase 2+) |
+| `GET` | `/api/v1/map/availability` | **Implemented (Phase 1 & 3B)** |
+| `GET` | `/api/v1/maps` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/maps/summary` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/maps/{map_id}` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/maps/{map_id}/image` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/maps/{map_id}/legend` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/maps/{map_id}/sample` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/maps/sample-all` | **Implemented (Phase 3B)** |
+| `GET` | `/api/v1/map/observations` | Proposed (Future tabular points) |
 | `GET` | `/api/v1/clusters` | Proposed (Phase 4+) |
 | `GET` | `/api/v1/anomalies` | Proposed (Phase 4+) |
 | `GET` | `/api/v1/model-runs` | Proposed (Phase 4+) |
@@ -66,7 +82,7 @@
 
 ### 3.1 `GET /api/v1/health`
 
-- **Status:** Proposed
+- **Status:** Implemented; preserved for compatibility.
 - **Purpose:** Verify API process health and SQLite database connectivity.
 - **Method:** `GET`
 - **Route:** `/api/v1/health`
@@ -87,6 +103,10 @@
   }
   ```
 - **Related database entities:** None (connection probe only).
+
+### Runtime probes
+
+`GET /api/v1/live` is a fast process probe and returns `200` with `{status, application, version}` without opening raster files. `GET /api/v1/ready` checks database connectivity, required runtime directories, registered dataset, catalogue registration and active raster products. It returns `200` when ready and `503` with bounded, non-sensitive check details when required data is unavailable. `GET /api/v1/version` returns safe application, API, schema/catalogue, dataset and optional Git commit metadata; secrets and filesystem credentials are never included.
 
 ---
 
@@ -570,9 +590,40 @@
 
 ---
 
+## Phase 3D: implemented PRADAN raster API
+
+The live API supplies 12 active products: five numeric V1 elemental abundance maps, five display-only V2 RGBA maps and two numeric L1.5 ratios. These mission-derived raster endpoints are separate from the proposed endpoints and illustrative synthetic examples above.
+
+| GET route | Result |
+| --- | --- |
+| `/api/v1/health` | Service and active-dataset health |
+| `/api/v1/maps` | Active layers, numeric capability, version, role, dates, grid, bounds and provenance |
+| `/api/v1/maps/summary` | Counts by product role, coverage, actual observation periods and Phase 4 readiness (no ML executed) |
+| `/api/v1/maps/sample-elements?latitude=29.20853&longitude=-60.48671&version=v1` | Independently sampled Al, Fe, Mg, Na and Si profile |
+| `/api/v1/maps/sample-all?latitude=29.20853&longitude=-60.48671` | Samples across all active layers, retaining incompatible units and V2 withheld values |
+| `/api/v1/maps/{map_id}` | Detailed product metadata, validation and provenance |
+| `/api/v1/maps/{map_id}/image?variant=overlay` | Transparent PNG (`preview` also supported); ETag/304 caching |
+| `/api/v1/maps/{map_id}/legend` | Source range, application display stretch, genuine numeric ticks or V2 visual-only label |
+| `/api/v1/maps/{map_id}/sample?latitude=29.20853&longitude=-60.48671` | Native-grid source-pixel sample |
+| `/api/v1/map/availability` | Geospatial availability without fabricated Mendeley coordinates |
+
+`sample-elements`, `sample-all` and `summary` are registered before `/maps/{map_id}`. Latitude is planetocentric lunar degrees in `[-90, 90]`; longitude is east-positive in `[-180, 180]`. Invalid or missing coordinates return 422. `version` defaults to `v1` and must match `^v[0-9]+$`. A well-formed version without numeric elemental products returns an empty profile with all five canonical elements missing; it never converts V2 RGB colours to wt%. Unknown map IDs return 404.
+
+The multi-element response contains `requested_coordinate`, `version`, `elements`, `available_elements`, `missing_elements`, `all_elements_available`, uncertainty/quality availability, `na_grid_epoch_warning`, `cross_product_comparability_warning`, warnings and acknowledgement. Each element retains its own source filename and SHA-256, native row/column, grid, resolution, version, observation start/end, unit, value, status, coverage, boundary warning and provenance. Missing/inactive products count as missing, not as an apparently complete partial profile.
+
+V1 values are unchanged Band-1 Float32 wt% reads. Nodata 0.0, nonfinite values and outside coverage return `value: null`. Na uses its own shifted affine transform; it never reuses another element's row/column. V2 returns a null scalar value, with `display_only` status where covered. Numeric ratios retain their ratio units and are not abundances. Potential Al/Fe floor/cap warnings are attached only to applicable valid samples. No per-pixel uncertainty or verified quality flags are invented.
+
+At the example coordinate, Al/Fe/Mg/Na/Si return approximately `8.768030`, `19.939150`, `6.508770`, `0.345490`, `17.287560` wt%, respectively. Direct Rasterio reads match the full returned values exactly. See [Phase 3D validation](PHASE3D_VALIDATION.md) for reproducibility, evidence and limitations.
+
 ## 4. Related Documents
 
 - [System Architecture](SYSTEM_ARCHITECTURE.md)
 - [Database Design](DATABASE_DESIGN.md)
 - [Frontend Specification](FRONTEND_SPECIFICATION.md)
 - [Testing Strategy](TESTING_STRATEGY.md)
+
+## Phase 4 implemented analysis API
+
+All routes below use GET and `/api/v1/analysis`. `/summary` returns run_count, primary_tier, brief runs and deferred Tier B status. `/runs` returns brief runs; `/runs/{run_id}` returns full metrics/provenance, PCA samples, configuration, spatial block IDs and artifact checksums. `/runs/{run_id}/clusters` returns neutral cluster medians/counts/summaries. `/runs/{run_id}/cluster-image` and `/anomaly-image` serve transparent PNGs with run-native bounds supplied in detail metadata. `/runs/{run_id}/anomalies?limit=50` returns a bounded ranking (limit 1–200), including raw score, percentile, rank, flagged and boundary status. It does not export full assignments.
+
+`/runs/{run_id}/sample?latitude=29.20853&longitude=-60.48671` validates planetocentric latitude [-90,90] and east-positive longitude [-180,180], returning requested coordinate, native pixel, unchanged source elemental values, cluster ID/summary, raw and robust anomaly scores, percentile/rank, flag, run/tier, parameters, boundary warnings, limitations and acknowledgement. Outside or nodata coverage returns null values and assignments, never zero. Invalid coordinates return 422, unknown runs/artifacts 404, corrupted artifact checksums 409 and an escaping artifact reference 400. Runtime artifact paths are never accepted from request query parameters. Paths are resolved under the configured analysis root, confined and SHA-256 checked. No fitting or serialized executable model loading occurs on requests. Static summary/runs routes precede dynamic run routes. See [validation](PHASE4_VALIDATION.md).
