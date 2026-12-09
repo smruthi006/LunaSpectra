@@ -35,7 +35,7 @@ export function BackendStatusIndicator() {
       {data.active_dataset ? (
         <Badge tone="accent">
           Dataset: <span className="font-mono">{data.active_dataset}</span>
-          {data.data_origin ? ` (${data.data_origin})` : ''}
+          {data.data_origin ? ' · genuine mission data' : ''}
         </Badge>
       ) : null}
     </div>

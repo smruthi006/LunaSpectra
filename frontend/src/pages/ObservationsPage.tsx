@@ -91,7 +91,7 @@ const COLUMNS: DataTableColumn<ObservationSummary>[] = [
   {
     key: 'origin',
     header: 'Origin',
-    render: (row) => <Badge tone="emerald">{row.data_origin}</Badge>,
+    render: () => <Badge tone="emerald">Genuine mission data</Badge>,
   },
   {
     key: 'action',

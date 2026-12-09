@@ -14,7 +14,7 @@ See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact 
 | --- | --- |
 | **Document** | `docs/SYSTEM_ARCHITECTURE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Active — Phase 1 Backend, Phase 2 Frontend, Phase 3B PRADAN Maps & Phase 3C 3D Globe Implemented; ML Planned` |
+| **Status** | `Active — Phase 1 through Phase 5.5 application and analysis architecture implemented` |
 | **Owner** | `[Member 4 Name Placeholder]` |
 | **Last updated** | `2026-12-07` |
 | **Reviewers** | `[All Team Members Placeholder]`, `[Faculty Guide Name Placeholder]` |
@@ -22,7 +22,7 @@ See [Phase 4 validation](PHASE4_VALIDATION.md) for current results and artifact 
 ---
 
 > [!NOTE]
-> The offline ingestion pipeline (`process_class_data.py`, `inspect_pradan_maps.py`, `process_pradan_maps.py`), SQLite persistence (`lunaspectra.db`), FastAPI `/api/v1` REST backend (observation + raster map endpoints), and React + TypeScript + Leaflet `CRS.Simple` SPA are **Implemented**. Unsupervised ML pipelines (`model_runs`, `cluster_results`, `anomaly_results`) remain **Planned**.
+> The offline ingestion and Tier A analysis pipelines, SQLite persistence (`lunaspectra.db`), FastAPI `/api/v1` REST backend (observation, raster-map, and analysis endpoints), and React + TypeScript 3D/2D SPA are **Implemented**. ML overlays remain a separately scoped future UI integration.
 
 ---
 
@@ -32,7 +32,7 @@ LunaSpectra separates **heavyweight scientific data ingestion and ML execution**
 
 ---
 
-## 2. High-Level System Architecture (Proposed)
+## 2. High-Level System Architecture
 
 ```mermaid
 flowchart TB
@@ -41,7 +41,7 @@ flowchart TB
         Basemap["USGS / LROC WMTS\n(2D Lunar Basemap Tiles)"]
     end
 
-    subgraph Offline["Offline Python Pipeline (Planned)"]
+    subgraph Offline["Offline Python Pipeline"]
         Ingestor["Product Parser\n(PDS4 / FITS / Derived CSV)"]
         Validator["Schema, Coordinate & Unit\nValidator + Ratio Guards"]
         ParquetStore[("Processed Parquet\ndata/processed/")]
@@ -49,18 +49,18 @@ flowchart TB
         ModelStore[("Model Artifacts\nmodels/")]
     end
 
-    subgraph Persistence["Application Database (Planned)"]
+    subgraph Persistence["Application Database"]
         SQLite[("SQLite DB\nlunaspectra.db")]
     end
 
-    subgraph Backend["FastAPI Service (Proposed)"]
+    subgraph Backend["FastAPI Service"]
         Router["REST Routers\n/api/v1/*"]
         Schemas["Pydantic Schemas\n& GeoJSON Serializer"]
         Services["Query, Filtering &\nRegion Comparison Logic"]
     end
 
-    subgraph Frontend["React + TypeScript SPA (Planned)"]
-        Pages["7 Planned Pages\n(Explorer, Dashboard, Compare, etc.)"]
+    subgraph Frontend["React + TypeScript SPA"]
+        Pages["Application pages\n(Explorer, Dashboard, Compare, etc.)"]
         MapComp["React Leaflet\n2D Lunar Map"]
         Charts["Plotly.js / Recharts\nComposition Charts"]
         QueryClient["TanStack Query +\nZod Contract Validation"]

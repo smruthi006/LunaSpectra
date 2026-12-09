@@ -25,7 +25,7 @@
 
 </div>
 
-> **Phase 5 implemented:** Select a lunar location in 2D/3D and generate a Summary or Technical PDF with original vector branding, native composition charts, exploratory ML interpretation, provenance, sources and scientific limits. Download canonical evidence JSON and SHA-256 checksums; QR/deep links and optional local visualization are supported. Phase 4 algorithms/results are unchanged. See [report guide](docs/REPORT_GENERATION.md) and [Phase 5 validation](docs/PHASE5_VALIDATION.md). Optional ZIP is deferred. Live browser testing remains excluded; the PDF layout correction completed all-page Poppler render inspection. See the Phase 5 validation record.
+> **Phase 5.5 implemented:** The polished Home entry point, verified Explorer examples, compact mission-data notice, Help/glossary access, guided tour, presentation mode and three-step report workflow sit on top of the existing Phase 5 report generator. Scientific values, native sampling, ML artifacts, PDF evidence and API contracts remain unchanged. See [final product polish](docs/FINAL_PRODUCT_POLISH.md), [report guide](docs/REPORT_GENERATION.md) and [Phase 5 validation](docs/PHASE5_VALIDATION.md). Live browser testing remains excluded by design.
 
 ---
 
@@ -48,7 +48,7 @@
 10. [Proposed System Architecture](#10-proposed-system-architecture)
 11. [Proposed Data Pipeline](#11-proposed-data-pipeline)
 12. [Proposed Machine-Learning Methodology](#12-proposed-machine-learning-methodology)
-13. [Application Pages & Live Screenshots](#13-application-pages--live-screenshots)
+13. [Application Pages & Reference Images](#13-application-pages--reference-images)
 14. [Proposed Technology Stack](#14-proposed-technology-stack)
 15. [Repository Structure](#15-repository-structure)
 16. [Dataset Strategy & Phase 1 Real Dataset](#16-dataset-strategy--phase-1-real-dataset)
@@ -70,9 +70,9 @@
 
 ## 1. Executive Overview
 
-**LunaSpectra** is a planned scientific data-analytics and interactive geospatial visualization platform designed to explore lunar surface elemental composition associated with **Chandrayaan-2** observations. Developed as a 2-credit, third-year Computer Science and Engineering mini-project by a four-student team, the project focuses on reproducible planetary data engineering, interpretable unsupervised machine learning, quality-aware anomaly detection, and interactive 2D lunar mapping.
+**LunaSpectra** is a scientific data-analytics and interactive geospatial visualization platform for exploring lunar surface elemental composition associated with **Chandrayaan-2** observations. Developed as a 2-credit, third-year Computer Science and Engineering mini-project by a four-student team, the project focuses on reproducible planetary data engineering, interpretable unsupervised machine learning, quality-aware anomaly detection, and interactive lunar mapping.
 
-Rather than treating planetary science archives as opaque tables or making unsupported geological claims, LunaSpectra emphasizes **provenance, measurement uncertainty, quality flags, footprint geometry, and transparent methodology**. Processed observations will be exposed through a proposed **FastAPI** backend and explored through a separate **React + TypeScript** web interface.
+Rather than treating planetary science archives as opaque tables or making unsupported geological claims, LunaSpectra emphasizes **provenance, measurement uncertainty, quality flags, footprint geometry, and transparent methodology**. Processed observations are exposed through the **FastAPI** backend and explored through the **React + TypeScript** web interface.
 
 For full project governance and design documents, see [docs/PROJECT_PROPOSAL.md](docs/PROJECT_PROPOSAL.md) and [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md).
 
@@ -103,8 +103,8 @@ See [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md) for the complete prob
 LunaSpectra proposes a modular two-tier analytical platform:
 
 1. **Offline Data & ML Pipeline (Python):** Acquires verified Chandrayaan-2 elemental-composition products (Approach A MVP), validates coordinates, units, quality flags, and uncertainties, builds a normalized Parquet feature table and SQLite analytical database, and runs reproducible clustering and anomaly-detection experiments tracked via `model_runs`.
-2. **Backend Service (FastAPI — Proposed):** Serves validated observations, GeoJSON footprints, dataset summaries, cluster/anomaly overlays, region comparisons, and export payloads over versioned REST endpoints.
-3. **Frontend Explorer (React + TypeScript — Planned):** Provides a 2D lunar basemap (Leaflet), elemental layer controls, observation inspection panels, side-by-side region comparison, and explicit uncertainty/provenance indicators.
+2. **Backend Service (FastAPI):** Serves validated observations, raster maps, dataset summaries, analysis results, region comparisons, and export payloads over versioned REST endpoints.
+3. **Frontend Explorer (React + TypeScript):** Provides 3D and 2D lunar views, elemental layer controls, observation inspection panels, side-by-side region comparison, and explicit uncertainty/provenance indicators.
 
 ---
 
@@ -199,7 +199,7 @@ flowchart LR
         LROC["USGS / LROC\nLunar Basemap Tiles"]
     end
 
-    subgraph Pipeline["Offline Python Data & ML Pipeline (Planned)"]
+    subgraph Pipeline["Offline Python Data & ML Pipeline"]
         Ingest["Ingestion & PDS4/FITS\nMetadata Parser"]
         Validate["Validation, Unit Check\n& Quality Filtering"]
         Parquet[("Processed Parquet\nFeature Table")]
@@ -212,7 +212,7 @@ flowchart LR
         API["FastAPI REST API\n/api/v1/*"]
     end
 
-    subgraph Frontend["Frontend Web App (Planned)"]
+    subgraph Frontend["Frontend Web App"]
         UI["React + TypeScript + Vite\nLeaflet Map & Charts"]
     end
 
@@ -262,7 +262,7 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 
 ---
 
-## 13. Application Pages & Live Screenshots
+## 13. Application Pages & Reference Images
 
 | Page | Status | Primary Purpose |
 | --- | --- | --- |
@@ -278,9 +278,9 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 ### Real Application Screenshots
 
 > [!NOTE]
-> These screenshots were captured directly from the live running React application (`http://localhost:5173`) connected to the live FastAPI backend (`http://127.0.0.1:8000`) serving genuine `CLASS_CHANDRAYAAN2` and ISRO/ISSDC PRADAN CLASS mission data. They are real application captures, not mockups.
+> The image assets below are retained as reference material for the documented application views. This repository does not claim live browser verification from those assets.
 
-| View | Live Screenshot |
+| View | Reference Image |
 | --- | --- |
 | **Dataset Dashboard (Mendeley + PRADAN Summary)** | ![LunaSpectra Dataset Dashboard](assets/images/dashboard.png) |
 | **Lunar Explorer — Aluminium (Al v2) PRADAN Overlay** | ![Lunar Explorer Al Layer](assets/images/lunar_explorer_al.png) |
@@ -327,7 +327,7 @@ lunaspectra/
 ├── tests/                      # Phase 1 backend & Phase 2 frontend suites live under backend/tests & frontend/src/test
 ├── docs/                       # Architecture, dataset, ML, API, and governance docs
 ├── assets/
-│   ├── images/                 # Live Phase 2 application screenshots
+│   ├── images/                 # Reference application images
 │   └── diagrams/               # Exported diagrams if needed
 ├── .github/
 │   ├── ISSUE_TEMPLATE/         # Structured issue forms
@@ -503,7 +503,7 @@ Automated suites verify Mendeley pipelines, React views and PRADAN numeric/visua
 
 - **Backend & Pipeline Tests (`backend/tests/`):** FITS/ASCII parsing, GeoTIFF/XML validation, exact sampling, Na transforms, full-precision grid identity, missing products, boundary/nodata handling, deterministic processing, SQLite idempotence, route ordering and path traversal guards (`pytest`, `ruff`, `mypy`).
 - **Frontend UI & Contract Tests (`frontend/src/test/`):** Vitest, React Testing Library and Zod cover routing, schemas, unavailable values, spectra, 2D/3D controls, native-coordinate profiles, legends, exports, interpretation, history, URL state and V1/V2 comparison in both directions.
-- **ML Baselines Tests (Planned):** Deterministic clustering/anomaly runs across fixed seeds once aligned quantitative abundance features are verified.
+- **ML Baselines Tests:** Deterministic clustering/anomaly runs across fixed seeds are covered by the Phase 4 validation suite.
 
 See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 
@@ -515,7 +515,7 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 - [x] **Phase 1 — Real CLASS data ingestion, database foundation, and FastAPI backend** *(Implemented & merged into `develop`)*
 - [x] **Phase 2 — React + TypeScript real-data frontend explorer** *(Implemented & merged into `develop`)*
 - [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Merged into `develop`)*
-- [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; live Chrome checks and genuine screenshots complete; submitted for review against develop)*
+- [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; automated validation complete; submitted for review against develop)*
 - [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Planned)*
 - [x] **Phase 3D — Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
 - [x] **Phase 4 — Tier A exploratory clustering and anomaly ranking** *(Automated verification complete; Na Tier B and manual visual UI review deferred. See [report](docs/PHASE4_VALIDATION.md).)*

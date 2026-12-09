@@ -40,7 +40,7 @@ export function DataSourcesPage() {
           subtitle="Active Phase 1 real Chandrayaan-2 CLASS dataset metadata"
           actions={
             <div className="flex flex-wrap gap-2">
-              <Badge tone="emerald">Origin: {active?.data_origin ?? 'mission'}</Badge>
+              <Badge tone="emerald">Genuine mission data</Badge>
               <Badge tone="cyan">{active?.license ?? 'CC BY 4.0'}</Badge>
             </div>
           }

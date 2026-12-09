@@ -4,7 +4,7 @@
 | --- | --- |
 | **Document** | `docs/THREE_DIMENSIONAL_LUNAR_GLOBE.md` |
 | **Version** | `0.1.0` |
-| **Status** | `Implemented — Phase 3D numeric integration and live Chrome checks complete` |
+| **Status** | `Implemented — Phase 3D numeric integration and automated validation complete` |
 | **Last updated** | `2026-12-07` |
 
 ---
@@ -135,12 +135,12 @@ Derived strictly from backend metadata/sample payloads with accessible `aria-lab
 ## 7. Known Limitations
 - Textured sphere only (no DEM elevation relief).
 - In **Phase 3D**, all five L2 **v1 numeric (`wt%`)** maps, all five L2 **v2 RGBA** visual overlays, and both L1.5 Float32 ratio layers are active (`12` total). Numeric `wt%` reporting applies exclusively to **V1** layers; **V2** continues to withhold scalar `wt%`.
-- Native Chrome checks verified Phase 3C WebGL rendering, comparison, fullscreen, and export; **Phase 3D** adds Vitest coverage (`54` tests across `10` suites) plus live backend/rasterio spot-checks, interactive multi-element coordinate profiling (`GET /api/v1/maps/sample-elements`), saturation/uncertainty disclosures, and multi-element CSV/JSON export. Other browsers and physical touch devices remain uncertified.
+- Automated validation covers Phase 3C WebGL state contracts and Phase 3D rasterio/API spot-checks, interactive multi-element coordinate profiling (`GET /api/v1/maps/sample-elements`), saturation/uncertainty disclosures, and multi-element CSV/JSON export. Pixel-level browser rendering and physical touch-device behavior remain for manual review.
 
 
 ## 8. Phase 3C Validation Evidence
 
-Validation completed on 2026-12-06/07 (Asia/Calcutta) on `feature/3d-lunar-globe`, with the local Vite frontend and FastAPI service using the existing seven PRADAN products. The live run used native Chrome window controls because no DevTools browser connection was available. Screenshots below are actual captures from the running app, not mockups or generated illustrations.
+Validation evidence was recorded on 2026-12-06/07 (Asia/Calcutta) on `feature/3d-lunar-globe`, with the local Vite frontend and FastAPI service using the existing seven PRADAN products. The evidence below is historical reference material; this repository does not claim live browser verification for the current polish pass.
 
 | Check | Result and evidence |
 | --- | --- |

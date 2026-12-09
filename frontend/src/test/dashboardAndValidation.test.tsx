@@ -37,7 +37,7 @@ describe('Dashboard states and Zod contract validation', () => {
       expect(screen.getByText('Lunar Observations')).toBeInTheDocument();
     });
     expect(screen.getByText('26 / 4')).toBeInTheDocument();
-    expect(screen.getByText('Origin: mission')).toBeInTheDocument();
+    expect(screen.getByText('Genuine mission data')).toBeInTheDocument();
     expect(screen.getByText('DOI: 10.17632/6mmd96j5bg.1')).toBeInTheDocument();
     expect(screen.getByText(/Geospatial Map: Unavailable \(false\)/i)).toBeInTheDocument();
   });

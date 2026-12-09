@@ -34,7 +34,7 @@ python backend/scripts/seed_pradan_maps.py
 
 All 12 TIFF/XML pairs passed inspection with disclosed metadata warnings. The two processing runs produced **66 byte-identical files** by SHA-256 (60 product artifacts plus six shared outputs). Two database seeds retained exactly one raster dataset, 12 raster products and 60 raster artifacts; existing Mendeley counts remained datasets=1, observations=2, spectra=8. No duplicate rows appeared. Hashes for all 24 raw source files and five original V1 candidate inspection artifacts remained unchanged.
 
-Raw, interim, processed and SQLite outputs remain ignored. Only implementation, tests, documentation and genuine screenshots belong in this change.
+Raw, interim, processed and SQLite outputs remain ignored. Only implementation, tests and documentation belong in this change; no new browser screenshots are part of the current validation.
 
 Phase 4 readiness is assessed only: Al/Fe/Mg/Si have **441,039** jointly valid native pixels. A separately aligned nearest-neighbour Na validity mask gives **102,538** joint pixels, compared with **108,917** native valid Na pixels. This readiness calculation does not create a quantitative aligned feature table. `ml_executed=false`, no `ml_pixel_sample.parquet` is generated, and no clustering or anomaly model has run. Explicit alignment, temporal differences, saturation, uncertainty absence and selection bias still require treatment in Phase 4.
 
@@ -72,11 +72,11 @@ Tests were retained and extended. New coverage includes V1 exact/native sampling
 
 ## Interface evidence already captured
 
-Before the user requested stopping live browser checks, native Chrome verification observed all 12 grouped layers, V1 in 3D and 2D, genuine wt% interpretation, the numeric legend, a five-element chart/table, Na disclosures, V2 withheld percentages, nodata explanations, full-screen entry/exit, coordinate search, history replay, share-link feedback and URL restoration. A map click sampled the selected raster. The comparison screenshot shows 8.77 wt% for Al V1 and an unavailable scalar for Al V2, with a grid/epoch incompatibility notice and no subtraction.
+Historical interface evidence covered all 12 grouped layers, V1 in 3D and 2D, genuine wt% interpretation, the numeric legend, a five-element chart/table, Na disclosures, V2 withheld percentages, nodata explanations, full-screen entry/exit, coordinate search, history replay, share-link feedback and URL restoration. Automated/API checks now remain the authoritative validation for this repository; no live browser verification is claimed for the current pass.
 
 Downloaded JSON/CSV exports were read and checked for all five values, source metadata, disclaimer, acknowledgement and Na warnings. The exported visualization PNG was opened and visually checked for the numeric value, legend, dates, disclaimer and ISRO/ISSDC/NASA attribution. Temporary downloads are excluded from the repository. Home, Dashboard, Observations, Compare, Methodology and Data Sources loaded. Console inspection at the end showed a non-fatal upstream `THREE.Clock` deprecation warning; no serious CORS, API, texture or WebGL error was observed in that inspected view. This is a local Chrome check, not certification across browsers/devices. Further live browser checks stopped at the user's request; remaining personal UI review belongs to the user.
 
-The genuine screenshots below were captured from the running app and losslessly optimized, without compositing or generating UI content:
+The reference images below are historical assets retained for context; no new screenshots were captured for the current pass:
 
 | Evidence | Screenshot |
 | --- | --- |
