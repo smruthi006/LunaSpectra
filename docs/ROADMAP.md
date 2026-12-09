@@ -1,4 +1,8 @@
-# Project Roadmap
+# Project Roadmap and Delivery Status
+
+> **Phase 7 correction (2026-12-09):** The current release candidate is on `feature/final-academic-delivery`. Phases 0–6 are implemented in the merged history; this branch adds the final academic delivery materials. Phase 8 remains optional. Docker image builds and live Compose startup were not verified because the local Docker daemon was unavailable. Manual visual review and public deployment remain open checks.
+
+Current source-of-truth documents are [the final inventory](final/FINAL_INVENTORY.md) and [release readiness](final/RELEASE_READINESS.md). The detailed phase entries below are retained as historical decision records; any old “planned” wording is historical unless the correction above or the final inventory says otherwise.
 
 ## Phase 5 implemented scope (2026-12-07)
 
@@ -52,11 +56,11 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ---
 
-## Phase 2 — Real-Data Frontend Explorer & Geolocated ISSDC/PRADAN Expansion *(Frontend Explorer Implemented; PRADAN Acquisition Planned)*
+## Phase 2 — Real-Data Frontend Explorer & Geolocated ISSDC/PRADAN Expansion *(historical plan; delivered scope corrected below)*
 
 - **Implemented in `feature/real-data-frontend`:** Complete React + TypeScript + Vite SPA (`frontend/`) with Zod runtime contract validation, TanStack Query hooks, Dashboard, Observations table, Observation Detail spectral/abundance/line-flux explorer, guarded Comparison view, Methodology, Data Sources, ESLint/TypeScript/Vitest/Build quality gates, and reference images in `assets/images/`.
-- **Planned (Geolocated Data Expansion):** Inspect geolocated Chandrayaan-2 CLASS/XSM PDS4 bundles on ISSDC/PRADAN to acquire verified latitude, longitude, and footprint polygons for lunar mapping.
-- **Deliverables:** `frontend/` real-data UI (Implemented) + verified PDS4 product format notes in `docs/DATASET_GUIDE.md` & `docs/DATA_DICTIONARY.md` (Planned).
+- **Delivered correction:** The frontend is implemented, and the geolocated map experience uses the separately verified PRADAN raster catalogue. The original Mendeley observation archive remains non-geolocated.
+- **Deferred:** A new geolocated tabular point-observation/footprint expansion is not part of the MVP contract.
 - **Dependencies:** Phase 1 backend foundation; ISSDC/PRADAN archive access.
 - **Acceptance Criteria:** Confirm geolocated elements, units, quality flags, and footprint coordinates before enabling `/api/v1/map/observations` GeoJSON endpoints.
 - **Assigned Role:** Member 1 (lead), Member 2 (scientific verification).
@@ -88,10 +92,10 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ---
 
-## Phase 5 — Interactive Map & ML Overlay Expansion *(Tier A overlay code integrated in Phase 4; manual visual review deferred)*
+## Phase 5 — Interactive Map, ML overlays and reports *(implemented; original plan retained for history)*
 
 - **Completed in Phase 2 (`feature/real-data-frontend`):** Built the React + TypeScript + Vite SPA (`frontend/`) with Home, Dashboard, Observations, Observation Detail, Comparison, Lunar Explorer boundary (`available: false`), Methodology, Data Sources, Zod runtime contract validators, Recharts/SVG visualizations, and 13 Vitest/RTL UI tests.
-- **Remaining in Phase 5:** Integrate Leaflet 2D lunar basemap tiles (`LROC`/`USGS`) plus cluster, anomaly, and quality-filter map layers once verified geolocated PRADAN products and Phase 3/4 endpoints exist.
+- **Delivered correction:** PRADAN raster layers, Tier A overlays, Coordinate Insights, guided/presentation modes and the location-report evidence/PDF workflow are implemented. Manual visual review remains open.
 - **Dependencies:** Phase 2 geolocated PRADAN verification; Phase 3 GeoJSON endpoints; Phase 4 ML runs; verified lunar basemap tile policy.
 - **Acceptance Criteria:** Users can toggle elements/clusters/anomalies/quality filters, click geolocated observations on the lunar map, compare two regions, and see synthetic banners when applicable.
 - **Assigned Role:** Member 3 (lead), Member 4 (API integration).
@@ -99,10 +103,10 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ---
 
-## Phase 6 — Integration and Testing
+## Phase 6 — Integration, production readiness and testing
 
-- **Objectives:** Connect offline pipeline -> SQLite -> FastAPI -> React SPA end-to-end; verify data lineage, error/empty states, accessibility, and automated test suites.
-- **Deliverables:** End-to-end integration test coverage, bug fixes on `develop`, verified CI workflow (if enabled).
+- **Objectives:** Connect the offline pipeline through SQLite, FastAPI and React; add runtime safety, reproducible verification and release-style checks.
+- **Deliverables:** Health/readiness/version probes, environment validation, data verifier, Docker/Compose definitions, CI, smoke tooling and documentation. Docker runtime itself was not verified because the daemon was unavailable.
 - **Dependencies:** Phases 3, 4, and 5 completed.
 - **Acceptance Criteria:** All planned tests in [TESTING_STRATEGY.md](TESTING_STRATEGY.md) pass on synthetic fixtures and verified dataset slices; zero mission/synthetic mix-ups.
 - **Assigned Role:** All 4 Members.
@@ -112,8 +116,8 @@ LunaSpectra follows an incremental 8-phase roadmap scoped to a 2-credit, third-y
 
 ## Phase 7 — Documentation, Demonstration, and Final Submission
 
-- **Objectives:** Finalize documentation with real verified metrics/screenshots (replacing mockups), complete academic project report, and tag milestone release on `main`.
-- **Deliverables:** Updated `README.md`, verified `docs/`, project presentation/demo, semantic version tag (`v1.0.0`) on `main`.
+- **Objectives:** Finalize documentation with recorded metrics, prepare the academic report/presentation/demo, and leave final merge/tag decisions to the project owner.
+- **Deliverables on this branch:** Updated `README.md`, final inventory, report draft, presentation outline, demo script, evaluator quick start, viva questions, release record and manual review checklist. No tag is created here.
 - **Dependencies:** Phase 6 integration sign-off.
 - **Acceptance Criteria:** Clean repository state (no committed secrets/raw data), accurate final metrics only, required ISRO/ISSDC acknowledgement verified.
 - **Assigned Role:** All 4 Members.
