@@ -9,6 +9,7 @@ const Bounds = z.object({
   east: z.number(),
   north: z.number(),
 });
+
 export const AnalysisBriefSchema = z.object({
   run_id: z.string(),
   tier: z.literal('tier_a'),
@@ -20,12 +21,14 @@ export const AnalysisBriefSchema = z.object({
   algorithm: z.string(),
   warnings: z.array(z.string()),
 });
+
 export const AnalysisSummarySchema = z.object({
   run_count: z.number().int(),
   primary_tier: z.string(),
   runs: z.array(AnalysisBriefSchema),
   tier_b_status: z.string(),
 });
+
 export const AnalysisRunSchema = z.object({
   run_id: z.string(),
   tier: z.literal('tier_a'),
@@ -34,9 +37,9 @@ export const AnalysisRunSchema = z.object({
   features: z.array(z.string()),
   selected_k: z.number(),
   bounds: Bounds,
-  config: z.record(z.unknown()),
-  preprocessing: z.record(z.unknown()),
-  spatial: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
+  preprocessing: z.record(z.string(), z.unknown()),
+  spatial: z.record(z.string(), z.unknown()),
   selection_rule: z.string(),
   selection_fallback: z.boolean(),
   candidates: z.array(
@@ -59,7 +62,7 @@ export const AnalysisRunSchema = z.object({
       color: z.string(),
       count: z.number(),
       summary: z.string(),
-      median: z.record(z.number()),
+      median: z.record(z.string(), z.number()),
     }),
   ),
   pca: z.object({
@@ -68,7 +71,12 @@ export const AnalysisRunSchema = z.object({
     loadings: z.array(z.array(z.number())),
     summaries: z.array(z.string()),
     sample: z.array(
-      z.object({ pixel_id: z.number(), pc1: z.number(), pc2: z.number(), cluster_id: z.number() }),
+      z.object({
+        pixel_id: z.number(),
+        pc1: z.number(),
+        pc2: z.number(),
+        cluster_id: z.number(),
+      }),
     ),
   }),
   anomaly: z
@@ -82,13 +90,17 @@ export const AnalysisRunSchema = z.object({
   limitations: z.array(z.string()),
   acknowledgement: z.string(),
 });
+
 export const AnalysisSampleSchema = z
   .object({
     run_id: z.string(),
     tier: z.string(),
     status: z.enum(['valid', 'unavailable']),
-    requested_coordinate: z.object({ latitude: z.number(), longitude: z.number() }),
-    values: z.record(z.number()).nullable(),
+    requested_coordinate: z.object({
+      latitude: z.number(),
+      longitude: z.number(),
+    }),
+    values: z.record(z.string(), z.number()).nullable(),
     cluster_id: z.number().nullable(),
     cluster_summary: z.string().optional(),
     anomaly_score: z.number().nullable(),
@@ -98,14 +110,16 @@ export const AnalysisSampleSchema = z
     product_boundary: z.boolean(),
     boundary_warnings: z.array(z.string()),
     method: z.string(),
-    parameters: z.record(z.unknown()),
+    parameters: z.record(z.string(), z.unknown()),
     limitations: z.array(z.string()),
     summary: z.string(),
     acknowledgement: z.string(),
   })
   .passthrough();
+
 export type AnalysisRun = z.infer<typeof AnalysisRunSchema>;
 export type AnalysisSample = z.infer<typeof AnalysisSampleSchema>;
+
 export interface AnalysisOverlay {
   runId: string;
   mode: 'clusters' | 'anomalies';
@@ -113,8 +127,10 @@ export interface AnalysisOverlay {
   bounds: z.infer<typeof Bounds>;
   opacity: number;
 }
+
 export const analysisImageUrl = (runId: string, mode: 'clusters' | 'anomalies') =>
   `${getApiBaseUrl()}/analysis/runs/${encodeURIComponent(runId)}/${mode === 'clusters' ? 'cluster-image' : 'anomaly-image'}`;
+
 export function useAnalysisSummary() {
   return useQuery({
     queryKey: ['analysis-summary'],
@@ -122,6 +138,7 @@ export function useAnalysisSummary() {
     retry: false,
   });
 }
+
 export function useAnalysisRun(runId: string) {
   return useQuery({
     queryKey: ['analysis-run', runId],
@@ -131,6 +148,7 @@ export function useAnalysisRun(runId: string) {
     retry: false,
   });
 }
+
 export function useAnalysisSample(
   runId: string,
   coord: { latitude: number; longitude: number } | null,
@@ -150,10 +168,13 @@ export function useAnalysisSample(
 
 export function analysisExport(sample: AnalysisSample, format: 'json' | 'csv'): string {
   if (format === 'json') return JSON.stringify(sample, null, 2);
+
   const entries = Object.entries(sample).map(([key, value]) => [
     key,
     typeof value === 'string' ? value : (JSON.stringify(value) ?? ''),
   ]);
+
   const quote = (s: string) => `"${s.replaceAll('"', '""')}"`;
+
   return ['field,value', ...entries.map((row) => row.map(quote).join(','))].join('\r\n');
 }
