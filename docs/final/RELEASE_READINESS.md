@@ -50,3 +50,49 @@ Complete [MANUAL_REVIEW_CHECKLIST.md](MANUAL_REVIEW_CHECKLIST.md): desktop/mobil
 - [ ] Team reviews the staged file list and confirms no generated/private files are included.
 - [ ] Team opens the PR targeting `develop`; no PR, merge, tag or protected-branch push is created by this phase.
 - [ ] After review/merge on `main`, an authorized maintainer may decide whether to create a release tag.
+
+## Local Docker validation — 10 December 2026
+
+The following validation was completed locally on Windows using Docker Desktop,
+Docker Compose, the transferred scientific runtime dataset and the registered
+Tier A analysis artifacts.
+
+| Check | Result |
+| --- | --- |
+| Docker backend and frontend image builds | Passed |
+| Docker Compose configuration | Passed |
+| Live backend and frontend startup | Passed |
+| Backend readiness after data provisioning | HTTP 200 |
+| Production smoke test after seeding | Passed: 11/11 |
+| Scientific data verification | 12 present, 0 missing required, 0 invalid |
+| PRADAN database seeding | Passed |
+| Tier A analysis registration | Complete; existing artifacts reused, no retraining |
+| Explorer 3D globe and coordinate selection | Manually verified |
+| Composition and All Layers panels | Manually verified |
+| Analysis panel | Manually verified |
+| Summary PDF generation | Successfully downloaded and inspected |
+| Browser refresh and analysis persistence | Manually verified |
+| Backend and frontend logs | Reviewed; no persistent startup errors observed |
+
+Registered analysis run:
+`tier-a-34d4bcf53ee2074c4c8f`
+
+The successful smoke test was run against:
+- API: `http://127.0.0.1:8000/api/v1`
+- Frontend: `http://127.0.0.1:5173`
+
+The data verifier reported:
+`present=12 missing_required=0 invalid=0 analysis_invalid=0`
+
+The application was subsequently stopped using `docker compose down`.
+Persistent project data was preserved.
+
+### Remaining checks
+
+- Complete manual review of all pages, mobile layouts and accessibility.
+- Verify the complete handover on a separate teammate machine.
+- Review Git repository provenance and establish the correct branch before committing.
+- Public hosting, DNS/TLS, external secrets and remote reachability remain unverified.
+
+This record establishes successful local Docker validation only. It does not
+claim public deployment or completion of the entire institutional submission.

@@ -60,3 +60,27 @@ Environment examples, startup validation, live/readiness/version probes, data ve
 - No complete global composition, normalization to 100%, mineral/geological classification or resource discovery.
 - No per-pixel uncertainty/verified quality rasters, user accounts, PostGIS, Cesium, public hosting or broad GeoJSON point-observation expansion.
 - No automatic browser screenshots or live browser automation in this delivery.
+
+## Local runtime verification — 10 December 2026
+
+The project was built and launched successfully using Docker Desktop and
+Docker Compose on Windows.
+
+Verified locally:
+- Backend and frontend Docker images built successfully.
+- Both services started and passed their health checks.
+- Backend readiness returned HTTP 200 after data provisioning.
+- Production smoke test passed all 11 checks.
+- All 12 required PRADAN products were verified.
+- Tier A analysis run was registered successfully using existing artifacts.
+- 3D Explorer, coordinate selection, Composition, All Layers and Analysis
+  panels were manually tested.
+- Summary Location Report PDF was generated, downloaded and inspected.
+- Explorer refresh preserved the selected location and analysis availability.
+
+The application was stopped using `docker compose down`, preserving
+the runtime database and scientific data.
+
+These checks establish local Docker functionality. They do not establish
+public deployment, external accessibility, complete mobile accessibility
+or validation on another computer.

@@ -21,11 +21,11 @@
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 ![Apache Parquet](https://img.shields.io/badge/Apache%20Parquet-50ABF1)
 
-*Academic Mini-Project (2 Credits, Third-Year Computer Science and Engineering — 4-Student Team)*
+*Academic Mini-Project (2 Credits, Third-Year Computer Science and Engineering â€” 4-Student Team)*
 
 </div>
 
-> **Final delivery status:** Phases 0–6 are implemented and this branch prepares the academic submission. The final inventory, report draft, presentation, demo, evaluator quick start, viva questions, release record and manual review checklist are in [docs/final](docs/final/FINAL_INVENTORY.md). Live browser review, public deployment and Docker runtime remain explicit manual/unverified checks.
+> **Final delivery status:** Phases 0–6 are implemented. Local Docker deployment, production smoke testing, dataset verification, analysis registration and core Explorer workflows were successfully validated on 10 December 2026. See [the final inventory](docs/final/FINAL_INVENTORY.md), [release readiness](docs/final/RELEASE_READINESS.md), report draft, presentation, demo and evaluator quick start. Public deployment and institutional submission details remain outstanding.
 
 ---
 
@@ -74,7 +74,7 @@ For the current implementation inventory and academic handoff, start with [the f
 
 The repository contains a real-data two-source workflow: Mendeley `CLASS_CHANDRAYAAN2` v1 supplies non-geolocated CLASS/XSM observations, while ISRO/ISSDC PRADAN supplies the geolocated raster layers. The verified PRADAN catalogue has 12 products: five numeric V1 `wt%` maps (Al, Fe, Mg, Na, Si), five V2 RGBA visual-only maps and two L1.5 line-intensity ratios. Na uses its own native grid and shorter period. Tier A analysis is exploratory and uses 441,039 Al/Fe/Mg/Si pixels.
 
-Current automated evidence is 63 backend tests and 161 frontend tests, plus Ruff, Mypy, formatting, lint, typecheck, build, data verification and Compose configuration checks. Docker image builds/live Compose startup and manual visual review were not performed in this environment. No public deployment, PR, merge or release tag is claimed.
+Current automated evidence includes 63 backend tests and 161 frontend tests, plus Ruff, Mypy, formatting, lint, typecheck, build and data verification checks. Local Docker image builds and live Compose startup were successfully verified on 10 December 2026. The production smoke test passed 11/11 checks, and the Explorer, location analysis and PDF generation were manually verified. No public deployment, PR, merge or release tag is claimed.
 
 Older proposal sections below are retained for design history; current implementation status is maintained in [docs/ROADMAP.md](docs/ROADMAP.md) and the final inventory.
 
@@ -92,11 +92,11 @@ For full project governance and design documents, see [docs/PROJECT_PROPOSAL.md]
 
 ## 2. Problem Statement
 
-Publicly archived planetary science datasets—such as those from ISRO's Chandrayaan-2 mission at the Indian Space Science Data Centre (ISSDC)—contain rich spatial and compositional measurements, yet exploring them effectively poses practical challenges for students, researchers, and data analysts:
+Publicly archived planetary science datasetsâ€”such as those from ISRO's Chandrayaan-2 mission at the Indian Space Science Data Centre (ISSDC)â€”contain rich spatial and compositional measurements, yet exploring them effectively poses practical challenges for students, researchers, and data analysts:
 
 - **Format and accessibility barriers:** Archive bundles often use domain-specific formats (PDS4 XML labels, FITS files, tabular derivatives) with intricate metadata and coordinate conventions.
 - **Disconnected analytical workflows:** Scripts for cleaning data, inspecting measurement uncertainties, running clustering/anomaly algorithms, and plotting footprints on a lunar map rarely live in an integrated, reproducible pipeline.
-- **Loss of scientific context:** Generic dashboards often strip away observation footprint geometry, solar-excitation context, quality flags, and measurement uncertainty—risking misinterpretation of noisy or uncalibrated points.
+- **Loss of scientific context:** Generic dashboards often strip away observation footprint geometry, solar-excitation context, quality flags, and measurement uncertaintyâ€”risking misinterpretation of noisy or uncalibrated points.
 
 See [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md) for the complete problem analysis.
 
@@ -145,7 +145,7 @@ LunaSpectra proposes a modular two-tier analytical platform:
 - Composition charts, provenance, uncertainty, and quality metadata
 - Separate FastAPI backend and React/TypeScript frontend with basic automated tests
 
-**Optional Extensions (Out of MVP Scope — Future Work Only):**
+**Optional Extensions (Out of MVP Scope â€” Future Work Only):**
 
 - Raw CLASS and XSM joint spectral analysis and spectral peak fitting
 - Advanced uncertainty propagation
@@ -181,8 +181,8 @@ Lunar surface elemental remote sensing on Chandrayaan-2 relies on **X-ray Fluore
 1. **Solar Emission:** The Sun emits X-rays (particularly during solar flares and active coronal states) across the soft X-ray band.
 2. **Surface Excitation:** Incoming solar X-rays strike the lunar regolith and excite inner-shell electrons of surface atoms.
 3. **Characteristic Fluorescence:** As excited atoms relax, elements emit characteristic secondary fluorescent X-rays at element-specific energies (for example, lines associated with Mg, Al, Si, Ca, Ti, and Fe).
-4. **CLASS Measurement:** The **Chandrayaan-2 Large Area Soft X-ray Spectrometer (CLASS)**—an array of Swept Charge Devices with gold-coated copper collimators—records the resulting lunar X-ray spectra over defined orbital footprints.
-5. **XSM Measurement:** The **Solar X-ray Monitor (XSM)** simultaneously measures the incoming solar X-ray spectrum (1–15 keV) at high cadence, providing the incident excitation reference required for quantitative spectral interpretation.
+4. **CLASS Measurement:** The **Chandrayaan-2 Large Area Soft X-ray Spectrometer (CLASS)**â€”an array of Swept Charge Devices with gold-coated copper collimatorsâ€”records the resulting lunar X-ray spectra over defined orbital footprints.
+5. **XSM Measurement:** The **Solar X-ray Monitor (XSM)** simultaneously measures the incoming solar X-ray spectrum (1â€“15 keV) at high cadence, providing the incident excitation reference required for quantitative spectral interpretation.
 6. **Scientific Processing:** Combining calibrated CLASS spectra, XSM solar spectra, instrument response matrices, and geometric/viewing corrections enables scientists to investigate surface elemental abundances.
 
 See [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md) for how LunaSpectra maps these concepts into Approach A (MVP) vs. Approach B (Optional Extension).
@@ -266,7 +266,7 @@ Detailed rules are specified in [docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) a
 ## 12. Machine-Learning Methodology (Tier A implemented; historical heading retained)
 
 - **Preprocessing:** Duplicate check, coordinate-range validation, missing-value analysis, unit verification, quality-flag filtering, uncertainty preservation, explicit feature selection, and `StandardScaler` / `RobustScaler`.
-- **Clustering:** **K-Means** as the interpretable baseline, **DBSCAN** as an optional density-based comparison, **PCA** for 2D projection, evaluated via Silhouette score, Davies–Bouldin index, and cross-seed/preprocessing stability.
+- **Clustering:** **K-Means** as the interpretable baseline, **DBSCAN** as an optional density-based comparison, **PCA** for 2D projection, evaluated via Silhouette score, Daviesâ€“Bouldin index, and cross-seed/preprocessing stability.
 - **Anomaly Detection:** **Z-score** and **Median Absolute Deviation (MAD)** as statistical baselines; **Isolation Forest** as the primary multivariate method; **Local Outlier Factor (LOF)** as an optional comparison; tested with controlled synthetic anomaly injections and interpreted only after quality-flag screening.
 - **Guarded Ratios:** `Mg/Si`, `Al/Si`, and `Fe/Si` calculated strictly when denominators are positive, non-null, and scientifically compatible.
 
@@ -283,7 +283,7 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 | **Observations (`/observations`)** | **Implemented (Phase 2)** | Filterable/sortable observation registry linked directly to `/api/v1/observations` |
 | **Observation Detail (`/observations/:id`)** | **Implemented (Phase 2)** | Acquisition metadata, XSM solar context, native-axis spectrum explorer, asymmetric abundance uncertainty chart, line-flux table, and SHA-256 provenance |
 | **Compare (`/compare`)** | **Implemented (Phase 2)** | Side-by-side comparison with strict missing-abundance, multi-row source, and incompatible-unit guards |
-| **Lunar Explorer (`/explorer`)** | **Implemented (Phases 3B–3D)** | NASA LROC textured 3D globe and 2D Leaflet (`CRS.Simple`) with 12 products: five numeric V1 wt% maps, five visual V2 overlays and two ratios. Native-grid sampling, five-element profiles, numeric legends, coordinate search, graticule, fullscreen, history, URL state, PNG/CSV/JSON export and guarded dual-globe comparison. |
+| **Lunar Explorer (`/explorer`)** | **Implemented (Phases 3Bâ€“3D)** | NASA LROC textured 3D globe and 2D Leaflet (`CRS.Simple`) with 12 products: five numeric V1 wt% maps, five visual V2 overlays and two ratios. Native-grid sampling, five-element profiles, numeric legends, coordinate search, graticule, fullscreen, history, URL state, PNG/CSV/JSON export and guarded dual-globe comparison. |
 | **Methodology (`/methodology`)** | **Implemented (Phase 2 & 3B)** | Mendeley spectral pipeline, PRADAN GeoTIFF/PDS4 ingestion rules, nodata transparency, and deferred ML disclosures |
 | **Data Sources (`/sources`)** | **Implemented (Phase 2 & 3B)** | Required ISRO/ISSDC attribution, CC BY 4.0 vs. MIT license separation, and Mendeley vs. ISSDC/PRADAN archive provenance |
 
@@ -295,11 +295,11 @@ See [docs/ML_METHODOLOGY.md](docs/ML_METHODOLOGY.md).
 | View | Reference Image |
 | --- | --- |
 | **Dataset Dashboard (Mendeley + PRADAN Summary)** | ![LunaSpectra Dataset Dashboard](assets/images/dashboard.png) |
-| **Lunar Explorer — Aluminium (Al v2) PRADAN Overlay** | ![Lunar Explorer Al Layer](assets/images/lunar_explorer_al.png) |
-| **Lunar Explorer — Iron (Fe v2) PRADAN Overlay** | ![Lunar Explorer Fe Layer](assets/images/lunar_explorer_fe.png) |
-| **Lunar Explorer — Al/Si Ratio & Coordinate Sample `(10°N, 20°E)`** | ![Lunar Explorer Al/Si Ratio and Sample](assets/images/lunar_explorer_ratio_sample.png) |
-| **Observation Detail (`CLASS_20191118` — XSM & withheld abundance notice)** | ![Observation Detail 2019-11-18](assets/images/observation_detail_20191118.png) |
-| **Observation Detail (`CLASS_20200529` — Verified abundances & 21 line fluxes)** | ![Observation Detail 2020-05-29](assets/images/observation_detail_20200529.png) |
+| **Lunar Explorer â€” Aluminium (Al v2) PRADAN Overlay** | ![Lunar Explorer Al Layer](assets/images/lunar_explorer_al.png) |
+| **Lunar Explorer â€” Iron (Fe v2) PRADAN Overlay** | ![Lunar Explorer Fe Layer](assets/images/lunar_explorer_fe.png) |
+| **Lunar Explorer â€” Al/Si Ratio & Coordinate Sample `(10Â°N, 20Â°E)`** | ![Lunar Explorer Al/Si Ratio and Sample](assets/images/lunar_explorer_ratio_sample.png) |
+| **Observation Detail (`CLASS_20191118` â€” XSM & withheld abundance notice)** | ![Observation Detail 2019-11-18](assets/images/observation_detail_20191118.png) |
+| **Observation Detail (`CLASS_20200529` â€” Verified abundances & 21 line fluxes)** | ![Observation Detail 2020-05-29](assets/images/observation_detail_20200529.png) |
 | **Side-by-Side Comparison (`CLASS_20191118` vs. `CLASS_20200529`)** | ![Side-by-Side Observation Comparison](assets/images/comparison.png) |
 
 See [docs/FRONTEND_SPECIFICATION.md](docs/FRONTEND_SPECIFICATION.md) for component design, Zod runtime schemas, and state handling.
@@ -324,34 +324,34 @@ See [docs/FRONTEND_SPECIFICATION.md](docs/FRONTEND_SPECIFICATION.md) for compone
 
 ```text
 lunaspectra/
-├── frontend/                   # Implemented React + TypeScript + Vite real-data explorer
-│   ├── src/                    # API Zod schemas, TanStack Query hooks, pages, UI & charts
-│   └── package.json
-├── backend/                    # Implemented FastAPI service, SQLite DB loader, pipeline scripts & pytest suite
-├── data/
-│   ├── raw/                    # Ignored: immutable downloaded Chandrayaan-2 products
-│   ├── interim/                # Ignored: intermediate cleaned artifacts & API samples
-│   ├── processed/              # Ignored: Parquet analytical tables
-│   └── sample/                 # Small schema/sample fixtures, where present
-├── notebooks/                  # Optional exploratory notebooks (not required by MVP)
-├── models/                     # Ignored: serialized model binaries
-├── scripts/                    # Production smoke test and PowerShell task wrapper
-├── tests/                      # Phase 1 backend & Phase 2 frontend suites live under backend/tests & frontend/src/test
-├── docs/                       # Architecture, dataset, ML, API, and governance docs
-├── assets/
-│   ├── images/                 # Reference application images
-│   └── diagrams/               # Exported diagrams if needed
-├── .github/
-│   ├── ISSUE_TEMPLATE/         # Structured issue forms
-│   └── pull_request_template.md
-├── .env.example                # Safe environment variable template
-├── .gitattributes              # Line-ending and binary rules
-├── .gitignore                  # Protects secrets, raw data, binaries, build outputs
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── LICENSE                     # MIT License for student-authored code
-├── SECURITY.md
-└── README.md
+â”œâ”€â”€ frontend/                   # Implemented React + TypeScript + Vite real-data explorer
+â”‚   â”œâ”€â”€ src/                    # API Zod schemas, TanStack Query hooks, pages, UI & charts
+â”‚   â””â”€â”€ package.json
+â”œâ”€â”€ backend/                    # Implemented FastAPI service, SQLite DB loader, pipeline scripts & pytest suite
+â”œâ”€â”€ data/
+â”‚   â”œâ”€â”€ raw/                    # Ignored: immutable downloaded Chandrayaan-2 products
+â”‚   â”œâ”€â”€ interim/                # Ignored: intermediate cleaned artifacts & API samples
+â”‚   â”œâ”€â”€ processed/              # Ignored: Parquet analytical tables
+â”‚   â””â”€â”€ sample/                 # Small schema/sample fixtures, where present
+â”œâ”€â”€ notebooks/                  # Optional exploratory notebooks (not required by MVP)
+â”œâ”€â”€ models/                     # Ignored: serialized model binaries
+â”œâ”€â”€ scripts/                    # Production smoke test and PowerShell task wrapper
+â”œâ”€â”€ tests/                      # Phase 1 backend & Phase 2 frontend suites live under backend/tests & frontend/src/test
+â”œâ”€â”€ docs/                       # Architecture, dataset, ML, API, and governance docs
+â”œâ”€â”€ assets/
+â”‚   â”œâ”€â”€ images/                 # Reference application images
+â”‚   â””â”€â”€ diagrams/               # Exported diagrams if needed
+â”œâ”€â”€ .github/
+â”‚   â”œâ”€â”€ ISSUE_TEMPLATE/         # Structured issue forms
+â”‚   â””â”€â”€ pull_request_template.md
+â”œâ”€â”€ .env.example                # Safe environment variable template
+â”œâ”€â”€ .gitattributes              # Line-ending and binary rules
+â”œâ”€â”€ .gitignore                  # Protects secrets, raw data, binaries, build outputs
+â”œâ”€â”€ CODE_OF_CONDUCT.md
+â”œâ”€â”€ CONTRIBUTING.md
+â”œâ”€â”€ LICENSE                     # MIT License for student-authored code
+â”œâ”€â”€ SECURITY.md
+â””â”€â”€ README.md
 ```
 
 ---
@@ -370,7 +370,7 @@ See [docs/REAL_DATA_INVENTORY.md](docs/REAL_DATA_INVENTORY.md), [docs/PRADAN_MAP
 
 ## 17. API Overview (`/api/v1`)
 
-Phase 1 Mendeley observation endpoints, Phase 3B–3D PRADAN raster map endpoints, Phase 4 analysis endpoints, Phase 5 report evidence and Phase 6 runtime probes are **Implemented**. Tabular point-observation GeoJSON and broad export endpoints remain outside the current contract (see [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md)):
+Phase 1 Mendeley observation endpoints, Phase 3Bâ€“3D PRADAN raster map endpoints, Phase 4 analysis endpoints, Phase 5 report evidence and Phase 6 runtime probes are **Implemented**. Tabular point-observation GeoJSON and broad export endpoints remain outside the current contract (see [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md)):
 
 | Method | Route | Status | Purpose |
 | --- | --- | --- | --- |
@@ -536,18 +536,18 @@ See [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 
 ## 23. Roadmap
 
-- [x] **Phase 0 — Feasibility and documentation** *(Completed)*
-- [x] **Phase 1 — Real CLASS data ingestion, database foundation, and FastAPI backend** *(Implemented & merged into `develop`)*
-- [x] **Phase 2 — React + TypeScript real-data frontend explorer** *(Implemented & merged into `develop`)*
-- [x] **Phase 3B — Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Merged into `develop`)*
-- [x] **Phase 3C — Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; automated validation complete; submitted for review against develop)*
-- [ ] **Phase 2B / Phase 3 — Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Deferred; current map uses verified PRADAN rasters)*
-- [x] **Phase 3D — Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
-- [x] **Phase 4 — Tier A exploratory clustering and anomaly ranking** *(Automated verification complete; Na Tier B and manual visual UI review deferred. See [report](docs/PHASE4_VALIDATION.md).)*
-- [x] **Phase 5 — Product polish, Coordinate Insights and location reports** *(Implemented; manual visual review remains)*
-- [x] **Phase 6 — Production readiness, deployment architecture & integration hardening** *(Container definitions, Compose, health/readiness/version probes, data verification, smoke tooling and CI implemented; public deployment intentionally deferred.)*
-- [x] **Phase 7 — Documentation, demonstration, and final submission materials** *(Prepared on `feature/final-academic-delivery`; team sign-off and manual review remain)*
-- [ ] **Phase 8 — Optional extensions** *(Post-MVP only)*
+- [x] **Phase 0 â€” Feasibility and documentation** *(Completed)*
+- [x] **Phase 1 â€” Real CLASS data ingestion, database foundation, and FastAPI backend** *(Implemented & merged into `develop`)*
+- [x] **Phase 2 â€” React + TypeScript real-data frontend explorer** *(Implemented & merged into `develop`)*
+- [x] **Phase 3B â€” Genuine PRADAN CLASS derived GeoTIFF ingestion, map APIs & Leaflet `CRS.Simple` Lunar Explorer** *(Merged into `develop`)*
+- [x] **Phase 3C â€” Interactive 3D Lunar Globe Explorer (`feature/3d-lunar-globe`)** *(Core globe, search/fly-to, presets, graticule, visualization modes, fullscreen, history, URL state, PNG export, quality badges & dual comparison implemented; automated validation complete; submitted for review against develop)*
+- [ ] **Phase 2B / Phase 3 â€” Geolocated PDS4 tabular observation expansion (`/api/v1/map/observations`)** *(Deferred; current map uses verified PRADAN rasters)*
+- [x] **Phase 3D â€” Numeric PRADAN V1 abundance maps** *(12 products; independent native-grid sampling, five-element profiles, numeric legends, and exports; see [verification](docs/PHASE3D_VALIDATION.md))*
+- [x] **Phase 4 â€” Tier A exploratory clustering and anomaly ranking** *(Automated verification complete; Na Tier B and manual visual UI review deferred. See [report](docs/PHASE4_VALIDATION.md).)*
+- [x] **Phase 5 â€” Product polish, Coordinate Insights and location reports** *(Implemented; manual visual review remains)*
+- [x] **Phase 6 â€” Production readiness, deployment architecture & integration hardening** *(Container definitions, Compose, health/readiness/version probes, data verification, smoke tooling and CI implemented; public deployment intentionally deferred.)*
+- [x] **Phase 7 â€” Documentation, demonstration, and final submission materials** *(Prepared on `feature/final-academic-delivery`; team sign-off and manual review remain)*
+- [ ] **Phase 8 â€” Optional extensions** *(Post-MVP only)*
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for deliverables, dependencies, acceptance criteria, and owners.
 
@@ -555,7 +555,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for deliverables, dependencies, acceptanc
 
 ## 24. Risks and Limitations
 
-Key technical and scientific risks—including absence of a directly usable abundance table, sparse spatial coverage, missing uncertainties, projection mismatches, accidental mixing of synthetic/mission data, and scope creep beyond 2 credits—are tracked with likelihood, impact, and mitigations in [docs/RISK_REGISTER.md](docs/RISK_REGISTER.md).
+Key technical and scientific risksâ€”including absence of a directly usable abundance table, sparse spatial coverage, missing uncertainties, projection mismatches, accidental mixing of synthetic/mission data, and scope creep beyond 2 creditsâ€”are tracked with likelihood, impact, and mitigations in [docs/RISK_REGISTER.md](docs/RISK_REGISTER.md).
 
 ---
 
@@ -563,9 +563,9 @@ Key technical and scientific risks—including absence of a directly usable abun
 
 | SDG Alignment | Goal | Relevance to LunaSpectra |
 | --- | --- | --- |
-| **Primary** | **SDG 9 — Industry, Innovation and Infrastructure** | Builds open, reproducible geospatial analytics infrastructure and scientific software tooling for planetary datasets. |
-| **Secondary** | **SDG 4 — Quality Education** | Provides an accessible, scientifically honest learning platform for exploring planetary XRF data and spatial data science. |
-| **Supporting** | **SDG 17 — Partnerships for the Goals** | Encourages transparent attribution and responsible reuse of open national space-science archives (ISRO/ISSDC, NASA/USGS). |
+| **Primary** | **SDG 9 â€” Industry, Innovation and Infrastructure** | Builds open, reproducible geospatial analytics infrastructure and scientific software tooling for planetary datasets. |
+| **Secondary** | **SDG 4 â€” Quality Education** | Provides an accessible, scientifically honest learning platform for exploring planetary XRF data and spatial data science. |
+| **Supporting** | **SDG 17 â€” Partnerships for the Goals** | Encourages transparent attribution and responsible reuse of open national space-science archives (ISRO/ISSDC, NASA/USGS). |
 
 ---
 
@@ -575,7 +575,7 @@ Rights across software, mission data, basemaps, and dependencies are strictly se
 
 1. **Student-Authored Source Code:** Licensed under the [MIT License](LICENSE).
 2. **Chandrayaan-2 / ISRO Data:** Governed by ISRO / ISSDC data policy. **The MIT License does not relicense ISRO data.** Raw Chandrayaan-2 products are excluded from this repository.
-3. **Lunar Basemap & Surface Imagery:** Governed by provider terms — Phase 3C uses NASA SVS CGI Moon Kit `lroc_color_2k.jpg` (LROC WAC mosaic) for educational spherical visual context without implying NASA or LRO endorsement.
+3. **Lunar Basemap & Surface Imagery:** Governed by provider terms â€” Phase 3C uses NASA SVS CGI Moon Kit `lroc_color_2k.jpg` (LROC WAC mosaic) for educational spherical visual context without implying NASA or LRO endorsement.
 4. **Third-Party Libraries:** Governed by their respective open-source licenses.
 
 > **Required Mission Data Acknowledgement:**
@@ -585,7 +585,7 @@ Rights across software, mission data, basemaps, and dependencies are strictly se
 > "Shyama Narendranath (Indian Space Research Organisation), *CLASS_CHANDRAYAAN2*, Version 1 (2020), Mendeley Data, DOI: `10.17632/6mmd96j5bg.1`, licensed under CC BY 4.0 (<http://creativecommons.org/licenses/by/4.0>). Source measurements and derived tables remain distinct from student-authored software."
 
 > [!IMPORTANT]
-> **TODO (Pre-Publication / Pre-Redistribution):** The team must re-check the latest official ISRO / ISSDC / PRADAN data-use, citation, and redistribution policies—as well as chosen lunar basemap WMTS/tile terms—before any public release, academic publication, or live deployment.
+> **TODO (Pre-Publication / Pre-Redistribution):** The team must re-check the latest official ISRO / ISSDC / PRADAN data-use, citation, and redistribution policiesâ€”as well as chosen lunar basemap WMTS/tile termsâ€”before any public release, academic publication, or live deployment.
 
 ---
 
@@ -597,11 +597,11 @@ Contributions from team members and reviewers must follow [CONTRIBUTING.md](CONT
 
 ## 28. References
 
-1. Indian Space Research Organisation (ISRO) — Chandrayaan-2 Mission & Payloads: <https://www.isro.gov.in>
+1. Indian Space Research Organisation (ISRO) â€” Chandrayaan-2 Mission & Payloads: <https://www.isro.gov.in>
 2. Indian Space Science Data Centre (ISSDC) & PRADAN Archive: <https://www.issdc.gov.in> | <https://pradan.issdc.gov.in/pradan>
-3. V. Radhakrishna et al., *"Chandrayaan-2 Large Area Soft X-ray Spectrometer"*, *Current Science*, Vol. 118, No. 2, pp. 219–225 (2020), DOI: `10.18520/cs/v118/i2/219-225`.
-4. M. Shanmugam, S. V. Vadawale, et al., *"Solar X-ray Monitor onboard Chandrayaan-2 Orbiter"*, *Current Science*, Vol. 118, No. 1, pp. 45–51 (2020).
-5. USGS Astrogeology Science Center / NASA / LROC Team (Arizona State University) — LROC Wide Angle Camera (WAC) Lunar Global Mosaic & planetary mapping services.
+3. V. Radhakrishna et al., *"Chandrayaan-2 Large Area Soft X-ray Spectrometer"*, *Current Science*, Vol. 118, No. 2, pp. 219â€“225 (2020), DOI: `10.18520/cs/v118/i2/219-225`.
+4. M. Shanmugam, S. V. Vadawale, et al., *"Solar X-ray Monitor onboard Chandrayaan-2 Orbiter"*, *Current Science*, Vol. 118, No. 1, pp. 45â€“51 (2020).
+5. USGS Astrogeology Science Center / NASA / LROC Team (Arizona State University) â€” LROC Wide Angle Camera (WAC) Lunar Global Mosaic & planetary mapping services.
 
 See [docs/REFERENCES.md](docs/REFERENCES.md) for full details and verification notes.
 
